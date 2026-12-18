@@ -1,7 +1,7 @@
 {
   "tool": "图审哨兵 · 电商上新图审台",
   "version": "1.0.0",
-  "exportedAt": "2026-12-18 10:19:28",
+  "exportedAt": "2026-12-18 18:12:36",
   "ruleLibrary": {
     "library": "监管风险--补充标准 V1.2（2026-12-10）",
     "total": 141,
@@ -1816,7 +1816,10 @@
     "aiFailed": 0,
     "aiHits": 0,
     "aiDirectHits": 0,
-    "aiGrayFindings": 0
+    "aiGrayFindings": 0,
+    "aiPromptTokens": 0,
+    "aiCompletionTokens": 0,
+    "aiTotalTokens": 0
   },
   "items": [
     {
@@ -1832,7 +1835,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "passed",
       "finalConclusionLabel": "通过",
-      "ocrMs": 489,
+      "ocrMs": 457,
       "ocrConfidence": 0,
       "ocrText": "",
       "ocrWords": [],
@@ -1851,7 +1854,8 @@
         "attempts": null,
         "truncated": false,
         "error": null,
-        "reason": "未配置 API Key"
+        "reason": "未配置 API Key",
+        "usage": null
       },
       "hits": []
     }

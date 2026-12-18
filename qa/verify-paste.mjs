@@ -402,8 +402,9 @@ async function openSession(browser, opts = {}) {
   return s;
 }
 
+// v16 适配：本脚本验证「全量主审」下的粘贴 → 审核链路，seed 直接写当前存储版本 version: 2 + always: true
 const AI_SEED = {
-  settings: JSON.stringify({ version: 1, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
+  settings: JSON.stringify({ version: 2, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
   localKey: 'sk-test-qa',
 };
 

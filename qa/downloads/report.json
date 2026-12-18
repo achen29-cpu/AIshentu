@@ -1,7 +1,7 @@
 {
   "tool": "图审哨兵 · 电商上新图审台",
   "version": "1.0.0",
-  "exportedAt": "2026-12-18 11:15:19",
+  "exportedAt": "2026-12-18 18:25:53",
   "ruleLibrary": {
     "library": "监管风险--补充标准 V1.2（2026-12-10）",
     "total": 141,
@@ -1816,7 +1816,10 @@
     "aiFailed": 0,
     "aiHits": 0,
     "aiDirectHits": 0,
-    "aiGrayFindings": 0
+    "aiGrayFindings": 0,
+    "aiPromptTokens": 0,
+    "aiCompletionTokens": 0,
+    "aiTotalTokens": 0
   },
   "items": [
     {
@@ -1832,7 +1835,7 @@
       "humanReviewLabel": "已标记误报",
       "finalConclusion": "passed",
       "finalConclusionLabel": "通过",
-      "ocrMs": 1484,
+      "ocrMs": 675,
       "ocrConfidence": 88,
       "ocrText": "新品首发\n\n全网最低价\n错过等一年\n\n爆款纯棉T恤 限时特惠",
       "ocrWords": [
@@ -2229,7 +2232,7 @@
       "humanReviewLabel": "已确认违规",
       "finalConclusion": "violation",
       "finalConclusionLabel": "违规",
-      "ocrMs": 439,
+      "ocrMs": 208,
       "ocrConfidence": 75,
       "ocrText": "7天根治辣症\n无效退款\n\n皮肤科医生推荐 无副作用\n\n0   28",
       "ocrWords": [
@@ -2596,7 +2599,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "violation",
       "finalConclusionLabel": "违规",
-      "ocrMs": 370,
+      "ocrMs": 232,
       "ocrConfidence": 92,
       "ocrText": "加微信 领取内部优惠\n扫码领取 专属福利\n\n客服一对一 专属折扣",
       "ocrWords": [
@@ -2973,7 +2976,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "passed",
       "finalConclusionLabel": "通过",
-      "ocrMs": 369,
+      "ocrMs": 198,
       "ocrConfidence": 77,
       "ocrText": "纯棉T屈 舒适透气\n亲肤面料 柔软而穿\n\n不起球 不变形 不缩水\n\n性",
       "ocrWords": [
@@ -3194,7 +3197,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "violation",
       "finalConclusionLabel": "违规",
-      "ocrMs": 468,
+      "ocrMs": 257,
       "ocrConfidence": 79,
       "ocrText": "顶级面料 100%纯棉\n绝对舒适 国家级品质\n\n匠心工艺 值得信赖\n\n4  ao9",
       "ocrWords": [

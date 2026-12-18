@@ -140,6 +140,50 @@ describe('computeReviewSummary', () => {
     expect(summary.total).toBe(0);
     expect(summary.totalHits).toBe(0);
     expect(summary.unreviewed).toBe(0);
+    expect(summary.aiPromptTokens).toBe(0);
+    expect(summary.aiCompletionTokens).toBe(0);
+    expect(summary.aiTotalTokens).toBe(0);
+  });
+
+  it('AI tokens 汇总：累加各图 ai.usage 三项（不限 ai.status，失败尝试也计入）', () => {
+    const items: ImageItem[] = [
+      makeItem({
+        id: 'ai-1',
+        status: 'suspected',
+        ai: {
+          status: 'ok',
+          trigger: 'always',
+          usage: { promptTokens: 1234, completionTokens: 234, totalTokens: 1468 },
+        },
+      }),
+      makeItem({
+        id: 'ai-2',
+        status: 'passed',
+        ai: {
+          status: 'error',
+          trigger: 'always',
+          error: 'AI 输出被截断（finish_reason=length）',
+          attempts: 2,
+          usage: { promptTokens: 300, completionTokens: 110, totalTokens: 410 },
+        },
+      }),
+      makeItem({
+        id: 'ai-3',
+        status: 'passed',
+        ai: { status: 'ok', trigger: 'no-text', usage: { promptTokens: 100, completionTokens: 20, totalTokens: 120 } },
+      }),
+      // 无 usage / 无 ai / skipped：不计入
+      makeItem({ id: 'ai-4', status: 'passed', ai: { status: 'ok', trigger: 'no-text' } }),
+      makeItem({ id: 'ai-5', status: 'passed', ai: { status: 'skipped', trigger: 'no-text', reason: '未配置 API Key' } }),
+      makeItem({ id: 'ai-6', status: 'passed' }),
+    ];
+    const summary = computeReviewSummary(items);
+    expect(summary.aiPromptTokens).toBe(1234 + 300 + 100);
+    expect(summary.aiCompletionTokens).toBe(234 + 110 + 20);
+    expect(summary.aiTotalTokens).toBe(1468 + 410 + 120);
+    // 既有统计口径不受影响（ai-1 / ai-3 / ai-4 为 ok）
+    expect(summary.aiAssisted).toBe(3);
+    expect(summary.aiFailed).toBe(1);
   });
 });
 

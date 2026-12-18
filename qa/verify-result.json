@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:4173/",
-  "startedAt": "2026-12-18T03:14:48.644Z",
+  "startedAt": "2026-12-18T10:25:25.983Z",
   "results": [
     {
       "id": "A1",
@@ -54,7 +54,7 @@
       "id": "B2.0",
       "desc": "演示 5 张（含首次加载引擎与模型）总耗时",
       "status": "INFO",
-      "detail": "4.5s"
+      "detail": "2.5s"
     },
     {
       "id": "B2.1",
@@ -432,13 +432,13 @@
       "id": "B5.1",
       "desc": "JSON 导出可解析且包含 5 张图片",
       "status": "PASS",
-      "detail": "{\"size\":97420,\"suggested\":\"图审报告-20261218-1115.json\"}"
+      "detail": "{\"size\":97497,\"suggested\":\"图审报告-20261218-1825.json\"}"
     },
     {
       "id": "B5.2",
       "desc": "JSON 含导出时间（YYYY-MM-DD HH:mm:ss）",
       "status": "PASS",
-      "detail": "2026-12-18 11:15:19"
+      "detail": "2026-12-18 18:25:53"
     },
     {
       "id": "B5.3",
@@ -474,7 +474,7 @@
       "id": "B5.7",
       "desc": "JSON summary 机器/人工/最终计数正确",
       "status": "PASS",
-      "detail": "{\"total\":5,\"pending\":0,\"processing\":0,\"violation\":4,\"suspected\":0,\"passed\":1,\"failed\":0,\"unreviewed\":2,\"confirmed\":1,\"falsePositive\":1,\"finalViolation\":3,\"finalPassed\":2,\"finalSuspected\":0,\"totalHits\":13,\"highHits\":10,\"mediumHits\":3,\"lowHits\":0,\"fuzzyHits\":0,\"aiAssisted\":0,\"aiFailed\":0,\"aiHits\":0,\"aiDirectHits\":0,\"aiGrayFindings\":0}"
+      "detail": "{\"total\":5,\"pending\":0,\"processing\":0,\"violation\":4,\"suspected\":0,\"passed\":1,\"failed\":0,\"unreviewed\":2,\"confirmed\":1,\"falsePositive\":1,\"finalViolation\":3,\"finalPassed\":2,\"finalSuspected\":0,\"totalHits\":13,\"highHits\":10,\"mediumHits\":3,\"lowHits\":0,\"fuzzyHits\":0,\"aiAssisted\":0,\"aiFailed\":0,\"aiHits\":0,\"aiDirectHits\":0,\"aiGrayFindings\":0,\"aiPromptTokens\":0,\"aiCompletionTokens\":0,\"aiTotalTokens\":0}"
     },
     {
       "id": "B5.8",
@@ -528,7 +528,7 @@
       "id": "B5.16",
       "desc": "CSV 总览含导出时间、规则库计数、命中数、OCR 全文",
       "status": "PASS",
-      "detail": "{\"sampleTime\":\"2026-12-18 11:15:19\",\"rule\":\"141/141\",\"hits01\":\"3\"}"
+      "detail": "{\"sampleTime\":\"2026-12-18 18:25:54\",\"rule\":\"141/141\",\"hits01\":\"3\"}"
     },
     {
       "id": "B5.17",
@@ -600,7 +600,7 @@
       "id": "B5.27",
       "desc": "XLSX 报告信息含导出时间/图片总数/最终违规/命中总数 + 5 项 AI 统计（未开启 AI 时全 0）与说明",
       "status": "PASS",
-      "detail": "{\"工具\":\"图审哨兵 · 电商上新图审台\",\"导出时间\":\"2026-12-18 11:15:21\",\"规则库（启用/总数）\":\"141/141\",\"图片总数\":5,\"违规（机器）\":4,\"疑似（机器）\":0,\"通过（机器）\":1,\"识别失败\":0,\"待复核\":2,\"人工确认违规\":1,\"人工标记误报\":1,\"最终违规\":3,\"命中总数\":13,\"AI 识图图片数\":0,\"AI 识图失败\":0,\"AI 识图命中\":0,\"AI 直接识别命中\":0,\"AI 灰度提醒\":0,\"说明\":\"人工复核结论优先于机器判定；低置信度（词平均置信度 < 55）命中按疑似处理。AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规；AI 仅提供疑似线索与证据（灰度提醒项不生成命中、不影响图片状态），最终由人工复核确认。\"}"
+      "detail": "{\"工具\":\"图审哨兵 · 电商上新图审台\",\"导出时间\":\"2026-12-18 18:25:55\",\"规则库（启用/总数）\":\"141/141\",\"图片总数\":5,\"违规（机器）\":4,\"疑似（机器）\":0,\"通过（机器）\":1,\"识别失败\":0,\"待复核\":2,\"人工确认违规\":1,\"人工标记误报\":1,\"最终违规\":3,\"命中总数\":13,\"AI 识图图片数\":0,\"AI 识图失败\":0,\"AI 识图命中\":0,\"AI 直接识别命中\":0,\"AI 灰度提醒\":0,\"AI 输入 tokens\":0,\"AI 输出 tokens\":0,\"AI 累计 tokens\":0,\"说明\":\"人工复核结论优先于机器判定；低置信度（词平均置信度 < 55）命中按疑似处理。AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规；AI 仅提供疑似线索与证据（灰度提醒项不生成命中、不影响图片状态），最终由人工复核确认。\"}"
     },
     {
       "id": "B5.28",
@@ -840,7 +840,7 @@
       "id": "B8.6",
       "desc": "离线（断网）状态下生成演示图并 OCR 的结果",
       "status": "INFO",
-      "detail": "{\"worked\":false,\"elapsedMs\":1417,\"stats\":{\"图片总数\":5,\"违规\":0,\"疑似\":0,\"通过\":0,\"识别失败\":5,\"待复核\":0},\"statuses\":[\"演示-01-全网最低价.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-02-根治痘痘.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-03-加微信领券.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-04-纯棉T恤.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-05-顶级面料.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\"],\"reason\":\"Vite preview 返回 Cache-Control: no-cache，断网后无法重新加载 worker/wasm/模型；需联网首次加载或使用带缓存/Service Worker 的部署方式\"}"
+      "detail": "{\"worked\":false,\"elapsedMs\":1419,\"stats\":{\"图片总数\":5,\"违规\":0,\"疑似\":0,\"通过\":0,\"识别失败\":5,\"待复核\":0},\"statuses\":[\"演示-01-全网最低价.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-02-根治痘痘.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-03-加微信领券.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-04-纯棉T恤.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-05-顶级面料.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\"],\"reason\":\"Vite preview 返回 Cache-Control: no-cache，断网后无法重新加载 worker/wasm/模型；需联网首次加载或使用带缓存/Service Worker 的部署方式\"}"
     },
     {
       "id": "B9.1",
@@ -1014,7 +1014,7 @@
       "id": "B14.2",
       "desc": "AI 设置弹窗：标题/须知为合规顾问框架（两级口径 / 三类风险 / 灰度不生成命中 / thinking disabled），测试连接成功（mock /models），启用并保存后顶栏「已开启」、隐私徽标提示发送 DeepSeek，配置载荷不含 Key",
       "status": "PASS",
-      "detail": "{\"dialogTitle\":\"AI 识图兜底（DeepSeek）\",\"testResult\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"switchOn\":true,\"aiBtn1\":\"AI 兜底 已开启\",\"privacy1\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"keyStored\":\"sk-test-xxx\",\"settingsHasKey\":false}"
+      "detail": "{\"dialogTitle\":\"AI 识图兜底（DeepSeek）\",\"testResult\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"switchOn\":true,\"aiBtn1\":\"AI 兜底 已开启\",\"privacy1\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"keyStored\":\"sk-test-xxx\",\"settingsHasKey\":false,\"stored1\":\"{\\\"version\\\":2,\\\"enabled\\\":true,\\\"model\\\":\\\"deepseek-flash\\\",\\\"baseUrl\\\":\\\"https://api.deepseek.com\\\",\\\"detail\\\":\\\"original\\\",\\\"always\\\":false,\\\"rememberKey\\\":true}\"}"
     },
     {
       "id": "B14.3a",
@@ -1026,13 +1026,13 @@
       "id": "B14.3b",
       "desc": "AI 命中一律按「疑似」：图片状态为疑似；命中卡片标「疑似（AI 转写）」/「疑似（AI 直接识别）」并展示 AI 风险等级、判定理由、改写建议、待核事项；命中框带 [AI转写] / [AI直接识别]；结论区追加 AI 审核意见（不改机器判定）",
       "status": "PASS",
-      "detail": "{\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"desc\":\"3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核）\",\"verdictAi\":\"AI 审核意见：有风险（高） · 发现 1 项绝对化用语风险，另有 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核）\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"AI 风险 高\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"极限夸大·话术通配·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：本店热销待核事项：第三方销量数据\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"促销合规·正则·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-medium origin-ai\"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"risk\":\"AI 风险 高\",\"quote\":\"“好评返现”\",\"sub\":\"诱导交易·AI 语义判定·AI 直接识别·相似度 80%·AI 置信度 86\",\"advice\":\"判定理由：以返现诱导好评，属平台禁止的诱导交易行为改写建议：删除「好评返现」表述待核事项：活动规则截图\",\"meta\":\"x 80 · y 80 · w 640 · h 9610.0%, 10.0% · 80.0% × 12.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai origin-ai-direct\"}],\"boxes\":[{\"title\":\"[AI转写] #1 全网最* · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-high suspected\"},{\"title\":\"[AI转写] #2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-medium suspected\"},{\"title\":\"[AI直接识别] #3 AI 语义识别 · 好评返现\",\"cls\":\"hit-box sev-high suspected\"}],\"sub\":\"800×800 · 15.4 KB · OCR 637 ms · 页面置信度 0 · AI 识图\"}"
+      "detail": "{\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"desc\":\"3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核）\",\"verdictAi\":\"AI 审核意见：有风险（高） · 发现 1 项绝对化用语风险，另有 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核）\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"AI 风险 高\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"极限夸大·话术通配·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：本店热销待核事项：第三方销量数据\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"促销合规·正则·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-medium origin-ai\"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"risk\":\"AI 风险 高\",\"quote\":\"“好评返现”\",\"sub\":\"诱导交易·AI 语义判定·AI 直接识别·相似度 80%·AI 置信度 86\",\"advice\":\"判定理由：以返现诱导好评，属平台禁止的诱导交易行为改写建议：删除「好评返现」表述待核事项：活动规则截图\",\"meta\":\"x 80 · y 80 · w 640 · h 9610.0%, 10.0% · 80.0% × 12.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai origin-ai-direct\"}],\"boxes\":[{\"title\":\"[AI转写] #1 全网最* · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-high suspected\"},{\"title\":\"[AI转写] #2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-medium suspected\"},{\"title\":\"[AI直接识别] #3 AI 语义识别 · 好评返现\",\"cls\":\"hit-box sev-high suspected\"}],\"sub\":\"800×800 · 15.4 KB · OCR 652 ms · 页面置信度 0 · AI 识图\"}"
     },
     {
       "id": "B14.3c",
       "desc": "AI 识图 Tab：总览卡（AI 审核意见：有风险 / 等级 高 / 结论说明 / 模型 / 转写 1 行 / 直接识别 2 处 / 灰度 1 项 / 可读性 / 触发）→ 问题清单 3 项（含灰度提醒）→ 待核事项 3 项 → 术语解释 1 条 → 逐行转写（证据）1 行",
       "status": "PASS",
-      "detail": "AI 审核意见：有风险 等级 高 发现 1 项绝对化用语风险，另有 1 项灰度提醒 deepseek-flash · 17ms · 转写 1 行 · 直接识别 2 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 3 项 1 高 法律强制要求 绝对化用语 “全网最低价” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：本店热销 待核事项：第三方销量数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 沉淀为规则 2 高 平台审核风险 诱导交易 “好评返现” 依据或原因：以返现诱导好评，属平台禁止的诱导交易行为 改写建议：删除「好评返现」表述 待核事项：活动规则截图 规则 AI 语义判定 · 置信度 86 · 位置 x 80 · y 80 · w 640 · h 96 沉淀为规则 3 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观感受词，无具体可验证事实 改写建议：可保留（建议补备注说明主观感受） 规则 AI 语义判定 · 置信度 62 · 位置 x 160 · y 240 · w 320 · h 48 灰度提醒不生成规则 待核事项 · 3 项 营业执照 第三方销量数据 活动规则截图 术语解释 · 1 条 AVS 新一代快充协议，支持更高电压 逐行转写（证据）· 1 行 1 全网最低价 限时特惠 置信度 88 · 位置 x 80 · y 560 · w 640 · h 80 AI 直接识别与转写命中一"
+      "detail": "AI 审核意见：有风险 等级 高 发现 1 项绝对化用语风险，另有 1 项灰度提醒 deepseek-flash · 16ms · 转写 1 行 · 直接识别 2 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 3 项 1 高 法律强制要求 绝对化用语 “全网最低价” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：本店热销 待核事项：第三方销量数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 沉淀为规则 2 高 平台审核风险 诱导交易 “好评返现” 依据或原因：以返现诱导好评，属平台禁止的诱导交易行为 改写建议：删除「好评返现」表述 待核事项：活动规则截图 规则 AI 语义判定 · 置信度 86 · 位置 x 80 · y 80 · w 640 · h 96 沉淀为规则 3 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观感受词，无具体可验证事实 改写建议：可保留（建议补备注说明主观感受） 规则 AI 语义判定 · 置信度 62 · 位置 x 160 · y 240 · w 320 · h 48 灰度提醒不生成规则 待核事项 · 3 项 营业执照 第三方销量数据 活动规则截图 术语解释 · 1 条 AVS 新一代快充协议，支持更高电压 逐行转写（证据）· 1 行 1 全网最低价 限时特惠 置信度 88 · 位置 x 80 · y 560 · w 640 · h 80 AI 直接识别与转写命中一"
     },
     {
       "id": "B14.3d",
@@ -1074,7 +1074,7 @@
       "id": "B15.2",
       "desc": "空状态区域 Ctrl+V（合成 ClipboardEvent 带真实 PNG 字节）→ 队列 +1、名称 `粘贴图片-<MMDD-HHmmss>-1.png`、自动选中新图、toast「已粘贴添加 1 张图片」",
       "status": "PASS",
-      "detail": "{\"names5\":[\"粘贴图片-1218-111720-1.png\"],\"selected5\":\"粘贴图片-1218-111720-1.png\",\"toast\":\"已粘贴添加 1 张图片\"}"
+      "detail": "{\"names5\":[\"粘贴图片-1218-182751-1.png\"],\"selected5\":\"粘贴图片-1218-182751-1.png\",\"toast\":\"已粘贴添加 1 张图片\"}"
     },
     {
       "id": "B15.3",
@@ -1122,7 +1122,7 @@
       "id": "B16.4",
       "desc": "确认沉淀：规则库 141 → 142（来源 custom、enabled true、id rule- 前缀、类别极限夸大 / 级别 high）、写入 localStorage tushan.rules.v1；当前图片用已有 OCR 文本立即复验 → 新 OCR 命中吸收 ai-direct，状态由疑似升为违规；命中卡片来源 OCR（非 AI）+ 保留 AI 判定理由 / 改写建议；toast 含「OCR 文本已命中」",
       "status": "PASS",
-      "detail": "{\"count\":\"142/142\",\"storedCount\":142,\"newRule\":\"rule-mxsf3szq-2-d8c9xn|custom|true|极限夸大|high\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false|判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
+      "detail": "{\"count\":\"142/142\",\"storedCount\":142,\"newRule\":\"rule-mxsuhges-2-oq87dd|custom|true|极限夸大|high\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false|判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
     },
     {
       "id": "B16.5",
@@ -1165,6 +1165,48 @@
       "desc": "沉淀为规则全流程无 pageerror / console error",
       "status": "PASS",
       "detail": "[]"
+    },
+    {
+      "id": "B17.1",
+      "desc": "清空 localStorage 后打开 AI 设置弹窗：ai-always-checkbox 默认勾选（默认全量 AI 主审）；保存后 tushan.ai.v1 为 version: 2 且 always: true（enabled 仍 false、载荷不含 apiKey）",
+      "status": "PASS",
+      "detail": "{\"alwaysDefault7\":true,\"payload71\":{\"version\":2,\"enabled\":false,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":true,\"rememberKey\":true}}"
+    },
+    {
+      "id": "B17.2",
+      "desc": "预置旧版 v1 存储（version:1, always:false）刷新后：一次性迁移生效 —— 设置弹窗 always 已勾选、localStorage 回写为 version: 2 且 always: true（enabled/model/baseUrl/detail/rememberKey 保留、不含 apiKey）",
+      "status": "PASS",
+      "detail": "{\"alwaysMigrated7\":true,\"payload72\":{\"version\":2,\"enabled\":false,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":true,\"rememberKey\":true}}"
+    },
+    {
+      "id": "B17.3a",
+      "desc": "开启 AI + 假 Key + 默认全量：OCR 正常通过的图也走 AI 主审 —— 恰好 1 次 mock /chat/completions（phase=always）、ai.status=ok、ai.trigger=always；隐私徽标改为「本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）」",
+      "status": "PASS",
+      "detail": "{\"alwaysOn73\":true,\"payload73\":{\"version\":2,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":true,\"rememberKey\":true},\"key\":\"sk-test-qa-always\",\"requests\":1,\"phase\":\"always\",\"privacy73\":\"本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）\",\"status\":\"queue-item selected status-passed\",\"aiStatus\":\"ok\",\"aiTrigger\":\"always\"}"
+    },
+    {
+      "id": "B17.3b",
+      "desc": "tokens 用量采集与展示：mock 返回 usage{prompt 1234 / completion 234 / total 1468} → AI 页签总览副标题含「用量 输入 1234 / 输出 234 tokens」；JSON ai.usage 原样透传；XLSX 报告信息含 AI 输入/输出/累计 tokens 三行（1234 / 234 / 1468）",
+      "status": "PASS",
+      "detail": "{\"aiTab\":\"AI 审核意见：合规 等级 无 未发现违规风险，页面表述可保留 deepseek-flash · 27ms · 用量 输入 1234 / 输出 234 tokens · 转写 0 行 · 直接识别 0 处 · 可读性：清晰 · 触发：全部图片识图 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 0 行 AI 未转写文字 AI 直接识别与转写命中一律按「疑似」处理，灰度提醒不生成命中，请人工复核 重新 AI 识别\",\"usage\":{\"promptTokens\":1234,\"completionTokens\":234,\"totalTokens\":1468},\"tokens\":{\"输入\":1234,\"输出\":234,\"累计\":1468}}"
+    },
+    {
+      "id": "B17.4",
+      "desc": "在弹窗取消勾选「所有图片都走 AI 主审」并保存（version: 2 / always: false）后再审同一张 OCR 通过的图：0 次 AI 请求（恢复仅兜底触发），隐私徽标回到「本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别」",
+      "status": "PASS",
+      "detail": "{\"payload74\":{\"version\":2,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":false,\"rememberKey\":true},\"requests\":0,\"privacy74\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"status\":\"queue-item status-passed\"}"
+    },
+    {
+      "id": "B17.5",
+      "desc": "设置弹窗文案已同步：启用副标题含「默认每张图都走 AI 主审」、须知第 5 条含「默认全量主审 / 关闭「所有图片都走 AI 主审」后仅兜底场景或手动识图时发送」、勾选项为「所有图片都走 AI 主审（默认开启…）」、底部提示含「默认每张图都会发送至 DeepSeek 做 AI 主审（可关闭全量改回仅兜底）」",
+      "status": "PASS",
+      "detail": "{\"alwaysLabel75\":\"所有图片都走 AI 主审（默认开启；取消则仅兜底：OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）\",\"footHint75\":\"未开启时不会发起任何外部请求；开启后默认每张图都会发送至 DeepSeek 做 AI 主审（可关闭全量改回仅兜底）。AI 命中一律按「疑似」处理，请人工复核。\",\"dialog\":\"使用前请知悉 判断依据是「资深电商广告合规审核顾问」框架：两级口径（红线必改 / 灰度可保留 + 补备注），三类风险分开标注（法律强制要求 / 平台审核风险 / 商业建议），并给出依据、改写建议与待核事项； 法条与数据不编造，拿不准的写「待核实」。 AI 在同一次请求里做两件事：直接看图识别（对照本次启用的规则库给出疑似违规线索）+逐行转写（作为证据交回本地规则引擎复核）。 AI 命中（直接识别或转写经规则引擎复核）一律按「疑似」处理，不会把图片升级为「违规」； 灰度提醒项（可保留）不生成命中、不影响图片状态；最终是否违规由人工复核确认。 请求采用非思考模式（thinking: disable\"}"
+    },
+    {
+      "id": "B17.6",
+      "desc": "默认全量 AI 主审试点流程：无 pageerror / console error，且无任何非本机外部请求（api.deepseek.com 全部被 page.route 拦截）",
+      "status": "PASS",
+      "detail": "{\"errors\":[],\"external\":[]}"
     }
   ],
   "details": {
@@ -1315,7 +1357,7 @@
             "title": "#3 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限时特惠"
           }
         ],
-        "sub": "800×800 · 253.9 KB · OCR 1.5 s · 页面置信度 88",
+        "sub": "800×800 · 253.9 KB · OCR 675 ms · 页面置信度 88",
         "ocrText": "新 品 首发\n全 网 最 低 价\n错过 等 一 年\n爆 款 纯 棉 T 恤 限时 特惠",
         "ocrHl": 10
       },
@@ -1385,7 +1427,7 @@
             "title": "#3 无副作用 · 无副作用"
           }
         ],
-        "sub": "800×800 · 226.1 KB · OCR 439 ms · 页面置信度 75",
+        "sub": "800×800 · 226.1 KB · OCR 208 ms · 页面置信度 75",
         "ocrText": "7 天 根治 辣 症\n无 效 退 款\n皮肤 科 医 生 推荐 无 副作用\n0 28",
         "ocrHl": 7
       },
@@ -1455,7 +1497,7 @@
             "title": "#3 扫码*领取 · 扫码领取"
           }
         ],
-        "sub": "800×800 · 304.8 KB · OCR 370 ms · 页面置信度 92",
+        "sub": "800×800 · 304.8 KB · OCR 232 ms · 页面置信度 92",
         "ocrText": "加 微 信 领取 内 部 优惠\n扫 码 领取 专属 福利\n客服 一 对 一 专属 折扣",
         "ocrHl": 9
       },
@@ -1466,7 +1508,7 @@
         "desc": "未命中任何违禁词 / 违禁话术 · 页面置信度 77",
         "cards": [],
         "boxes": [],
-        "sub": "800×800 · 286.1 KB · OCR 369 ms · 页面置信度 77",
+        "sub": "800×800 · 286.1 KB · OCR 198 ms · 页面置信度 77",
         "ocrText": "纯 棉 T 屈 舒适 透气\n亲 肤 面料 柔软 而 穿\n不 起 球 不 变形 不 缩水\n性",
         "ocrHl": 0
       },
@@ -1555,7 +1597,7 @@
             "title": "#4 国家级 · 国家级"
           }
         ],
-        "sub": "800×800 · 235.5 KB · OCR 468 ms · 页面置信度 79",
+        "sub": "800×800 · 235.5 KB · OCR 257 ms · 页面置信度 79",
         "ocrText": "顶级 面料 100% 纯 棉\n绝对 舒适 国家 级 品质\n匠心 工艺 值得 信赖\n4 ao9",
         "ocrHl": 5
       }
@@ -1768,9 +1810,9 @@
   },
   "exports": {
     "json": {
-      "suggested": "图审报告-20261218-1115.json",
+      "suggested": "图审报告-20261218-1825.json",
       "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report.json",
-      "size": 97420,
+      "size": 97497,
       "items": 5,
       "summary": {
         "total": 5,
@@ -1795,13 +1837,16 @@
         "aiFailed": 0,
         "aiHits": 0,
         "aiDirectHits": 0,
-        "aiGrayFindings": 0
+        "aiGrayFindings": 0,
+        "aiPromptTokens": 0,
+        "aiCompletionTokens": 0,
+        "aiTotalTokens": 0
       }
     },
     "csvOverview": {
-      "suggested": "图审报告-总览-20261218-1115.csv",
+      "suggested": "图审报告-总览-20261218-1825.csv",
       "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report-overview.csv",
-      "size": 2483,
+      "size": 2482,
       "bom": true,
       "rows": 6,
       "header": [
@@ -1825,7 +1870,7 @@
       ]
     },
     "csvHits": {
-      "suggested": "图审报告-命中明细-20261218-1115.csv",
+      "suggested": "图审报告-命中明细-20261218-1825.csv",
       "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report-hits.csv",
       "size": 3362,
       "bom": true,
@@ -1862,9 +1907,9 @@
       ]
     },
     "xlsx": {
-      "suggested": "图审报告-20261218-1115.xlsx",
+      "suggested": "图审报告-20261218-1825.xlsx",
       "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report.xlsx",
-      "size": 112480,
+      "size": 112740,
       "sheets": [
         "审核总览",
         "命中明细",
@@ -2167,7 +2212,7 @@
     }
   },
   "timings": {
-    "demoTotalMs": 4453,
+    "demoTotalMs": 2495,
     "zoom": {
       "zoomStart": {
         "label": "适应",
@@ -2218,6 +2263,11 @@
     },
     {
       "phase": "sink",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "phase": "always",
       "url": "https://api.deepseek.com/chat/completions",
       "method": "POST"
     }
@@ -2290,7 +2340,7 @@
       "待复核": 0
     },
     "offlineWorked": false,
-    "elapsedMs": 1417,
+    "elapsedMs": 1419,
     "queue": [
       {
         "name": "演示-01-全网最低价.png",
@@ -2401,7 +2451,7 @@
   },
   "paste": {
     "queueNames": [
-      "粘贴图片-1218-111720-1.png"
+      "粘贴图片-1218-182751-1.png"
     ],
     "errors": []
   },
@@ -2412,10 +2462,22 @@
     "ruleCount": "142/142",
     "errors": []
   },
+  "aiAlways": {
+    "chatCompletions": 1,
+    "phases": [
+      "always"
+    ],
+    "tokens": {
+      "prompt": 1234,
+      "completion": 234,
+      "total": 1468
+    },
+    "errors": []
+  },
   "consoleErrorsAll": [],
-  "endedAt": "2026-12-18T03:17:51.902Z",
+  "endedAt": "2026-12-18T10:28:39.515Z",
   "summary": {
-    "pass": 188,
+    "pass": 195,
     "fail": 0,
     "info": 6
   }

@@ -234,6 +234,17 @@ export interface AiTerm {
 }
 
 /**
+ * 单次 AI 识图请求消耗的 token 用量（来自接口响应 usage；多次尝试为累加值）。
+ * - promptTokens / completionTokens 来自 usage.prompt_tokens / usage.completion_tokens；
+ * - totalTokens 来自 usage.total_tokens，缺失时取 promptTokens + completionTokens。
+ */
+export interface AiUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
+/**
  * 单张图片的 AI 识图结果：合规审核意见（overall）+ 发现项（findings）+ 待核/术语 + 逐行转写证据（quotes）。
  * AI 命中一律按「疑似」处理，绝不升级为违规；灰度（riskLevel='gray'）发现项不生成命中、不影响图片状态。
  */
@@ -256,6 +267,8 @@ export interface AiAssistResult {
   terms?: AiTerm[];
   /** 实际请求次数（1=首次成功，2=重试 / 兼容重试后成功） */
   attempts?: number;
+  /** token 用量（来自接口响应 usage；多次尝试为累加值；接口未返回 usage 时缺省） */
+  usage?: AiUsage;
   /** AI 输出被截断，仅保留了已解析的完整部分 */
   truncated?: boolean;
   /** status='error' 时的中文错误消息 */
@@ -336,6 +349,12 @@ export interface ReviewSummary {
   aiDirectHits: number;
   /** AI 灰度提醒条数（riskLevel='gray' 的发现项：只提醒、不生成命中） */
   aiGrayFindings: number;
+  /** AI 输入（prompt）tokens 累计（来自各图 ai.usage；无 usage 的图不计） */
+  aiPromptTokens: number;
+  /** AI 输出（completion）tokens 累计 */
+  aiCompletionTokens: number;
+  /** AI 总 tokens 累计（含重试 / 兼容重试的多次请求） */
+  aiTotalTokens: number;
 }
 
 /** 队列筛选 */

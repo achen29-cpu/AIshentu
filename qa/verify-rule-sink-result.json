@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:4173/",
-  "startedAt": "2026-12-18T03:12:18.511Z",
+  "startedAt": "2026-12-18T10:16:23.085Z",
   "results": [
     {
       "id": "A1",
@@ -24,7 +24,7 @@
       "id": "A4",
       "desc": "确认沉淀：规则库 141 → 142（id rule- 前缀 / source custom / enabled / category 极限夸大 / severity high / 说明含 AI 依据）、写入 localStorage；当前图立即用已有 OCR 复验：新 OCR 命中吸收 ai-direct → 违规、卡片来源 OCR（确定）、保留 AI 判定理由与改写建议、沉淀按钮消失；toast 含「已加入规则库「…」」+「当前图片 OCR 文本已命中 +1 处」+「判定更新为「违规」」",
       "status": "PASS",
-      "detail": "{\"count\":\"142/142\",\"stored\":142,\"newRule\":\"rule-mxsex945-2-mjwc6f|custom|true|极限夸大|high|word\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false||判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金待核事项：补充材质检测报告\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
+      "detail": "{\"count\":\"142/142\",\"stored\":142,\"newRule\":\"rule-mxsu2m9b-2-d82tzg|custom|true|极限夸大|high|word\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false||判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金待核事项：补充材质检测报告\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
     },
     {
       "id": "A5",
@@ -42,7 +42,7 @@
       "id": "A7",
       "desc": "导出 JSON 完整报告：ruleLibrary.total=142，rules 含新规则（source custom / enabled true / description 含 AI 依据）；items[0].status=violation",
       "status": "PASS",
-      "detail": "{\"total\":142,\"exportedRule\":\"rule-mxsex945-2-mjwc6f|custom|true\",\"status\":\"violation\"}"
+      "detail": "{\"total\":142,\"exportedRule\":\"rule-mxsu2m9b-2-d82tzg|custom|true\",\"status\":\"violation\"}"
     },
     {
       "id": "A8",
@@ -78,13 +78,13 @@
       "id": "B2",
       "desc": "点击第 2 张命中卡片的「沉淀为规则」：不触发卡片选中（activeHit 仍为 0，stopPropagation 生效）；弹窗预填 term=匠心工艺 / category=极限夸大 / severity=medium；修改为 别名「匠人精神|匠心打造」/ 类别 医疗功效 / 级别 low / 方式 phrase / 手工说明 → 落库按用户编辑生效（aliases 拆分、severity low、mode phrase、description 手工说明）；toast 提示未命中；图片仍疑似",
       "status": "PASS",
-      "detail": "{\"active\":[0,0],\"dialog\":{\"term\":\"匠心工艺\",\"cat\":\"极限夸大\",\"sev\":\"medium\",\"mode\":\"word\"},\"edited\":\"rule-mxsexszb-3-3tytc6|医疗功效|low|phrase|[\\\"匠人精神\\\",\\\"匠心打造\\\"]|QA 手工说明：工艺描述需可验证依据\",\"count\":\"143/143\",\"toast\":\"已加入规则库「匠心工艺」；当前图片 OCR 文本未命中该表述（可能未读出或读法不同），后续 OCR 读到相同表述时会自动命中\"}"
+      "detail": "{\"active\":[0,0],\"dialog\":{\"term\":\"匠心工艺\",\"cat\":\"极限夸大\",\"sev\":\"medium\",\"mode\":\"word\"},\"edited\":\"rule-mxsu35z1-3-31yuo1|医疗功效|low|phrase|[\\\"匠人精神\\\",\\\"匠心打造\\\"]|QA 手工说明：工艺描述需可验证依据\",\"count\":\"143/143\",\"toast\":\"已加入规则库「匠心工艺」；当前图片 OCR 文本未命中该表述（可能未读出或读法不同），后续 OCR 读到相同表述时会自动命中\"}"
     },
     {
       "id": "B3",
       "desc": "连续沉淀两条 finding → 两条独立自定义规则（手工缝制 / 匠心工艺），各自 id 不同、互不覆盖，总数 141 → 143",
       "status": "PASS",
-      "detail": "[\"rule-mxsexr13-2-8z6npu|手工缝制|word|high\",\"rule-mxsexszb-3-3tytc6|匠心工艺|phrase|low\"]"
+      "detail": "[\"rule-mxsu3416-2-3wbctw|手工缝制|word|high\",\"rule-mxsu35z1-3-31yuo1|匠心工艺|phrase|low\"]"
     },
     {
       "id": "B4",
@@ -280,7 +280,7 @@
   "sessionB": {
     "aiRequests": 6
   },
-  "endedAt": "2026-12-18T03:13:36.744Z",
+  "endedAt": "2026-12-18T10:17:41.169Z",
   "mockAiRequestsCount": 7,
   "externalRequestsCount": 0,
   "summary": {

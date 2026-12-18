@@ -29,6 +29,8 @@ interface TopBarProps {
   concurrency: number;
   /** AI 识图兜底是否已开启（开启后隐私徽标变为琥珀色提示） */
   aiEnabled: boolean;
+  /** AI 是否默认全量主审（每张图都发 AI；false 表示仅兜底场景触发） */
+  aiAlways: boolean;
   /** AI 兜底是否已就绪（已开启且填写了 API Key） */
   aiReady: boolean;
   onStart: () => void;
@@ -100,6 +102,7 @@ export default function TopBar({
   queueCollapsed,
   concurrency,
   aiEnabled,
+  aiAlways,
   aiReady,
   onStart,
   onCancel,
@@ -125,13 +128,23 @@ export default function TopBar({
       <div className="topbar-divider" />
 
       {aiEnabled ? (
-        <div
-          className="privacy-badge ai-on"
-          title="已开启 AI 识图兜底：本地 OCR 照常完成；仅在触发兜底（OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）或手动识图时，才把图片压缩为 base64 发送至 DeepSeek 直接看图识别（合规审核意见 + 逐行转写证据），AI 命中一律按疑似处理、不升级为违规"
-        >
-          <ShieldAlert size={14} />
-          <span>本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别</span>
-        </div>
+        aiAlways ? (
+          <div
+            className="privacy-badge ai-on"
+            title="已开启 AI 全量主审（默认）：本地 OCR 照常完成，同时每张审核图片都会压缩为 base64 发送至 DeepSeek 直接看图识别（合规审核意见 + 逐行转写证据），AI 转写文本再交回本地规则引擎复核；AI 命中一律按疑似处理、不升级为违规。可在 AI 设置中关闭「所有图片都走 AI 主审」改回仅兜底"
+          >
+            <ShieldAlert size={14} />
+            <span>本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）</span>
+          </div>
+        ) : (
+          <div
+            className="privacy-badge ai-on"
+            title="已开启 AI 识图兜底：本地 OCR 照常完成；仅在触发兜底（OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）或手动识图时，才把图片压缩为 base64 发送至 DeepSeek 直接看图识别（合规审核意见 + 逐行转写证据），AI 命中一律按疑似处理、不升级为违规"
+          >
+            <ShieldAlert size={14} />
+            <span>本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别</span>
+          </div>
+        )
       ) : (
         <div className="privacy-badge" title="OCR 与违禁词匹配全部在浏览器本地完成，图片不会上传到任何服务器">
           <ShieldCheck size={14} />

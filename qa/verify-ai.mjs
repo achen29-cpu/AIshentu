@@ -670,8 +670,13 @@ async function openSession(browser, opts = {}) {
   return s;
 }
 
+/**
+ * 默认兜底配置 seed（v16 适配）：
+ * 本脚本的 S2/S4/S5 验证的是「仅兜底触发」语义（no-text / ocr-failed / 手动复核），
+ * 因此必须显式写入 version: 2 + always: false —— 写成 version 1 会被 v16 的 v1→v2 迁移强制改成 always=true。
+ */
 const AI_SEED = {
-  settings: JSON.stringify({ version: 1, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: false, rememberKey: true }),
+  settings: JSON.stringify({ version: 2, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: false, rememberKey: true }),
   localKey: 'sk-test-qa',
 };
 
@@ -769,15 +774,16 @@ try {
   const settingsObj1 = JSON.parse(stored1.settings || '{}');
   check(
     'A5',
-    '测试连接（mock /models 200）显示连接成功；保存后顶栏「已开启」、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage',
+    '测试连接（mock /models 200）显示连接成功；保存后顶栏「已开启」、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage；v16 落盘 version=2 且默认 always=true（全量主审）',
     s.modelsRequests.length >= 1 &&
       testOkText.includes('连接成功') &&
       top1.includes('已开启') &&
       topCls1.includes('on') &&
       priv1.cls.includes('ai-on') &&
       priv1.text.includes('DeepSeek') &&
-      settingsObj1.version === 1 &&
+      settingsObj1.version === 2 &&
       settingsObj1.enabled === true &&
+      settingsObj1.always === true &&
       !('apiKey' in settingsObj1) &&
       !String(stored1.settings).includes('sk-test-qa') &&
       stored1.localKey === 'sk-test-qa' &&
@@ -868,6 +874,9 @@ try {
 
   await s.openAiDialog();
   await page.locator('[data-testid="ai-remember-checkbox"]').uncheck();
+  // v16：默认 always=true（全量主审）；下面 A12 验证的是「仅兜底」语义（no-text 触发 + 无 Key 跳过），
+  // 必须显式取消勾选「所有图片都走 AI 主审」再保存，否则触发器会是 always 而不是 no-text。
+  await page.locator('[data-testid="ai-always-checkbox"]').uncheck();
   await s.saveAiDialog();
   await page.waitForFunction(() => !document.querySelector('.ai-dialog'), null, { timeout: 6000 });
   const page2 = await s.context.newPage();
@@ -1304,7 +1313,7 @@ try {
 /* ================= S3 always 模式：多档风险 / 灰度 / 去重 ================== */
 try {
   const seedAlways = {
-    settings: JSON.stringify({ version: 1, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
+    settings: JSON.stringify({ version: 2, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
     localKey: 'sk-test-qa',
   };
   const s = await openSession(browser, { name: 'S3-always多档风险', seed: seedAlways });
@@ -1675,7 +1684,7 @@ try {
 /* ========================= S6 取消竞态（AI 在途） ========================== */
 try {
   const seedAlways = {
-    settings: JSON.stringify({ version: 1, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
+    settings: JSON.stringify({ version: 2, enabled: true, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: true, rememberKey: true }),
     localKey: 'sk-test-qa',
   };
   const s = await openSession(browser, { name: 'S6-取消竞态', seed: seedAlways });

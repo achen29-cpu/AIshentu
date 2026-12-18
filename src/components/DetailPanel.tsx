@@ -564,6 +564,11 @@ export default function DetailPanel({
                 <div className="ai-summary-sub">
                   <span className="mono">{ai.model ?? ''}</span>
                   {ai.ms !== undefined && <span className="mono">· {ai.ms}ms</span>}
+                  {ai.usage && (
+                    <span className="mono">
+                      · 用量 输入 {ai.usage.promptTokens} / 输出 {ai.usage.completionTokens} tokens
+                    </span>
+                  )}
                   <span>· 转写 {aiQuotes.length} 行</span>
                   <span>· 直接识别 {directCount} 处</span>
                   {grayCount > 0 && <span>· 灰度 {grayCount} 项</span>}

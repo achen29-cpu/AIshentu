@@ -1,0 +1,18 @@
+== 0) dist 新鲜度检查 ==
+   dist=2026-12-18T09:55:52.140Z src=2026-12-18T09:55:02.742Z ok=true
+== 1) 独立逻辑单测（vitest） ==
+   exit=1 Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m435 passed[39m[22m[90m (437)[39m
+[31m   [31m×[31m QA · aiSettings 持久化契约[2m > [22m默认配置：关闭、默认模型 deepseek-flash、默认 Base URL、detail=original、always=false、rememberKey=true[90m 24[2mms[22m[31m[39m
+[31m     → expected true to be false // Object.is equality[39m
+[31m   [31m×[31m QA · aiSettings 持久化契约[2m > [22m保存后 localStorage 的 tushan.ai.v1 不含 apiKey；key 单独存 tushan.ai.key.v1[90m 2[2mms[22m[31m[39m
+[31m     → expected 2 to be 1 // Object.is equality[39m
+[31m[1m[7m FAIL [27m[22m[39m qa/ai-fallback.qa.test.ts[2m > [22mQA · aiSettings 持久化契约[2m > [22m默认配置：关闭、默认模型 deepseek-flash、默认 Base URL、detail=original、always=false、rememberKey=true
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+[31m[1m[7m FAIL [27m[22m[39m qa/ai-fallback.qa.test.ts[2m > [22mQA · aiSettings 持久化契约[2m > [22m保存后 localStorage 的 tushan.ai.v1 不含 apiKey；key 单独存 tushan.ai.key.v1
+[31m[1mAssertionError[22m: expected 2 to be 1 // Object.is equality[39m
+== 2) P1 取消审核竞态复现（A 引擎加载阶段 / B 识别阶段） ==
+   A: 0/4 卡死 · B: 0/3 卡死 · 报错 0
+== 3) 端到端全量（qa/verify.mjs） ==
+   PASS 195 / FAIL 0 / INFO 6 · pageerror 0 · console error 0 · 外部请求 0 · 用时 199s
+== 结论：FAIL ==
+   * vitest 失败（exit=1），见 qa/logs/regress.log 末尾片段

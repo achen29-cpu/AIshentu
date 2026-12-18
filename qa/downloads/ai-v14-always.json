@@ -1,7 +1,7 @@
 {
   "tool": "图审哨兵 · 电商上新图审台",
   "version": "1.0.0",
-  "exportedAt": "2026-12-18 10:20:26",
+  "exportedAt": "2026-12-18 18:13:29",
   "ruleLibrary": {
     "library": "监管风险--补充标准 V1.2（2026-12-10）",
     "total": 141,
@@ -1816,7 +1816,10 @@
     "aiFailed": 0,
     "aiHits": 3,
     "aiDirectHits": 3,
-    "aiGrayFindings": 1
+    "aiGrayFindings": 1,
+    "aiPromptTokens": 0,
+    "aiCompletionTokens": 0,
+    "aiTotalTokens": 0
   },
   "items": [
     {
@@ -1832,7 +1835,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "suspected",
       "finalConclusionLabel": "疑似",
-      "ocrMs": 1082,
+      "ocrMs": 775,
       "ocrConfidence": 85,
       "ocrText": "纯棉T恤 舒适透气\n亲肤面料 柔软耐穿",
       "ocrWords": [
@@ -1961,7 +1964,7 @@
         "status": "ok",
         "trigger": "always",
         "model": "deepseek-flash",
-        "ms": 38,
+        "ms": 30,
         "readable": "partial",
         "note": "",
         "quotes": [
@@ -2075,7 +2078,8 @@
         "attempts": 1,
         "truncated": false,
         "error": null,
-        "reason": null
+        "reason": null,
+        "usage": null
       },
       "hits": [
         {
@@ -2260,7 +2264,7 @@
       "humanReviewLabel": "未复核",
       "finalConclusion": "violation",
       "finalConclusionLabel": "违规",
-      "ocrMs": 222,
+      "ocrMs": 124,
       "ocrConfidence": 92,
       "ocrText": "全网最低价\n限时特惠",
       "ocrWords": [
@@ -2339,7 +2343,7 @@
         "status": "ok",
         "trigger": "always",
         "model": "deepseek-flash",
-        "ms": 26,
+        "ms": 17,
         "readable": "partial",
         "note": "",
         "quotes": [
@@ -2392,7 +2396,8 @@
         "attempts": 1,
         "truncated": false,
         "error": null,
-        "reason": null
+        "reason": null,
+        "usage": null
       },
       "hits": [
         {

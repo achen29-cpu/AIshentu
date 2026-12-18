@@ -1,0 +1,28 @@
+PASS [A1] 全新存储：ai-always-checkbox 默认勾选、弹窗文案含「AI 主审」；保存后 tushan.ai.v1 = { version: 2, always: true }（enabled 仍 false、不含 apiKey、无 key 落盘） :: {"alwaysDefault":true,"hasMainAuditText":true,"payload1":{"version":2,"enabled":false,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":true,"rememberKey":true},"localKey":null,"sessionKey":null}
+PASS [A2] 预置旧版 v1 存储（enabled=false, always=false, version=1）刷新：弹窗 always 勾选；存储被回写 version 2 且 always=true、enabled 保留 false :: {"alwaysAfterMigrate":true,"payload2":{"version":2,"enabled":false,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":true,"rememberKey":true}}
+PASS [A3a] 开启 AI + 假 Key + 默认全量：OCR 正常通过的图仍触发 AI 主审 —— 恰好 1 次 /chat/completions；AI 页签显示「触发：全部图片识图」；落盘 always=true/version=2/不含 apiKey :: {"alwaysBeforeSave3":true,"payload3":{"version":2,"enabled":true,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":true,"rememberKey":true},"requests":1,"sub":"deepseek-flash· 23ms· 用量 输入 1200 / 输出 180 tokens· 转写 1 行· 直接识别 1 处· 灰度 1 项·可读性：清晰·触发：全部图片识图","localKey":"sk-test-qa-always"}
+PASS [A3b] AI 页签显示 tokens 用量：「用量 输入 1200 / 输出 180 tokens」（来自响应 usage，与 mock 一致） :: deepseek-flash· 23ms· 用量 输入 1200 / 输出 180 tokens· 转写 1 行· 直接识别 1 处· 灰度 1 项·可读性：清晰·触发：全部图片识图
+PASS [A3c] 顶部隐私徽标为全量文案：「本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）」且带 ai-on :: {"text":"本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）","cls":"privacy-badge ai-on"}
+PASS [A3d] AI 命中仍为「疑似」不升级违规：红线 finding → 1 条 ai-direct 疑似命中卡片；灰度 finding 不生成命中（卡片数=1）；图片状态为「疑似」非「违规」 :: {"status":"queue-item selected status-suspected","badge":"疑似","cards":["AI 语义识别|疑似（AI 直接识别）|“航天级钛合金”"],"findings":[{"risk":"红线","quote":"“航天级钛合金”"},{"risk":"灰度","quote":"“高端品质 值得信赖”"}]}
+PASS [A9] 请求体契约：POST /chat/completions、Bearer 假 Key、thinking={type:disabled}、max_tokens=12288、response_format={type:json_object}、图片为 data:image/jpeg;base64、user 文本含规则库块 :: {"url":"https://api.deepseek.com/chat/completions","model":"deepseek-flash","max_tokens":12288,"thinking":{"type":"disabled"},"rf":{"type":"json_object"},"imgLen":51139,"rulesBlock":true}
+PASS [A4a] 导出 JSON：items[0].ai.usage = { promptTokens: 1200, completionTokens: 180, totalTokens: 1380 }；summary 三项 tokens 同步累加；ai.trigger=always、ai.status=ok :: {"usage":{"promptTokens":1200,"completionTokens":180,"totalTokens":1380},"trigger":"always","status":"ok","summary":{"p":1200,"c":180,"t":1380}}
+PASS [A4b] 导出 XLSX「报告信息」含三行：AI 输入 tokens=1200 / AI 输出 tokens=180 / AI 累计 tokens=1380 :: {"in":1200,"out":180,"total":1380,"keys":["AI 输入 tokens","AI 输出 tokens","AI 累计 tokens"]}
+PASS [A5] 弹窗取消勾选 always 保存（version 2, always=false）后再审同图：0 次 AI 请求、AI 页签「本图未触发 AI 识图」、徽标回退旧兜底文案 :: {"payload5":{"version":2,"enabled":true,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":false,"rememberKey":true},"requests":0,"privacy":"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别","empty":"本图未触发 AI 识图 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 识图这张图片：AI 直接看图识别 + 转写证据，命中一律按疑似处理。 AI 复核此图"}
+PASS [A6] AI 未开启（enabled=false，always 仍 true）→ 审核任意图 0 次 AI 请求；徽标回「本地处理 · 图片不上传」 :: {"enabled6":false,"payload6":{"version":2,"enabled":false,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":true,"rememberKey":true},"requests":0,"privacy":{"text":"本地处理 · 图片不上传","cls":"privacy-badge"}}
+PASS [A7] AI 开启但未填 Key（always=true）：全量触发但 ai.status=skipped、trigger=always、reason=未配置 API Key，0 次请求；顶栏「待配置 Key」 :: {"requests":0,"ai":{"status":"skipped","trigger":"always","model":null,"ms":null,"readable":null,"note":"","quotes":[],"overall":null,"findings":[],"pending":[],"terms":[],"attempts":null,"truncated":false,"error":null,"reason":"未配置 API Key","usage":null},"top7":"AI 兜底 待配置 Key"}
+PASS [A10] 会话 A 全程无 pageerror、无非预期 console error :: {"realErrors":[],"ignored":0}
+PASS [A8] 全量模式（always=true）下 OCR 失败仍优先 trigger=ocr-failed（不是 always），且仍发起 1 次 AI 请求 :: {"requests":1,"ai":{"status":"ok","trigger":"ocr-failed"}}
+PASS [B1] 会话 B 无 pageerror、无非预期 console error（tessdata 404 资源日志单列） :: {"realErrors":[],"ignored":0}
+PASS [C1] 多图批量（2 张 OCR 均通过的图）：每张各 1 次 AI 主审（共 2 次）；两张图 ai.status=ok / trigger=always；summary 三项 tokens 累加为 2400 / 360 / 2760 :: {"requests":2,"items":["c1-a.png|ok|always|1380","c1-b.png|ok|always|1380"],"summary":{"p":2400,"c":360,"t":2760}}
+PASS [C2] 会话 C 无 pageerror、无非预期 console error :: []
+PASS [G1] 零外网：除被 mock 拦截的 api.deepseek.com 外无任何外部请求 :: []
+PASS [G2] 全程无 pageerror :: []
+PASS [G3] 全程仅使用假 Key（sk-test-qa-always 占位）：所有被拦截请求的 Authorization 均为该假 Key，未出现任何其它 Key :: {"count":4,"distinct":["Bearer sk-test-qa-always"]}
+
+================ QA-AI-ALWAYS SUMMARY ================
+{"pass":20,"fail":0,"info":0}
+mockAiRequests（已拦截，不出网）: 4
+externalRequests: 0
+pageErrors: 0
+consoleErrors: 0
+g1=true g2=true g3=true

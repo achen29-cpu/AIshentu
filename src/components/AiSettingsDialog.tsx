@@ -144,8 +144,7 @@ export default function AiSettingsDialog({ open, settings, onClose, onSave }: Ai
               会自动重试一次（400/422 改用兼容请求体），输出被截断时保留已解析部分。
             </li>
             <li>
-              开启后，触发兜底或手动识图的图片会压缩为 JPEG 并以 base64 发送至 DeepSeek API（数据将离开本机，请自行评估）；
-              未开启时完全本地处理，不发起任何外部请求。
+              开启后，每张审核图片都会压缩为 JPEG 并以 base64 发送至 DeepSeek API（默认全量主审；关闭「所有图片都走 AI 主审」后仅兜底场景或手动识图时发送，数据将离开本机，请自行评估）；未开启时完全本地处理，不发起任何外部请求。
             </li>
             <li>API Key 仅保存在本机浏览器（localStorage / sessionStorage），不会上传到任何其他服务器。</li>
           </ul>
@@ -154,7 +153,7 @@ export default function AiSettingsDialog({ open, settings, onClose, onSave }: Ai
         <div className="ai-switch-row">
           <div className="ai-switch-text">
             <b>启用 AI 识图兜底</b>
-            <span>默认仅兜底场景触发：OCR 失败 / 未识别到文字 / 页面置信度 &lt; 70 / 仅疑似命中</span>
+            <span>默认每张图都走 AI 主审（直接识别 + 规则引擎复核 AI 转写文本）；可在下方关闭全量，改回仅兜底触发</span>
           </div>
           <span className="ai-switch-wrap" data-testid="ai-enabled-switch">
             <Switch
@@ -236,7 +235,7 @@ export default function AiSettingsDialog({ open, settings, onClose, onSave }: Ai
             onChange={(event) => patch({ always: event.target.checked })}
             data-testid="ai-always-checkbox"
           />
-          <span>对所有图片直接 AI 识图（默认仅兜底：OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）</span>
+          <span>所有图片都走 AI 主审（默认开启；取消则仅兜底：OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）</span>
         </label>
         <label className="ai-check">
           <input
@@ -284,7 +283,7 @@ export default function AiSettingsDialog({ open, settings, onClose, onSave }: Ai
       <div className="ai-foot-hint">
         <Sparkles size={12} />
         <span>
-          未开启时不会发起任何外部请求；开启后也只在触发兜底（或手动点击「AI 复核此图」）时才发送图片。AI
+          未开启时不会发起任何外部请求；开启后默认每张图都会发送至 DeepSeek 做 AI 主审（可关闭全量改回仅兜底）。AI
           命中一律按「疑似」处理，请人工复核。
         </span>
       </div>

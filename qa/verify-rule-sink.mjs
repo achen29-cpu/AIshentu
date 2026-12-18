@@ -139,13 +139,15 @@ async function openSession(browser, opts = {}) {
   const viewport = opts.viewport || { width: 1440, height: 900 };
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
   // AI 配置 seed：仅首次（localStorage 为空时）写入，避免刷新时覆盖用户后来的开关
+  // v16 适配：本脚本 A1 验证「AI 已开启但仅兜底触发 → 0 次 AI 请求」，必须显式写 version: 2 + always: false
+  //（写成 version 1 会被 v16 的 v1→v2 迁移强制改成 always=true，导致每张图都发请求）
   await context.addInitScript(() => {
     try {
       if (!window.localStorage.getItem('tushan.ai.v1')) {
         window.localStorage.setItem(
           'tushan.ai.v1',
           JSON.stringify({
-            version: 1,
+            version: 2,
             enabled: true,
             model: 'deepseek-flash',
             baseUrl: 'https://api.deepseek.com',

@@ -1,14 +1,14 @@
 {
-  "startedAt": "2026-12-18T03:14:06.023Z",
+  "startedAt": "2026-12-18T10:24:54.528Z",
   "steps": {
     "freshness": {
       "ok": true,
-      "distAt": "2026-12-18T02:48:52.769Z",
-      "srcAt": "2026-12-18T02:47:51.360Z"
+      "distAt": "2026-12-18T09:55:52.140Z",
+      "srcAt": "2026-12-18T09:55:02.742Z"
     },
     "vitest": {
       "status": 0,
-      "summary": "Tests \u001b[22m \u001b[1m\u001b[32m437 passed\u001b[39m\u001b[22m\u001b[90m (437)\u001b[39m",
+      "summary": "Tests \u001b[22m \u001b[1m\u001b[32m516 passed\u001b[39m\u001b[22m\u001b[90m (516)\u001b[39m",
       "failed": 0
     },
     "repro": {
@@ -22,18 +22,18 @@
     },
     "verify": {
       "exit": 0,
-      "pass": 188,
+      "pass": 195,
       "fail": 0,
       "info": 6,
       "pageErrors": 0,
       "consoleErrors": 0,
       "externalRequests": 0,
-      "durationSec": 185,
+      "durationSec": 194,
       "failIds": [],
       "failDesc": []
     }
   },
   "verdict": "PASS",
   "blockers": [],
-  "finishedAt": "2026-12-18T03:17:52.371Z"
+  "finishedAt": "2026-12-18T10:28:39.945Z"
 }

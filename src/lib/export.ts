@@ -385,6 +385,13 @@ export function buildReportJson(items: ImageItem[], rules: Rule[], meta: ExportM
             truncated: item.ai.truncated === true,
             error: item.ai.error ?? null,
             reason: item.ai.reason ?? null,
+            usage: item.ai.usage
+              ? {
+                  promptTokens: item.ai.usage.promptTokens,
+                  completionTokens: item.ai.usage.completionTokens,
+                  totalTokens: item.ai.usage.totalTokens,
+                }
+              : null,
           }
         : null,
       hits: item.matches.map((hit, hitIndex) => ({
@@ -559,6 +566,9 @@ export function exportXlsx(items: ImageItem[], rules: Rule[], meta: ExportMeta):
     ['AI 识图命中', summary.aiHits],
     ['AI 直接识别命中', summary.aiDirectHits],
     ['AI 灰度提醒', summary.aiGrayFindings],
+    ['AI 输入 tokens', summary.aiPromptTokens],
+    ['AI 输出 tokens', summary.aiCompletionTokens],
+    ['AI 累计 tokens', summary.aiTotalTokens],
     [
       '说明',
       '人工复核结论优先于机器判定；低置信度（词平均置信度 < 55）命中按疑似处理。AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规；AI 仅提供疑似线索与证据（灰度提醒项不生成命中、不影响图片状态），最终由人工复核确认。',

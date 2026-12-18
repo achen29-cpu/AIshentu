@@ -224,6 +224,7 @@ function makeExportItems(): ImageItem[] {
         pending: ['营业执照', '检测报告'],
         terms: [{ term: 'AVS', explanation: '新一代快充协议' }],
         attempts: 2,
+        usage: { promptTokens: 1234, completionTokens: 234, totalTokens: 1468 },
         truncated: true,
       },
     },
@@ -233,7 +234,13 @@ function makeExportItems(): ImageItem[] {
       name: 'ai-err.png',
       status: 'passed',
       matches: [],
-      ai: { status: 'error', trigger: 'always', error: 'AI 服务限流（429）：请求过于频繁，请稍后重试', attempts: 2 },
+      ai: {
+        status: 'error',
+        trigger: 'always',
+        error: 'AI 服务限流（429）：请求过于频繁，请稍后重试',
+        attempts: 2,
+        usage: { promptTokens: 300, completionTokens: 110, totalTokens: 410 },
+      },
     },
     {
       ...base,
@@ -388,6 +395,7 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
       terms: Array<{ term: string; explanation: string }>;
       attempts: number;
       truncated: boolean;
+      usage: { promptTokens: number; completionTokens: number; totalTokens: number } | null;
       quotes: unknown[];
     };
     expect(ai.status).toBe('ok');
@@ -425,8 +433,12 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     expect(ai.attempts).toBe(2);
     expect(ai.truncated).toBe(true);
     expect(ai.quotes).toHaveLength(1);
+    // v16：usage 原样透传（无 usage 时为 null）
+    expect(ai.usage).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
 
     expect(jsonItems[1].ai?.status).toBe('error');
+    expect(jsonItems[1].ai?.usage).toEqual({ promptTokens: 300, completionTokens: 110, totalTokens: 410 });
+    expect(jsonItems[2].ai?.usage).toBeNull();
     expect(jsonItems[3].ai).toBeNull();
 
     // hits：OCR / AI 转写 / AI 直接识别
@@ -637,6 +649,10 @@ describe('exportXlsx（注入下载桩，回读工作表）', () => {
       expect(infoMap.get('AI 识图命中')).toBe(2);
       expect(infoMap.get('AI 直接识别命中')).toBe(1);
       expect(infoMap.get('AI 灰度提醒')).toBe(1);
+      // v16：报告信息追加 3 行 tokens 统计（img-1 1234/234/1468 + img-2 300/110/410，失败尝试也计入）
+      expect(infoMap.get('AI 输入 tokens')).toBe(1534);
+      expect(infoMap.get('AI 输出 tokens')).toBe(344);
+      expect(infoMap.get('AI 累计 tokens')).toBe(1878);
       expect(String(infoMap.get('说明'))).toContain('AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规');
       expect(String(infoMap.get('说明'))).toContain('AI 仅提供疑似线索与证据');
     } finally {

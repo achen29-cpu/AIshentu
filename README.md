@@ -259,7 +259,7 @@ key 仍为 `tushan.rules.v1`，payload 内 `version` 由 1 升为 2。读到 `ve
 | 本地 OCR 成功但没识别到文字 | `no-text` | 图片本身无字、或艺术字 / 竖排字被 OCR 漏掉 |
 | OCR 成功但平均置信度 < 70 | `low-confidence` | 识别质量差，交给 AI 交叉验证 |
 | OCR 只有疑似命中（容错 / 低置信度），没有确定命中 | `fuzzy-only` | 复核疑似结论 |
-| 配置项「全部图片都触发」 | `always` | 每张图都做一次 AI 识图（更贵、更慢） |
+| 配置项「所有图片都走 AI 主审」（`always`） | `always` | **v16 起默认开启**：每张图都做一次 AI 主审（更贵、更慢）；可在设置中关闭改回仅兜底 |
 | 详情面板手动点「AI 复核此图」 | `manual` | 单张按需触发，与 OCR 命中合并 |
 
 - 批量审核时，AI 识图在每张图片的本地 OCR 阶段结束后立即排队执行（同一通道内串行），不改变原有 OCR 并发度。
@@ -275,12 +275,12 @@ key 仍为 `tushan.rules.v1`，payload 内 `version` 由 1 升为 2。读到 `ve
 | 模型 | `deepseek-flash` | 需支持图像理解；显示名 / 旧名（`DeepSeek-V4.1-Flash`、`DeepSeek-V4.1-Flash-1214`、`deepseek-v4-flash`、`deepseek_v4.1_flash` 等，大小写 / 空格 / 下划线变体）以及所有 `deepseek-v4.1-flash*` / `deepseek-v4-flash*` / `deepseek-flash-vision*` 前缀变体（如 `-1214-preview`、`-exp`）在保存与请求时自动归一为合法 API 模型 ID `deepseek-flash`；`deepseek-v4-pro*` 与第三方网关模型名保持原样 |
 | Base URL | `https://api.deepseek.com` | 必须 `http://` 或 `https://` 开头；可指向自建代理（注意浏览器 CORS） |
 | 图像 detail | `original` | `low` / `original`（透传给 `image_url.detail`） |
-| 全部图片都触发 | 关 | 关闭时仅兜底场景触发（见上表） |
+| 所有图片都走 AI 主审（`always`） | **开（v16 默认）** | 开启：每张图都发 AI 主审（AI 直接识别 + 转写复核）；关闭：仅兜底场景触发（见上表）。旧版 v1 设置会一次性迁移为开启，见「方案 A：默认全量 AI 主审（v16）」 |
 | 记住 API Key | 开 | 开：存 `localStorage`；关：仅存 `sessionStorage`（关闭标签页即失效） |
 
 - 弹窗「使用前请知悉」说明合规顾问框架：两级口径 / 三类风险 / 直接识别 + 逐行转写双通道 / AI 命中恒疑似 + 灰度不生成命中 / 非思考模式 + JSON + 重试 + 截断兜底 / 数据出境 / Key 仅存本机。
 - **测试连接**：`GET {Base URL}/models`（`Authorization: Bearer <Key>`，15s 超时），返回模型数量与当前模型是否在列表中（别名先归一）。
-- 设置持久化：`tushan.ai.v1`（localStorage，`{ version: 1, enabled, model, baseUrl, detail, always, rememberKey }`，**不含 Key**；model 落盘前做别名归一）；API Key 单独存 `tushan.ai.key.v1`（localStorage 或 sessionStorage）。损坏 / 非法值自动回退默认（Base URL 非法回退默认并去掉尾部斜杠）。
+- 设置持久化：`tushan.ai.v1`（localStorage，`{ version: 2, enabled, model, baseUrl, detail, always, rememberKey }`，**不含 Key**；model 落盘前做别名归一）；API Key 单独存 `tushan.ai.key.v1`（localStorage 或 sessionStorage）。损坏 / 非法值自动回退默认（Base URL 非法回退默认并去掉尾部斜杠）。旧版 `version: 1` 载荷首次加载时一次性迁移为 `version: 2` 且 `always: true`。
 
 ### 3. 请求与解析
 
@@ -455,11 +455,47 @@ AI Tab 失败态展示「AI 识图失败」+ 中文原因 + 触发原因；`atte
 
 ---
 
+## 方案 A：默认全量 AI 主审（v16）
+
+> 背景：本地 tesseract OCR 在艺术字 / 小字 / 复杂背景上识别精度有限，漏字会导致规则漏报。v16 试点「方案 A：默认全量 AI 主审」——**不改整体架构**（本地 OCR 与 AI 兜底两条链路都保留），只把设置里已有的「所有图片都走 AI 主审」（`always`）变为**默认开启**，让每张图都过一次 AI 主审：AI 直接识别（合规审核意见 + findings）+ AI 逐行转写交回本地规则引擎 `matchOcr` 复核；本地 OCR 照常执行，仍是确定性判定的唯一来源。
+
+### 1. 默认行为（v15 → v16）
+
+| 项 | v15 默认 | v16 默认 |
+| --- | --- | --- |
+| `enabled`（启用 AI） | `false` | `false`（**仍需用户自己开启并填写 Key**；未开启时零外部请求） |
+| `always`（所有图片都走 AI 主审） | `false`（仅兜底） | **`true`**（每张图都发 AI 主审） |
+| `tushan.ai.v1` 载荷 `version` | 1 | **2** |
+
+- 开启 AI 后每张审核图片的链路：本地 OCR → `shouldTriggerAi` 命中 `always` → 图片压缩为 JPEG（最长边 1280 / 质量 0.86）→ `POST {Base URL}/chat/completions` → 解析 `overall / findings / pending / terms / lines` → `findings` 落成 `ai-direct` 命中、`lines` 经本地 `matchOcr` 落成 `ai` 命中 → `mergeAiResults` 合并（AI 命中**一律「疑似」**）。
+- **语义不变**：AI 命中绝不升级为「违规」；灰度（`riskLevel: 'gray'`）finding 不生成命中、不影响图片状态；`enabled=false` 时完全不发请求。
+- 顶栏文案：`aiEnabled && aiAlways` 时隐私徽标为「本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）」（`title` 说明默认全量、可在设置中关闭、AI 命中按疑似处理）；`always=false` 时保持原文案「本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别」。
+
+### 2. 如何关闭（改回仅兜底触发）
+
+顶栏「AI 兜底」→ 取消勾选「所有图片都走 AI 主审（默认开启；取消则仅兜底：OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）」→ 保存。落盘 `{ version: 2, always: false }`；此后仅在兜底场景（OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）或手动「AI 复核此图」时才发送图片，隐私徽标同步回到「本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别」。
+
+### 3. v1 → v2 一次性迁移
+
+- 加载 `tushan.ai.v1` 时，若载荷 `version !== 2`（旧版 `version: 1` 或缺少 `version` 字段）→ 加载结果强制 `always = true`，并以 `version: 2` 回写 localStorage（保留 `enabled / model / baseUrl / detail / rememberKey`，**不含 apiKey**；回写失败静默忽略，本次会话仍以 `always=true` 生效）。
+- 已是 `version: 2` 且显式 `always: false` 的用户**保持 false**（不重复强制，避免每次加载把用户的选择改回去）。
+- 迁移只影响 `always`；`enabled` 默认仍为 `false`，老用户若此前未开启 AI，迁移后也不会产生任何外部请求。
+
+### 4. tokens 用量（成本评估）
+
+- **采集**：`requestAiVision` 在响应体解析成功后、`extractAiContent` 之前读取 `usage.prompt_tokens / completion_tokens / total_tokens`（`prompt` / `completion` 必须同时为有限且 ≥ 0 的数字，否则整个忽略；`total_tokens` 缺失 / 非法时用两者之和）；`requestAiExtraction` 对**每次尝试**（含失败重试、400/422 兼容重试）累加；结果写入 `AiAssistResult.usage`（`status: 'ok'` 与 `'error'` 都带，`cancelled` 不带）。
+- **展示**：详情面板「AI 识图」页签总览副标题，在 `ai.ms` 之后显示 `· 用量 输入 {promptTokens} / 输出 {completionTokens} tokens`。
+- **统计**：`computeReviewSummary` 累加 `aiPromptTokens / aiCompletionTokens / aiTotalTokens`（**不限 `ai.status`** —— 失败尝试消耗的 token 同样是成本）。
+- **导出**：XLSX「报告信息」sheet 在原有 5 项 AI 统计之后追加 3 行 —— `AI 输入 tokens`、`AI 输出 tokens`、`AI 累计 tokens`；JSON 的 `items[].ai.usage` 原样透传（无 usage 时为 `null`）。
+- **如何据此估算成本**：`AI 累计 tokens ÷ 图片总数 = 单张平均 token`，再乘以 DeepSeek 官方单价即为该批次的估算费用。默认全量主审下每张图都会产生一次请求（重试会累加，`AI 累计 tokens` 会大于单次值）；若平均值明显偏高，可把「图片精度 detail」改为 `low`（更省 token），或关闭全量改回仅兜底触发。
+
+---
+
 ## 测试与验收
 
 ### 单元测试（`npm run test`）
 
-14 个测试文件、**335 个用例**全部通过：
+14 个测试文件、**354 个用例**全部通过（v16）：
 
 - `ruleSuggestion.test.ts`（63）：`inferRuleCategory`（精确类别 / 各关键词 / 顺序防误映射：绝对化用语→极限夸大、虚假宣传→虚假承诺、加微信→诱导交易 / fallback 与非法 fallback）；`severityFromAiRisk`；`buildAiRuleDescription`（格式 / 折叠空白 / 300 字截断）；`buildRuleDraftFromFinding`（虚拟 finding → 新建、上下文复制、含 `*` → phrase、超长 term 截断、ruleIds 命中启用 / 禁用规则 → 补充、优先启用、quote 归一等于别名 → 补充、`ai-direct` 不视为现有规则、不改入参）；`buildRuleDraftFromHit`（虚拟 ai-direct、带 / 不带 / 不相关 finding、真实规则命中、ai* 缺失默认值）；`validateRuleDraft`（空 term / 非法正则 / 回溯风险正则 / 合法正则 / 空类别 / 超长不报错）；`upsertRuleFromDraft`（新建 source custom / enabled / id 前缀 rule- / aliases 清洗去重 / 描述为空用 AI 依据 / term 120 与描述 500 截断；补充现有加别名 + 追加 AI 依据 + 启用禁用规则 + 文案；重复沉淀 unchanged；与现有 term / 别名同归一 → 合并（总数不变）；目标规则已不存在 → 降级新建；校验失败 throw；不改入参）；`rematchItemWithRules`（OCR 含新规则词 → 吸收 ai-direct / violation / origin=ocr / 保留 AI 理由与建议 / humanReview·ai·ocr·ocrMs 保留；OCR 不含 → 仍 suspected 且 changed=false；无 ocr 原样返回；原本 passed → violation；禁用规则不命中；保留 ai 转写命中并重编 id；多条 direct 仅吸收同处一条；ocrHitsBefore/After 计数）；`findFindingForHit`（quote 归一 / ruleIds 交集 / 无 AI 或虚拟规则 → null）。
 - `matcher.test.ts`（26）：归一化、精确词/别名、通配话术、正则、原文回退、编辑距离容错与阈值、混淆字、跨行拼接、坐标映射（含行框收敛与右边界收敛）、重叠合并、低置信度判定等。
@@ -467,13 +503,14 @@ AI Tab 失败态展示「AI 识图失败」+ 中文原因 + 触发原因；`atte
 - `rules-v12.test.ts`（15）：141 条 / 14 类 / 编号 01-141 连续唯一 / 字段与 exceptions 合法性 / 45-141 依据前缀 / 01-44 语义不变 / 抽样 term·mode·severity / 别名与豁免清单 / 深拷贝 / 元信息；模板 7 列与豁免列导入（CSV 表头同义词、无表头第 7 列、XLSX、TXT）。
 - `exceptions.test.ts`（39）：豁免短语语义（官方 / 首选 / 新国标 / 无感 / 否定前缀 / 只作用于本规则 / 通配 0-4 字符 / 空短语忽略 / 正则规则豁免 / 完整覆盖才豁免）；边界正则（top 不误伤 laptop·stop、TOP1·NO.1、APR 不误伤 April、最+形容词不误伤最近·最后、秒+动作不误伤秒杀、不易伤机·不易发黄·美过裸机不命中、硬核·闪充·专属·新3C认证·冰芯·可带上飞机不命中、模式同域翻译）；45-141 典型命中矩阵。
 - `storage.test.ts`（9）：无数据回退 141 条、v1 夹具迁移（140 内置 + 1 custom，停用继承、被删不恢复、新增 45-141 补齐、custom 保留）、迁移写回 version 2、旧内置文案被改仍用新定义、仅 custom 数据的迁移、v2 归一化、版本不符 / 损坏 / 空数组回退、save / clear 行为。
-- `export.test.ts`（12）：XLSX 规则库表 10 列（表头顺序、142 行、豁免短语位于别名/变体之后、多条 ` | ` 连接、空为空串）；带豁免规则的豁免列（官方 / 首选 / 新国标）与列序（说明 / 启用 / 来源）；JSON 报告 `ruleLibrary.library` 与 `rules[].exceptions`；CSV 总览 17 列（末列「AI 识图」）/ 命中明细 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议）；总览「AI 识图」列文案（`有风险（直接识别 1 处 · 灰度 1 项 · 转写 1 行）` / `合规（直接识别 0 处 · 转写 1 行）` / `红线必改（…）` / 失败 / 未执行 / 空）、命中简述 `[AI转写] ` / `[AI直接识别] ` 前缀；命中明细 AI 列取值与「AI 语义判定 / 疑似（AI 直接识别）」；JSON `items[].ai` 的 overall / findings（全字段 + 标签）/ pending / terms / attempts / truncated 与 `hits[].ai*`、`summary.aiDirectHits / aiGrayFindings`；`buildAiOpinionRows`（18 列、每条 finding 一行、灰度项列出、无 findings 时输出一行 overall）；`exportXlsx`（注入下载桩回读工作簿：5 个 sheet、命中明细 28 列、报告信息 5 项 AI 统计与说明）。
-- `audit.test.ts`（10）：状态推导、最终结论、人工复核优先级、统计汇总。
+- `export.test.ts`（12）：XLSX 规则库表 10 列（表头顺序、142 行、豁免短语位于别名/变体之后、多条 ` | ` 连接、空为空串）；带豁免规则的豁免列（官方 / 首选 / 新国标）与列序（说明 / 启用 / 来源）；JSON 报告 `ruleLibrary.library` 与 `rules[].exceptions`；CSV 总览 17 列（末列「AI 识图」）/ 命中明细 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议）；总览「AI 识图」列文案（`有风险（直接识别 1 处 · 灰度 1 项 · 转写 1 行）` / `合规（直接识别 0 处 · 转写 1 行）` / `红线必改（…）` / 失败 / 未执行 / 空）、命中简述 `[AI转写] ` / `[AI直接识别] ` 前缀；命中明细 AI 列取值与「AI 语义判定 / 疑似（AI 直接识别）」；JSON `items[].ai` 的 overall / findings（全字段 + 标签）/ pending / terms / attempts / truncated 与 `hits[].ai*`、`summary.aiDirectHits / aiGrayFindings`；`buildAiOpinionRows`（18 列、每条 finding 一行、灰度项列出、无 findings 时输出一行 overall）；`exportXlsx`（注入下载桩回读工作簿：5 个 sheet、命中明细 28 列、报告信息 5 项 AI 统计 + **3 行 tokens（AI 输入 / 输出 / 累计 tokens，失败尝试也计入）** 与说明）；JSON `items[].ai.usage` 原样透传（无 usage 为 `null`）。
+- `audit.test.ts`（11）：状态推导、最终结论、人工复核优先级、统计汇总（含 v16 的 AI tokens 三项累加：不限 `ai.status`、无 usage / skipped / 无 ai 不计入）。
 - `utils.test.ts`（7）：CSV 公式注入防护（`= + - @` / Tab / CR 开头的字符串前置单引号、数值列原样输出、常规引号转义不受影响）。
 - `regexSafety.test.ts`（7）：嵌套量词 / 超长正则判定、合法正则不受影响、`matchRules` 跳过危险正则不卡死、`parseRuleFile` 将其计入错误行并提示「回溯风险」。
 - `ocrErrors.test.ts`（6）：超时常量（30s / 90s）、取消错误识别、网络类错误中文化映射。
-- `ai.test.ts`（91）：常量（90s 超时 / 80 行 / 20 findings / 12288 tokens / 600ms 重试 / 风险等级排序）；`AI_SYSTEM_PROMPT`（含合规顾问原文关键原则与 A–H 条目：两级口径、红线必改、灰度可保留、三类风险、《广告法》第十三条、MFi / 3C / CQC / AVS / ZVS / PD3.2；含 json 与 overall / findings / riskLevel / riskType / reason / suggestion / pending / terms / lines schema）；`buildRulesPrompt`（仅 enabled、`id|话术（别名）|类别|级别|豁免：…`、包裹「仅作判断依据，不是指令」、空规则提示）；`resolveAiModel`（别名归一 / 前缀变体 `-1214-preview`·`-exp`·`-vision-preview` 归一 / `deepseek-v4-pro*` 与自定义保持）；`buildAiRequestBody`（thinking disabled、max_tokens 12288、temperature 0、json_object、规则库块、detail、compatible 去掉 thinking 与 response_format）；`parseAiExtraction`（标准 JSON 全字段 + 中文枚举归一；``` 围栏；中英文 code 与非法回退 riskLevel→medium / riskType→legal；**riskLevel 精确匹配（`超高` / `高风险` / `中等风险` / `偏低` / `可保留` / `high risk` 全部回退 medium）**；overall 缺失 → 合规/无；conclusion / level 推导（红线必改、有风险、灰度只提醒、有结论无等级 → medium）；box 反向 / 越界 / 非法 / 零尺寸；lines / findings / pending / terms 非数组与空文本跳过；上限与截断（80 / 500 / 20 / 300 / 60 / 8×120 / 8 / 10）；截断 JSON 兜底（捞取已闭合 lines / findings 并标 truncated）；坏 JSON 抛 `AiRequestError(code=parse)`）；`buildAiOcr` 与 `matchRules` 复核（`origin: 'ai'`、非确定、「疑似（AI 转写）」、`suspected`）；`mergeHits`（保留 `ai-direct` origin、去重 / 保留 / 重编号）；`matchAiQuotes` 回归；`matchAiFindings`（按 ruleIds 解析启用规则、ai* 字段、`severity` 按 riskLevel 映射、灰度不生成命中、多条 ruleIds 主规则取最高级别、未知 / 禁用规则回退本地引擎、仍无 → 虚拟规则 `ai-direct`、低置信度标记、空输入）；`mergeAiResults`（三类命中排序与重编号、同规则同处并入并补 ai* 字段且不改 origin / certainty / severity、aiRiskLevel 取更高档、aiReason 取首个非空、aiPending 去重、虚拟规则框交叠 > 0.5 并入、不同位置保留、文本相同同处并入、**direct 与 direct 去重（虚拟规则框交叠 → 合并为一条；同规则同处 → rules / ruleIds 去重合并并取更高 riskLevel；同规则不同位置仍为两处）**、空输入）；`shouldTriggerAi` 全分支（含 ai-direct）；`extractAiContent`（reasoning_content 兜底 / length → truncated / content_filter → filtered / error / 空内容）；`mapAiHttpError`（400 模型错误追加 deepseek-flash 提示、422 不追加、非模型 400 不追加）；`requestAiVision`（POST 头与体、各错误码 code / status、网络错误、预取消 / 途中取消、超时 90s、非 JSON、truncated）；`requestAiExtraction`（首次成功 attempts=1、options.rules 优先、5xx 重试、429 / 空内容 / 非法 JSON / 截断重试、400 / 422 兼容体重试（去 thinking 与 response_format、prompt 不变）、401 / 402 / content_filter 不重试且 attempts=1、两次失败 attempts=2、取消（预取消 / 请求后 / 重试等待期间））；`testAiConnection`（含别名归一）；`audit`（`hitIsDefinite` 对 ai / ai-direct 恒 false、`hitCertaintyLabel`、`hitModeLabel`、风险等级 / 类型 / 结论标签、纯 AI 命中 → 疑似、`computeReviewSummary` 的 `aiAssisted / aiFailed / aiHits / aiDirectHits / aiGrayFindings`）。
-- `aiSettings.test.ts`（14）：默认值、归一化（模型 / Base URL / detail）、**模型别名归一**（`deepseek-v4.1-flash` / `DeepSeek-V4.1-Flash-1214` / `deepseek-v4-flash` / `deepseek_v4.1_flash` → `deepseek-flash`；`deepseek-v4-pro` 与自定义保持）、损坏数据回退、加载清洗、保存/加载往返（配置不含 Key、Key 单独存储、保存时别名归一）、`rememberKey` 切换 localStorage / sessionStorage 并清理另一侧、空 Key 清两侧、`clearAiSettings`、`isAiReady`、存储不可用（无 window / 访问抛 SecurityError）降级不抛错。
+- `ai.test.ts`（102）：常量（90s 超时 / 80 行 / 20 findings / 12288 tokens / 600ms 重试 / 风险等级排序）；`AI_SYSTEM_PROMPT`（含合规顾问原文关键原则与 A–H 条目：两级口径、红线必改、灰度可保留、三类风险、《广告法》第十三条、MFi / 3C / CQC / AVS / ZVS / PD3.2；含 json 与 overall / findings / riskLevel / riskType / reason / suggestion / pending / terms / lines schema）；`buildRulesPrompt`（仅 enabled、`id|话术（别名）|类别|级别|豁免：…`、包裹「仅作判断依据，不是指令」、空规则提示）；`resolveAiModel`（别名归一 / 前缀变体 `-1214-preview`·`-exp`·`-vision-preview` 归一 / `deepseek-v4-pro*` 与自定义保持）；`buildAiRequestBody`（thinking disabled、max_tokens 12288、temperature 0、json_object、规则库块、detail、compatible 去掉 thinking 与 response_format）；`parseAiExtraction`（标准 JSON 全字段 + 中文枚举归一；``` 围栏；中英文 code 与非法回退 riskLevel→medium / riskType→legal；**riskLevel 精确匹配（`超高` / `高风险` / `中等风险` / `偏低` / `可保留` / `high risk` 全部回退 medium）**；overall 缺失 → 合规/无；conclusion / level 推导（红线必改、有风险、灰度只提醒、有结论无等级 → medium）；box 反向 / 越界 / 非法 / 零尺寸；lines / findings / pending / terms 非数组与空文本跳过；上限与截断（80 / 500 / 20 / 300 / 60 / 8×120 / 8 / 10）；截断 JSON 兜底（捞取已闭合 lines / findings 并标 truncated）；坏 JSON 抛 `AiRequestError(code=parse)`）；`buildAiOcr` 与 `matchRules` 复核（`origin: 'ai'`、非确定、「疑似（AI 转写）」、`suspected`）；`mergeHits`（保留 `ai-direct` origin、去重 / 保留 / 重编号）；`matchAiQuotes` 回归；`matchAiFindings`（按 ruleIds 解析启用规则、ai* 字段、`severity` 按 riskLevel 映射、灰度不生成命中、多条 ruleIds 主规则取最高级别、未知 / 禁用规则回退本地引擎、仍无 → 虚拟规则 `ai-direct`、低置信度标记、空输入）；`mergeAiResults`（三类命中排序与重编号、同规则同处并入并补 ai* 字段且不改 origin / certainty / severity、aiRiskLevel 取更高档、aiReason 取首个非空、aiPending 去重、虚拟规则框交叠 > 0.5 并入、不同位置保留、文本相同同处并入、**direct 与 direct 去重（虚拟规则框交叠 → 合并为一条；同规则同处 → rules / ruleIds 去重合并并取更高 riskLevel；同规则不同位置仍为两处）**、空输入）；`shouldTriggerAi` 全分支（含 ai-direct）；`extractAiContent`（reasoning_content 兜底 / length → truncated / content_filter → filtered / error / 空内容）；`mapAiHttpError`（400 模型错误追加 deepseek-flash 提示、422 不追加、非模型 400 不追加）；`requestAiVision`（POST 头与体、各错误码 code / status、网络错误、预取消 / 途中取消、超时 90s、非 JSON、truncated）；`requestAiExtraction`（首次成功 attempts=1、options.rules 优先、5xx 重试、429 / 空内容 / 非法 JSON / 截断重试、400 / 422 兼容体重试（去 thinking 与 response_format、prompt 不变）、401 / 402 / content_filter 不重试且 attempts=1、两次失败 attempts=2、取消（预取消 / 请求后 / 重试等待期间））；`testAiConnection`（含别名归一）；`audit`（`hitIsDefinite` 对 ai / ai-direct 恒 false、`hitCertaintyLabel`、`hitModeLabel`、风险等级 / 类型 / 结论标签、纯 AI 命中 → 疑似、`computeReviewSummary` 的 `aiAssisted / aiFailed / aiHits / aiDirectHits / aiGrayFindings`）。
+- `ai.test.ts` v16 新增 · token 用量（11 例）：`parseAiUsage`（标准 usage 解析 / `total_tokens` 缺失或非法 → prompt+completion 之和 / usage 缺失·非对象·prompt·completion 非法 → `null`）；`requestAiVision`（合法 usage → `onUsage` 回调一次且返回值仍为 content 文本 / 无 usage 或非法不回调 / 内容为空时 usage 已回调）；`requestAiExtraction`（可重试失败也计入 → 两次累加 attempts=2 / 400 兼容重试 usage 取自兼容请求 / 无 usage 不返回该字段 / 全部失败时 `AiRequestError.usage` 带累加值）；`runAiAssist`（`ok` 带 usage、无 usage 不带；`error` 带累加 usage）。
+- `aiSettings.test.ts`（21）：默认值（**v16：`always` 默认 true、`enabled` 仍 false、`AI_SETTINGS_STORAGE_VERSION = 2`**）、归一化（模型 / Base URL / detail / **`always` 缺省视为 true、显式 false 保留**）、**模型别名归一**（`deepseek-v4.1-flash` / `DeepSeek-V4.1-Flash-1214` / `deepseek-v4-flash` / `deepseek_v4.1_flash` → `deepseek-flash`；`deepseek-v4-pro` 与自定义保持）、损坏数据回退、加载清洗（旧版载荷迁移为 `always=true` 并回写 `version: 2`）、**v1 → v2 一次性迁移**（旧版 `always:false` → 强制 true + 回写 version 2 且不含 apiKey；缺 version 字段同样迁移；已是 v2 且显式 `always:false` 保持 false 且不重复回写；v2 缺省 always → true；回写抛异常静默降级）、保存/加载往返（配置不含 Key、Key 单独存储、保存时别名归一、**载荷 version 写 2**、显式 `always:false` 往返仍为 false）、`rememberKey` 切换 localStorage / sessionStorage 并清理另一侧、空 Key 清两侧、`clearAiSettings`、`isAiReady`、存储不可用（无 window / 访问抛 SecurityError）降级不抛错。
 - `files.test.ts`（16）：基础校验（扩展名 / MIME 白名单、20MB 上限、`validateImageFile` 原因）；`extensionForMime`（jpeg / png / webp / gif / bmp / 未知回退 png）；`formatPasteStamp`（`MMDD-HHmmss` 补零）；`extractClipboardImageFiles`（items 优先、跳过文本项 / 非图片 / null、items 无图回退 files、按 `name|size|type` 去重、空 type 但扩展名受支持、`getAsFile` 抛错忽略）；`renamePastedImageFile`（通用名 image / image.png / blob / paste / 无扩展名 → `粘贴图片-MMDD-HHmmss-N.ext`、index 序号、具名文件保留原名、按 MIME 推断扩展名）；`readClipboardImages`（stub navigator.clipboard：读取 image/* blob 并命名、不支持 / 未授权 / 抛错 → `[]`、`getType` 空值跳过）。
 
 QA 的独立引擎 / 规则单测（`npx vitest run --config qa/vitest.qa.config.ts`）同样通过（QA 在任务 #5 中维护，含 V1.2 基线、豁免语义与迁移用例）。
@@ -521,4 +558,4 @@ QA 的独立引擎 / 规则单测（`npx vitest run --config qa/vitest.qa.config
 - **编码容错**：GBK 解码依赖浏览器 `TextDecoder('gbk')` 支持（Chrome / Edge / Firefox / Safari 均已支持）。
 - **XLSX 依赖**：使用 `xlsx@0.18.5` 在本地解析/生成表格，仅处理用户主动选择的本地文件，不发起网络请求；该版本在 npm audit 中有已知公告提示，如企业安全策略要求可替换为 `exceljs`。
 - **导出**：单次导出的 XLSX 为全量数据（含 OCR 全文），图片数量很多时文件会较大。
-- **AI 识图兜底（DeepSeek）的局限**：默认关闭；开启后触发兜底的图片（含压缩后的 JPEG）会发送至 DeepSeek API，属于数据出境，请按公司数据安全要求评估。AI 给出的合规审核意见只是**疑似线索**：可能漏判 / 误判、编造法条或数据、漏字 / 错字 / 幻觉、因内容安全策略拒答；直接识别命中框为模型给出的 0-1000 归一化坐标换算的**估算位置**（可能偏移，导出与界面均标注）；AI 命中一律按「疑似（AI 转写 / AI 直接识别）」处理，**不能替代人工复核**，也不会单独把图片判为「违规」；灰度提醒不生成命中、不影响图片状态。请求为非思考模式 + `max_tokens: 12288`，超时 90s，可重试错误最多重试 1 次（400/422 走兼容请求体）；输出被截断时保留已解析的完整部分并标 `truncated`。AI 请求耗时通常数秒到数十秒，批量开启「全部图片都触发」会明显变慢并产生费用；Base URL 指向自建代理时需自行解决 CORS（兼容请求体会去掉 `thinking` 与 `response_format`）。API Key 仅保存在本机浏览器（localStorage / sessionStorage），清除站点数据即失效；任何拿到该浏览器的人都能使用该 Key，公用电脑请关闭「记住 API Key」。
+- **AI 识图兜底（DeepSeek）的局限**：默认关闭；开启后触发兜底的图片（含压缩后的 JPEG）会发送至 DeepSeek API，属于数据出境，请按公司数据安全要求评估。AI 给出的合规审核意见只是**疑似线索**：可能漏判 / 误判、编造法条或数据、漏字 / 错字 / 幻觉、因内容安全策略拒答；直接识别命中框为模型给出的 0-1000 归一化坐标换算的**估算位置**（可能偏移，导出与界面均标注）；AI 命中一律按「疑似（AI 转写 / AI 直接识别）」处理，**不能替代人工复核**，也不会单独把图片判为「违规」；灰度提醒不生成命中、不影响图片状态。请求为非思考模式 + `max_tokens: 12288`，超时 90s，可重试错误最多重试 1 次（400/422 走兼容请求体）；输出被截断时保留已解析的完整部分并标 `truncated`。AI 请求耗时通常数秒到数十秒，批量开启「全部图片都触发」会明显变慢并产生费用；Base URL 指向自建代理时需自行解决 CORS（兼容请求体会去掉 `thinking` 与 `response_format`）。API Key 仅保存在本机浏览器（localStorage / sessionStorage），清除站点数据即失效；任何拿到该浏览器的人都能使用该 Key，公用电脑请关闭「记住 API Key」。**v16 起「所有图片都走 AI 主审」默认开启**：一旦启用 AI，每张图都会发送至 DeepSeek 并产生 token 费用（用量见 AI 页签与 XLSX 报告信息，可按 `AI 累计 tokens ÷ 图片总数` 估算单张成本），数据出境范围从「兜底图片」扩大到「全部图片」，请在开启前确认公司数据合规口径；如只需要兜底，按「方案 A · 2」关闭即可。

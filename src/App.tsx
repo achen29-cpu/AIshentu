@@ -1278,6 +1278,7 @@ export default function App() {
         queueCollapsed={queueCollapsed}
         concurrency={concurrency}
         aiEnabled={aiSettings.enabled}
+        aiAlways={aiSettings.always}
         aiReady={aiReady}
         onStart={startAll}
         onCancel={cancelAudit}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   AI_DIRECT_RULE_ID,
   AI_DIRECT_RULE_TERM,
@@ -31,9 +31,11 @@ import {
   mergeAiResults,
   mergeHits,
   parseAiExtraction,
+  parseAiUsage,
   requestAiExtraction,
   requestAiVision,
   resolveAiModel,
+  runAiAssist,
   shouldTriggerAi,
   testAiConnection,
 } from '../ai';
@@ -51,7 +53,7 @@ import {
   hitModeLabel,
 } from '../audit';
 import { buildDocFromOcr, matchRules } from '../matcher';
-import type { AiAssistResult, AiFinding, AiQuote, ImageItem, MatchHit, OcrResult, Rule } from '../types';
+import type { AiAssistResult, AiFinding, AiQuote, AiUsage, ImageItem, MatchHit, OcrResult, Rule } from '../types';
 
 /* ------------------------------- 测试夹具 -------------------------------- */
 
@@ -1934,6 +1936,241 @@ describe('requestAiExtraction（重试策略：可重试一次 / 400·422 兼容
 });
 
 /* ----------------------------- testAiConnection -------------------------- */
+
+describe('AI token 用量采集（usage：成本评估用）', () => {
+  const USAGE = { prompt_tokens: 1234, completion_tokens: 234, total_tokens: 1468 };
+
+  /** 带 usage 的成功响应 */
+  function okResponseWithUsage(usage: unknown, content: string = AI_OK_JSON): Response {
+    return jsonResponse(200, { choices: [{ message: { content }, finish_reason: 'stop' }], usage });
+  }
+
+  /** 截断（finish_reason=length）但带 usage 的响应：可重试错误，仍应计入已消耗 token */
+  function truncatedResponseWithUsage(usage: unknown): Response {
+    return jsonResponse(200, { choices: [{ message: { content: '' }, finish_reason: 'length' }], usage });
+  }
+
+  /** 给 runAiAssist 用的极简 canvas / Image 桩（node 环境无 DOM） */
+  function stubCanvasEnv(): void {
+    class FakeImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      decoding = '';
+      naturalWidth = 800;
+      naturalHeight = 800;
+      width = 800;
+      height = 800;
+      set src(_value: string) {
+        setTimeout(() => this.onload?.(), 0);
+      }
+    }
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ fillStyle: '', fillRect: () => undefined, drawImage: () => undefined }),
+      toDataURL: () => 'data:image/jpeg;base64,AAAA',
+    };
+    vi.stubGlobal('Image', FakeImage as unknown);
+    vi.stubGlobal('document', { createElement: () => canvas });
+  }
+
+  it('parseAiUsage：标准 usage 解析为 prompt / completion / total', () => {
+    expect(parseAiUsage({ usage: USAGE })).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
+    expect(parseAiUsage({ usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 } })).toEqual({
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    });
+  });
+
+  it('parseAiUsage：total_tokens 缺失 / 非法 → 用 prompt + completion 之和', () => {
+    expect(parseAiUsage({ usage: { prompt_tokens: 100, completion_tokens: 20 } })).toEqual({
+      promptTokens: 100,
+      completionTokens: 20,
+      totalTokens: 120,
+    });
+    expect(parseAiUsage({ usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 'x' } })?.totalTokens).toBe(120);
+    expect(parseAiUsage({ usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: -1 } })?.totalTokens).toBe(120);
+    expect(parseAiUsage({ usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: null } })?.totalTokens).toBe(120);
+  });
+
+  it('parseAiUsage：usage 缺失 / 非对象 / prompt·completion 非法（字符串、负数、NaN、缺字段）→ null', () => {
+    expect(parseAiUsage(null)).toBeNull();
+    expect(parseAiUsage(undefined)).toBeNull();
+    expect(parseAiUsage({})).toBeNull();
+    expect(parseAiUsage({ usage: 'x' })).toBeNull();
+    expect(parseAiUsage({ usage: [] })).toBeNull();
+    expect(parseAiUsage({ usage: null })).toBeNull();
+    expect(parseAiUsage({ usage: { prompt_tokens: '1234', completion_tokens: 234, total_tokens: 1468 } })).toBeNull();
+    expect(parseAiUsage({ usage: { prompt_tokens: -1, completion_tokens: 234, total_tokens: 233 } })).toBeNull();
+    expect(parseAiUsage({ usage: { prompt_tokens: 100 } })).toBeNull();
+    expect(parseAiUsage({ usage: { prompt_tokens: Number.NaN, completion_tokens: 2, total_tokens: 2 } })).toBeNull();
+    expect(parseAiUsage({ usage: { prompt_tokens: 1, completion_tokens: Number.POSITIVE_INFINITY, total_tokens: 2 } })).toBeNull();
+  });
+
+  it('requestAiVision：响应带合法 usage → onUsage 回调一次；返回值仍是 content 文本（签名不变）', async () => {
+    const { fetchImpl, calls } = makeFetch(() => okResponseWithUsage(USAGE, '{"readable":"clear","lines":[]}'));
+    const seen: AiUsage[] = [];
+    const content = await requestAiVision(DATA_URL, SETTINGS, { fetchImpl, onUsage: (usage) => seen.push(usage) });
+    expect(content).toBe('{"readable":"clear","lines":[]}');
+    expect(calls).toHaveLength(1);
+    expect(seen).toEqual([{ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 }]);
+  });
+
+  it('requestAiVision：无 usage / usage 非法 → 不回调 onUsage（返回值仍正常）', async () => {
+    const seen: AiUsage[] = [];
+    const noUsage = makeFetch(() => okResponse());
+    await requestAiVision(DATA_URL, SETTINGS, { fetchImpl: noUsage.fetchImpl, onUsage: (usage) => seen.push(usage) });
+    const badUsage = makeFetch(() =>
+      jsonResponse(200, {
+        choices: [{ message: { content: '{"lines":[]}' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 'x', completion_tokens: 1, total_tokens: 2 },
+      }),
+    );
+    await requestAiVision(DATA_URL, SETTINGS, { fetchImpl: badUsage.fetchImpl, onUsage: (usage) => seen.push(usage) });
+    const partialUsage = makeFetch(() =>
+      jsonResponse(200, {
+        choices: [{ message: { content: '{"lines":[]}' }, finish_reason: 'stop' }],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      }),
+    );
+    const one: AiUsage[] = [];
+    await requestAiVision(DATA_URL, SETTINGS, { fetchImpl: partialUsage.fetchImpl, onUsage: (usage) => one.push(usage) });
+    expect(seen).toEqual([]);
+    expect(one).toEqual([{ promptTokens: 10, completionTokens: 5, totalTokens: 15 }]);
+  });
+
+  it('requestAiVision：内容为空（empty 错误）时 usage 已回调（失败请求消耗的 token 同样计入）', async () => {
+    const { fetchImpl } = makeFetch(() =>
+      jsonResponse(200, { choices: [{ message: { content: '' }, finish_reason: 'stop' }], usage: USAGE }),
+    );
+    const seen: AiUsage[] = [];
+    const error = await captureAsync(requestAiVision(DATA_URL, SETTINGS, { fetchImpl, onUsage: (usage) => seen.push(usage) }));
+    expect(isAiRequestError(error)).toBe(true);
+    expect((error as AiRequestError).code).toBe('empty');
+    expect(seen).toEqual([{ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 }]);
+  });
+
+  it('requestAiExtraction：可重试失败（truncated）也计入 → 两次尝试 usage 累加、attempts=2', async () => {
+    const { fetchImpl, calls } = makeFetch((index) =>
+      index === 1
+        ? truncatedResponseWithUsage({ prompt_tokens: 100, completion_tokens: 50, total_tokens: 150 })
+        : okResponseWithUsage({ prompt_tokens: 900, completion_tokens: 300, total_tokens: 1200 }),
+    );
+    const result = await requestAiExtraction(DATA_URL, SETTINGS, RULES, { retryDelayMs: 0, width: 800, height: 800, fetchImpl });
+    expect(calls).toHaveLength(2);
+    expect(result.attempts).toBe(2);
+    expect(result.usage).toEqual({ promptTokens: 1000, completionTokens: 350, totalTokens: 1350 });
+  });
+
+  it('requestAiExtraction：400 兼容重试成功 → usage 取自兼容请求；无 usage 时不返回 usage 字段', async () => {
+    const { fetchImpl, calls } = makeFetch((index) =>
+      index === 1
+        ? jsonResponse(400, JSON.stringify({ error: { message: 'unknown field thinking' } }))
+        : okResponseWithUsage(USAGE),
+    );
+    const result = await requestAiExtraction(DATA_URL, SETTINGS, RULES, { retryDelayMs: 0, width: 800, height: 800, fetchImpl });
+    expect(calls).toHaveLength(2);
+    expect(result.attempts).toBe(2);
+    expect(result.usage).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
+
+    const noUsage = makeFetch((index) => (index === 1 ? jsonResponse(400, 'boom') : okResponse()));
+    const plain = await requestAiExtraction(DATA_URL, SETTINGS, RULES, {
+      retryDelayMs: 0,
+      width: 800,
+      height: 800,
+      fetchImpl: noUsage.fetchImpl,
+    });
+    expect(plain.usage).toBeUndefined();
+    expect('usage' in plain).toBe(false);
+  });
+
+  it('requestAiExtraction：全部失败 → 抛出的 AiRequestError 带累加 usage；一次 usage 都没有则不带', async () => {
+    const { fetchImpl } = makeFetch((index) =>
+      index === 1
+        ? truncatedResponseWithUsage({ prompt_tokens: 100, completion_tokens: 50, total_tokens: 150 })
+        : truncatedResponseWithUsage({ prompt_tokens: 200, completion_tokens: 60, total_tokens: 260 }),
+    );
+    const error = await captureAsync(
+      requestAiExtraction(DATA_URL, SETTINGS, RULES, { retryDelayMs: 0, width: 800, height: 800, fetchImpl }),
+    );
+    expect(isAiRequestError(error)).toBe(true);
+    expect((error as AiRequestError).code).toBe('truncated');
+    expect((error as AiRequestError).attempts).toBe(2);
+    expect((error as AiRequestError).usage).toEqual({ promptTokens: 300, completionTokens: 110, totalTokens: 410 });
+
+    const plain = makeFetch((index) => (index === 1 ? jsonResponse(500, 'boom') : jsonResponse(500, 'boom')));
+    const noUsageError = await captureAsync(
+      requestAiExtraction(DATA_URL, SETTINGS, RULES, { retryDelayMs: 0, width: 800, height: 800, fetchImpl: plain.fetchImpl }),
+    );
+    expect((noUsageError as AiRequestError).code).toBe('server');
+    expect((noUsageError as AiRequestError).usage).toBeUndefined();
+  });
+
+  it('runAiAssist：status=ok 带 usage（含 attempts）；接口无 usage 时不带该字段', async () => {
+    stubCanvasEnv();
+    try {
+      const { fetchImpl } = makeFetch(() => okResponseWithUsage(USAGE));
+      const result = await runAiAssist({
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        trigger: 'always',
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(result.status).toBe('ok');
+      expect(result.trigger).toBe('always');
+      expect(result.usage).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
+      expect(result.attempts).toBe(1);
+
+      const noUsage = makeFetch(() => okResponse());
+      const plain = await runAiAssist({
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        trigger: 'no-text',
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl: noUsage.fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(plain.status).toBe('ok');
+      expect(plain.usage).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runAiAssist：status=error 也带 usage（两次失败尝试累加）', async () => {
+    stubCanvasEnv();
+    try {
+      const { fetchImpl } = makeFetch((index) =>
+        index === 1
+          ? truncatedResponseWithUsage({ prompt_tokens: 100, completion_tokens: 50, total_tokens: 150 })
+          : truncatedResponseWithUsage({ prompt_tokens: 200, completion_tokens: 60, total_tokens: 260 }),
+      );
+      const result = await runAiAssist({
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        trigger: 'always',
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl,
+        retryDelayMs: 0,
+      });
+      expect(result.status).toBe('error');
+      expect(result.attempts).toBe(2);
+      expect(result.error).toContain('截断');
+      expect(result.usage).toEqual({ promptTokens: 300, completionTokens: 110, totalTokens: 410 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe('testAiConnection（注入假 fetch）', () => {
   it('GET {baseUrl}/models：返回模型列表并判断当前模型是否可用（模型别名先归一）', async () => {

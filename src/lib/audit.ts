@@ -170,6 +170,9 @@ export function computeReviewSummary(items: ImageItem[]): ReviewSummary {
     aiHits: 0,
     aiDirectHits: 0,
     aiGrayFindings: 0,
+    aiPromptTokens: 0,
+    aiCompletionTokens: 0,
+    aiTotalTokens: 0,
   };
 
   for (const item of items) {
@@ -193,6 +196,13 @@ export function computeReviewSummary(items: ImageItem[]): ReviewSummary {
 
     if (item.ai?.status === 'ok') summary.aiAssisted += 1;
     if (item.ai?.status === 'error') summary.aiFailed += 1;
+    // token 用量累计：只要有 usage 就计入（不限 ai.status——失败尝试消耗的 token 同样是成本）
+    const usage = item.ai?.usage;
+    if (usage) {
+      summary.aiPromptTokens += usage.promptTokens;
+      summary.aiCompletionTokens += usage.completionTokens;
+      summary.aiTotalTokens += usage.totalTokens;
+    }
     // AI 灰度提醒（riskLevel='gray'）只做提醒、不生成命中，单独统计
     for (const finding of item.ai?.findings ?? []) {
       if (finding.riskLevel === 'gray') summary.aiGrayFindings += 1;

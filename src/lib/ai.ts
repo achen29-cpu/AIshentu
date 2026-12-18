@@ -31,6 +31,7 @@ import type {
   AiRiskType,
   AiTerm,
   AiTrigger,
+  AiUsage,
   BBox,
   MatchHit,
   MatchMode,
@@ -149,11 +150,13 @@ export type AiErrorCode =
   | 'filtered'
   | 'unknown';
 
-/** AI 请求错误：携带分类 code、HTTP 状态码与实际尝试次数 */
+/** AI 请求错误：携带分类 code、HTTP 状态码、实际尝试次数与已消耗的 token 用量 */
 export class AiRequestError extends Error {
   code: AiErrorCode;
   status?: number;
   attempts?: number;
+  /** 本次（含重试 / 兼容重试）已消耗的 token 用量；未拿到 usage 时缺省 */
+  usage?: AiUsage;
 
   constructor(code: AiErrorCode, message: string, status?: number) {
     super(message);
@@ -1093,6 +1096,44 @@ function isParsableJson(text: string): boolean {
   }
 }
 
+/* ------------------------------ token 用量解析 ----------------------------- */
+
+/** 是否为本工具可接受的 token 计数（有限且 ≥ 0） */
+function isTokenCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+/**
+ * 从 /chat/completions 响应体解析 token 用量：
+ * - 读取 usage.prompt_tokens / usage.completion_tokens / usage.total_tokens；
+ * - prompt_tokens 与 completion_tokens 必须同时为「有限且 ≥ 0」的数字，否则整个忽略返回 null；
+ * - total_tokens 缺失 / 非法时用 prompt + completion 之和；
+ * - usage 缺失（或非对象）返回 null。
+ */
+export function parseAiUsage(payload: unknown): AiUsage | null {
+  const root = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
+  const usage = root.usage;
+  if (!usage || typeof usage !== 'object' || Array.isArray(usage)) return null;
+  const entry = usage as Record<string, unknown>;
+  const promptTokens = entry.prompt_tokens;
+  const completionTokens = entry.completion_tokens;
+  if (!isTokenCount(promptTokens) || !isTokenCount(completionTokens)) return null;
+  const rawTotal = entry.total_tokens;
+  const totalTokens = isTokenCount(rawTotal) ? rawTotal : promptTokens + completionTokens;
+  return { promptTokens, completionTokens, totalTokens };
+}
+
+/** 累加两次 usage（b 为 null 时原样返回 a；a 为 null 时返回 b） */
+function addUsage(a: AiUsage | null, b: AiUsage | null): AiUsage | null {
+  if (!b) return a;
+  if (!a) return { ...b };
+  return {
+    promptTokens: a.promptTokens + b.promptTokens,
+    completionTokens: a.completionTokens + b.completionTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+  };
+}
+
 /**
  * 从 /chat/completions 响应体提取文本内容：
  * - choices[0].message.content（字符串；数组则拼接 text 部分）；
@@ -1249,6 +1290,11 @@ export interface AiRequestOptions {
   compatible?: boolean;
   /** 本次启用的规则库（拼进 user prompt） */
   rules?: Rule[];
+  /**
+   * 拿到本次请求的 token 用量时回调（响应 usage 合法才会调用）。
+   * 即使后续解析内容失败（截断 / 空内容），已消耗的 token 也已经回调过。
+   */
+  onUsage?: (usage: AiUsage) => void;
 }
 
 function timeoutMessage(timeoutMs: number): string {
@@ -1314,6 +1360,9 @@ export async function requestAiVision(
     } catch {
       throw new AiRequestError('parse', 'AI 返回内容无法解析为 JSON');
     }
+    // 响应体解析成功即采集 usage（在 extractAiContent 之前，保证「内容为空 / 截断」时也已计入消耗）
+    const usage = parseAiUsage(payload);
+    if (usage) options.onUsage?.(usage);
     return extractAiContent(payload);
   } finally {
     clearTimeout(timer);
@@ -1358,6 +1407,8 @@ export interface AiExtractionResult {
   parsed: ParsedAiExtraction;
   /** 实际请求次数（1 或 2） */
   attempts: number;
+  /** token 用量（多次尝试 / 兼容重试的累加值；一次 usage 都没拿到时缺省） */
+  usage?: AiUsage;
 }
 
 /**
@@ -1366,6 +1417,7 @@ export interface AiExtractionResult {
  * - 400 / 422（bad-request）：自动改用「兼容请求体」（去掉 thinking 与 response_format）重试一次；
  * - 401 / 402 / content_filter：不重试；
  * - 取消（signal abort）立即抛 AiCancelledError（等待期间同样可中断）。
+ * - token 用量：每次尝试（含失败尝试）拿到的 usage 都会累加；失败时挂在抛出的 AiRequestError.usage 上。
  */
 export async function requestAiExtraction(
   dataUrl: string,
@@ -1381,6 +1433,13 @@ export async function requestAiExtraction(
   let compatible = false;
   let attempt = 0;
   let lastError: unknown = new AiRequestError('unknown', 'AI 识别失败，请稍后重试');
+  /** 所有尝试的 usage 累加值（一次都没拿到时为 null） */
+  let usageTotal: AiUsage | null = null;
+  /** 累加一次尝试的 usage（闭包内赋值，读取统一走 usageSoFar，避免 TS 流分析把变量窄化为 null） */
+  const recordUsage = (usage: AiUsage): void => {
+    usageTotal = addUsage(usageTotal, usage);
+  };
+  const usageSoFar = (): AiUsage | null => usageTotal;
 
   while (attempt < AI_MAX_ATTEMPTS) {
     attempt += 1;
@@ -1392,9 +1451,11 @@ export async function requestAiExtraction(
         timeoutMs: options.timeoutMs,
         compatible,
         rules: effectiveRules,
+        onUsage: recordUsage,
       });
       const parsed = parseAiExtraction(content, width, height);
-      return { parsed, attempts: attempt };
+      const usage = usageSoFar();
+      return { parsed, attempts: attempt, ...(usage ? { usage } : {}) };
     } catch (error) {
       lastError = error;
       if (isAiCancelledError(error) || options.signal?.aborted) throw new AiCancelledError();
@@ -1421,6 +1482,8 @@ export async function requestAiExtraction(
           lastError instanceof Error && lastError.message ? lastError.message : 'AI 识别失败，请稍后重试',
         );
   finalError.attempts = attempt;
+  const failedUsage = usageSoFar();
+  if (failedUsage) finalError.usage = failedUsage;
   throw finalError;
 }
 
@@ -1508,7 +1571,7 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
     if (signal?.aborted) throw new AiCancelledError();
     const encoded = await encodeImageForAi(url);
     if (signal?.aborted) throw new AiCancelledError();
-    const { parsed, attempts } = await requestAiExtraction(encoded.dataUrl, settings, input.rules ?? [], {
+    const { parsed, attempts, usage } = await requestAiExtraction(encoded.dataUrl, settings, input.rules ?? [], {
       signal,
       width,
       height,
@@ -1530,6 +1593,7 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
       pending: parsed.pending,
       terms: parsed.terms,
       attempts,
+      ...(usage ? { usage } : {}),
       ...(parsed.truncated ? { truncated: true } : {}),
     };
   } catch (error) {
@@ -1538,6 +1602,8 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
       return { status: 'cancelled', trigger, model, ms };
     }
     const attempts = error instanceof AiRequestError ? error.attempts : undefined;
+    // 失败尝试（含重试 / 兼容重试）消耗的 token 也计入用量
+    const usage = error instanceof AiRequestError ? error.usage : undefined;
     const message = error instanceof Error && error.message ? error.message : 'AI 识别失败，请稍后重试';
     return {
       status: 'error',
@@ -1546,6 +1612,7 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
       ms,
       error: message,
       ...(attempts !== undefined ? { attempts } : {}),
+      ...(usage ? { usage } : {}),
     };
   }
 }

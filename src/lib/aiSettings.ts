@@ -2,11 +2,14 @@
  * AI 兜底配置的本地持久化。
  *
  * 存储约定：
- * - localStorage `tushan.ai.v1` 存 `{ version: 1, enabled, model, baseUrl, detail, always, rememberKey }`（**不含 apiKey**）；
+ * - localStorage `tushan.ai.v1` 存 `{ version: 2, enabled, model, baseUrl, detail, always, rememberKey }`（**不含 apiKey**）；
  * - API Key 单独存：rememberKey=true → localStorage `tushan.ai.key.v1`；false → sessionStorage `tushan.ai.key.v1`
  *   （保存时会清掉另一侧的旧 key，避免残留）；
  * - 加载时做清洗：model 为空回退默认；baseUrl 必须 http/https 否则回退默认并去尾斜杠；
  *   detail 仅接受 low / original；异常 / 损坏一律回退默认；
+ * - **v16 默认全量 AI 主审**：`always` 缺省视为 true（显式 false 保留），`enabled` 默认仍为 false；
+ * - **v1 → v2 一次性迁移**：读到 `version !== 2` 的旧载荷（旧版 v1 或没有 version 字段）时，加载后强制 `always = true`
+ *   并以 version 2 回写（保留其余字段、不含 apiKey）；已经是 version 2 且显式 `always: false` 的用户保持 false；
  * - 所有存储访问都包 try/catch（隐私模式 / 禁用存储时静默降级为内存态）。
  */
 import { DEEPSEEK_DEFAULT_BASE_URL, DEEPSEEK_DEFAULT_MODEL, resolveAiModel } from './ai';
@@ -23,7 +26,8 @@ export interface AiSettings {
 
 export const AI_SETTINGS_STORAGE_KEY = 'tushan.ai.v1';
 export const AI_KEY_STORAGE_KEY = 'tushan.ai.key.v1';
-export const AI_SETTINGS_STORAGE_VERSION = 1;
+/** 存储版本：1 = v15 及以前（默认仅兜底触发）；2 = v16 起（默认全量 AI 主审） */
+export const AI_SETTINGS_STORAGE_VERSION = 2;
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   enabled: false,
@@ -31,7 +35,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   model: DEEPSEEK_DEFAULT_MODEL,
   baseUrl: DEEPSEEK_DEFAULT_BASE_URL,
   detail: 'original',
-  always: false,
+  always: true,
   rememberKey: true,
 };
 
@@ -95,7 +99,7 @@ export function normalizeAiDetail(input: unknown): 'low' | 'original' {
   return input === 'low' ? 'low' : 'original';
 }
 
-/** 清洗配置对象（用于加载与保存前的统一归一化） */
+/** 清洗配置对象（用于加载与保存前的统一归一化）；always 缺省视为 true，显式 false 保留 */
 export function normalizeAiSettings(input: Partial<AiSettings> | null | undefined): AiSettings {
   const source = input && typeof input === 'object' ? input : {};
   return {
@@ -104,7 +108,7 @@ export function normalizeAiSettings(input: Partial<AiSettings> | null | undefine
     model: normalizeAiModel(source.model),
     baseUrl: normalizeAiBaseUrl(source.baseUrl),
     detail: normalizeAiDetail(source.detail),
-    always: source.always === true,
+    always: source.always !== false,
     rememberKey: source.rememberKey !== false,
   };
 }
@@ -123,7 +127,30 @@ function readApiKey(rememberKey: boolean): string {
   }
 }
 
-/** 加载 AI 设置：任何异常 / 损坏都回退默认值 */
+/** 组装落盘载荷（不含 apiKey） */
+function buildStoredPayload(settings: AiSettings): StoredAiSettings {
+  return {
+    version: AI_SETTINGS_STORAGE_VERSION,
+    enabled: settings.enabled,
+    model: settings.model,
+    baseUrl: settings.baseUrl,
+    detail: settings.detail,
+    always: settings.always,
+    rememberKey: settings.rememberKey,
+  };
+}
+
+/** 回写配置载荷（失败静默忽略：存储不可用时本次会话仍以内存态生效） */
+function writeStoredPayload(storage: Storage | null, settings: AiSettings): void {
+  if (!storage) return;
+  try {
+    storage.setItem(AI_SETTINGS_STORAGE_KEY, JSON.stringify(buildStoredPayload(settings)));
+  } catch {
+    /* 存储不可用：忽略 */
+  }
+}
+
+/** 加载 AI 设置：任何异常 / 损坏都回退默认值；旧版（version !== 2）载荷做一次性迁移 */
 export function loadAiSettings(): AiSettings {
   const storage = safeLocalStorage();
   let parsed: Record<string, unknown> | null = null;
@@ -138,36 +165,28 @@ export function loadAiSettings(): AiSettings {
       parsed = null;
     }
   }
+  // 一次性迁移判定：存在旧载荷且 version 不是当前版本（旧版 v1 / 缺少 version 字段）
+  const legacy = parsed !== null && parsed.version !== AI_SETTINGS_STORAGE_VERSION;
   const base = normalizeAiSettings({
     enabled: parsed?.enabled === true,
     model: typeof parsed?.model === 'string' ? parsed.model : DEFAULT_AI_SETTINGS.model,
     baseUrl: typeof parsed?.baseUrl === 'string' ? parsed.baseUrl : DEFAULT_AI_SETTINGS.baseUrl,
     detail: parsed?.detail === 'low' ? 'low' : 'original',
-    always: parsed?.always === true,
+    always: parsed?.always !== false,
     rememberKey: parsed?.rememberKey !== false,
   });
-  return { ...base, apiKey: readApiKey(base.rememberKey) };
+  // 旧版用户（v15 及以前默认「仅兜底」）一次性切到「全量 AI 主审」；已是 v2 的用户尊重其显式选择
+  const settings: AiSettings = legacy ? { ...base, always: true } : base;
+  if (legacy) writeStoredPayload(storage, settings);
+  return { ...settings, apiKey: readApiKey(settings.rememberKey) };
 }
 
 /** 保存 AI 设置：配置写 localStorage（不含 key），key 按 rememberKey 写 localStorage / sessionStorage */
 export function saveAiSettings(settings: AiSettings): void {
   const normalized = normalizeAiSettings(settings);
-  const payload: StoredAiSettings = {
-    version: AI_SETTINGS_STORAGE_VERSION,
-    enabled: normalized.enabled,
-    model: normalized.model,
-    baseUrl: normalized.baseUrl,
-    detail: normalized.detail,
-    always: normalized.always,
-    rememberKey: normalized.rememberKey,
-  };
   const local = safeLocalStorage();
   const session = safeSessionStorage();
-  try {
-    if (local) local.setItem(AI_SETTINGS_STORAGE_KEY, JSON.stringify(payload));
-  } catch {
-    /* 存储不可用：忽略（本次会话仍以内存态生效） */
-  }
+  writeStoredPayload(local, normalized);
   try {
     const key = normalized.apiKey.trim();
     if (!key) {

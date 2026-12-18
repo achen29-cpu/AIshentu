@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:4173/",
-  "startedAt": "2026-12-18T02:25:03.800Z",
+  "startedAt": "2026-12-18T10:15:11.501Z",
   "results": [
     {
       "id": "P1.1",
@@ -18,25 +18,25 @@
       "id": "P1.3",
       "desc": "按钮粘贴（stub 剪贴板有图）→ 队列 +1、名称匹配 粘贴图片-<MMDD-HHmmss>-1.png、自动选中、预览区显示该图、toast「已粘贴添加 1 张图片」",
       "status": "PASS",
-      "detail": "{\"stub\":{\"installed\":true,\"hasRead\":true},\"toast\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-102511-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}],\"preview\":\"粘贴图片-1218-102511-1.png\"}"
+      "detail": "{\"stub\":{\"installed\":true,\"hasRead\":true},\"toast\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-181517-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}],\"preview\":\"粘贴图片-1218-181517-1.png\"}"
     },
     {
       "id": "P1.4",
       "desc": "空状态区域 Ctrl+V（合成 ClipboardEvent 带真实 PNG 字节）→ 队列 +1、名称 粘贴图片-<stamp>-1.png、自动选中、toast「已粘贴添加 1 张图片」、空状态消失",
       "status": "PASS",
-      "detail": "{\"backEmpty\":true,\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-102515-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}]}"
+      "detail": "{\"backEmpty\":true,\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-181521-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}]}"
     },
     {
       "id": "P1.5",
       "desc": "粘贴的 PNG 可直接「开始审核」并出结果：OCR 命中违规（status-violation + 命中处数），OCR 页签可读「全网最低价」，未触发 AI 请求",
       "status": "PASS",
-      "detail": "{\"queue\":[{\"name\":\"粘贴图片-1218-102515-1.png\",\"status\":\"违规\",\"hits\":\"2 处\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-violation\"}],\"ocr\":\"页面置信度 92 · 7 个词框 复制全文 全 网 最 低 价 限时 特惠 高 中 低 低置信度词（<55）\",\"aiRequests\":0}"
+      "detail": "{\"queue\":[{\"name\":\"粘贴图片-1218-181521-1.png\",\"status\":\"违规\",\"hits\":\"2 处\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-violation\"}],\"ocr\":\"页面置信度 92 · 7 个词框 复制全文 全 网 最 低 价 限时 特惠 高 中 低 低置信度词（<55）\",\"aiRequests\":0}"
     },
     {
       "id": "P1.6",
       "desc": "一次粘贴多图 → 全部添加（+2），命名为 粘贴图片-<stamp>-1.png / -2.png，toast「已粘贴添加 2 张图片」，第一张新图自动选中",
       "status": "PASS",
-      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":2},\"toast\":\"已粘贴添加 2 张图片\",\"added\":[\"粘贴图片-1218-102521-1.png\",\"粘贴图片-1218-102521-2.png\"],\"selected\":\"粘贴图片-1218-102521-1.png\",\"total\":3}"
+      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":2},\"toast\":\"已粘贴添加 2 张图片\",\"added\":[\"粘贴图片-1218-181527-1.png\",\"粘贴图片-1218-181527-2.png\"],\"selected\":\"粘贴图片-1218-181527-1.png\",\"total\":3}"
     },
     {
       "id": "P1.7",
@@ -48,7 +48,7 @@
       "id": "P1.8",
       "desc": "粘贴 WebP 图片 → 命名 粘贴图片-<stamp>-1.webp、解码成功（非失败态）、自动选中",
       "status": "PASS",
-      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"item\":{\"name\":\"粘贴图片-1218-102526-1.webp\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}}"
+      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"item\":{\"name\":\"粘贴图片-1218-181532-1.webp\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"}}"
     },
     {
       "id": "P1.9",
@@ -66,19 +66,19 @@
       "id": "P2.2",
       "desc": "审核结果页（详情区，非可编辑）Ctrl+V → 队列 +1、新图自动选中（预览区显示新图）、筛选重置为「全部」、搜索框清空、已选中的命中卡高亮清空、toast「已粘贴添加 1 张图片」",
       "status": "PASS",
-      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"before\":{\"filter\":\"违规1\",\"query\":\"base\",\"visible\":1,\"active\":1},\"after\":{\"filter\":\"全部2\",\"query\":\"\",\"active\":0,\"total\":2},\"queue\":[{\"name\":\"base.png\",\"status\":\"违规\",\"selected\":false},{\"name\":\"粘贴图片-1218-102534-1.png\",\"status\":\"待审核\",\"selected\":true}],\"preview\":\"粘贴图片-1218-102534-1.png\"}"
+      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 1 张图片\",\"before\":{\"filter\":\"违规1\",\"query\":\"base\",\"visible\":1,\"active\":1},\"after\":{\"filter\":\"全部2\",\"query\":\"\",\"active\":0,\"total\":2},\"queue\":[{\"name\":\"base.png\",\"status\":\"违规\",\"selected\":false},{\"name\":\"粘贴图片-1218-181540-1.png\",\"status\":\"待审核\",\"selected\":true}],\"preview\":\"粘贴图片-1218-181540-1.png\"}"
     },
     {
       "id": "P2.3",
       "desc": "粘贴的新图可继续「开始审核」并出结果（无违规文字 → 通过），不因粘贴而卡住/失败",
       "status": "PASS",
-      "detail": "{\"startDisabled\":false,\"audited\":{\"name\":\"粘贴图片-1218-102534-1.png\",\"status\":\"通过\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-passed\"},\"queue\":[{\"name\":\"base.png\",\"cls\":\"queue-item status-violation\"},{\"name\":\"粘贴图片-1218-102534-1.png\",\"cls\":\"queue-item selected status-passed\"}]}"
+      "detail": "{\"startDisabled\":false,\"audited\":{\"name\":\"粘贴图片-1218-181540-1.png\",\"status\":\"通过\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-passed\"},\"queue\":[{\"name\":\"base.png\",\"cls\":\"queue-item status-violation\"},{\"name\":\"粘贴图片-1218-181540-1.png\",\"cls\":\"queue-item selected status-passed\"}]}"
     },
     {
       "id": "P2.4",
       "desc": "队列底部「粘贴」按钮（stub 剪贴板有图）→ 队列 +1、新图自动选中、预览区显示尺寸信息、toast「已粘贴添加 1 张图片」",
       "status": "PASS",
-      "detail": "{\"stub\":{\"installed\":true,\"hasRead\":true},\"toast\":\"已粘贴添加 1 张图片\",\"added\":{\"name\":\"粘贴图片-1218-102540-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"},\"total\":3,\"sub\":\"800×800 · 47.6 KB\"}"
+      "detail": "{\"stub\":{\"installed\":true,\"hasRead\":true},\"toast\":\"已粘贴添加 1 张图片\",\"added\":{\"name\":\"粘贴图片-1218-181546-1.png\",\"status\":\"待审核\",\"hits\":\"\",\"err\":\"\",\"selected\":true,\"cls\":\"queue-item selected status-pending\"},\"total\":3,\"sub\":\"800×800 · 47.6 KB\"}"
     },
     {
       "id": "P2.6",
@@ -162,7 +162,7 @@
       "id": "P5.1",
       "desc": "粘贴损坏 PNG（无法解码）→ 仍进入队列但标记失败（status-failed + 原因「图片解码失败」），toast「已粘贴添加 0 张图片，1 个文件校验未通过…」",
       "status": "PASS",
-      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 0 张图片，1 个文件校验未通过（已标记为识别失败，可查看原因）\",\"queue\":[{\"name\":\"粘贴图片-1218-102604-1.png\",\"status\":\"识别失败\",\"hits\":\"\",\"err\":\"图片解码失败，文件可能已损坏\",\"selected\":true,\"cls\":\"queue-item selected status-failed\"}]}"
+      "detail": "{\"ev\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast\":\"已粘贴添加 0 张图片，1 个文件校验未通过（已标记为识别失败，可查看原因）\",\"queue\":[{\"name\":\"粘贴图片-1218-181610-1.png\",\"status\":\"识别失败\",\"hits\":\"\",\"err\":\"图片解码失败，文件可能已损坏\",\"selected\":true,\"cls\":\"queue-item selected status-failed\"}]}"
     },
     {
       "id": "P5.2",
@@ -174,13 +174,13 @@
       "id": "P5.3",
       "desc": "同一秒内两次粘贴命名不冲突",
       "status": "INFO",
-      "detail": "{\"names\":[\"粘贴图片-1218-102608-1.png\",\"粘贴图片-1218-102612-1.png\"],\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\"}"
+      "detail": "{\"names\":[\"粘贴图片-1218-181615-1.png\",\"粘贴图片-1218-181619-1.png\"],\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\"}"
     },
     {
       "id": "P5.3b",
       "desc": "两次粘贴后队列 2 条且各有独立 id（可分别选中/移除），选中态唯一",
       "status": "PASS",
-      "detail": "{\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-102608-1.png\",\"selected\":false},{\"name\":\"粘贴图片-1218-102612-1.png\",\"selected\":true}]}"
+      "detail": "{\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\",\"queue\":[{\"name\":\"粘贴图片-1218-181615-1.png\",\"selected\":false},{\"name\":\"粘贴图片-1218-181619-1.png\",\"selected\":true}]}"
     },
     {
       "id": "P5.4",
@@ -224,10 +224,10 @@
     {
       "id": "P5.3",
       "desc": "同一秒内两次粘贴命名不冲突",
-      "detail": "{\"names\":[\"粘贴图片-1218-102608-1.png\",\"粘贴图片-1218-102612-1.png\"],\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\"}"
+      "detail": "{\"names\":[\"粘贴图片-1218-181615-1.png\",\"粘贴图片-1218-181619-1.png\"],\"ev1\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"ev2\":{\"ok\":true,\"prevented\":true,\"notPrevented\":false,\"files\":1},\"toast2\":\"已粘贴添加 1 张图片\"}"
     }
   ],
-  "endedAt": "2026-12-18T02:26:13.459Z",
+  "endedAt": "2026-12-18T10:16:19.704Z",
   "summary": {
     "pass": 32,
     "fail": 0,

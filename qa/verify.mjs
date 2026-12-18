@@ -2278,6 +2278,11 @@ try {
   const testResult = (await page4.locator('[data-testid="ai-test-result"]').innerText()).replace(/\s+/g, ' ').trim();
   await page4.locator('[data-testid="ai-enabled-switch"] .MuiSwitch-root').click();
   await page4.waitForTimeout(200);
+  // v16：默认全量 AI 主审（always=true）。本块用例（B14.3/B14.4/B14.5）验证的是「仅兜底触发」语义，
+  // 故显式取消勾选「所有图片都走 AI 主审」后再保存（落盘 version: 2, always: false）
+  await page4.locator('[data-testid="ai-always-checkbox"]').uncheck();
+  await page4.waitForTimeout(150);
+  const alwaysOff4 = await page4.locator('[data-testid="ai-always-checkbox"]').isChecked();
   const switchOn = await page4.locator('[data-testid="ai-enabled-switch"] input').isChecked();
   await saveAiDialog4();
   const aiBtn1 = (await page4.locator('.ai-status').innerText()).replace(/\s+/g, ' ').trim();
@@ -2306,8 +2311,11 @@ try {
       privacyCls1.includes('ai-on') &&
       Boolean(stored1.settings) &&
       !String(stored1.settings).includes('sk-test-xxx') &&
-      stored1.key === 'sk-test-xxx',
-    { dialogTitle, testResult, switchOn, aiBtn1, privacy1, keyStored: stored1.key, settingsHasKey: String(stored1.settings).includes('sk-test-xxx') },
+      stored1.key === 'sk-test-xxx' &&
+      alwaysOff4 === false &&
+      JSON.parse(String(stored1.settings)).version === 2 &&
+      JSON.parse(String(stored1.settings)).always === false,
+    { dialogTitle, testResult, switchOn, aiBtn1, privacy1, keyStored: stored1.key, settingsHasKey: String(stored1.settings).includes('sk-test-xxx'), stored1: stored1.settings },
   );
 
   /* ---- B14.3 兜底触发（无文字）→ AI 直接看图识别（合规审核意见）+ 转写证据；命中一律疑似、灰度不生成命中 ---- */
@@ -3219,6 +3227,9 @@ try {
   await page6.locator('[data-testid="ai-key-input"]').fill('sk-test-xxx');
   await page6.locator('[data-testid="ai-enabled-switch"] .MuiSwitch-root').click();
   await page6.waitForTimeout(200);
+  // v16：默认全量 AI 主审（always=true）。本块用例要验证「仅兜底触发（0 次 AI 请求）」语义，故显式取消勾选
+  await page6.locator('[data-testid="ai-always-checkbox"]').uncheck();
+  await page6.waitForTimeout(150);
   const alwaysChecked6 = await page6.locator('[data-testid="ai-always-checkbox"]').isChecked();
   await page6.locator('[data-testid="ai-save-btn"]').click();
   await page6.waitForFunction(() => !document.querySelector('.ai-dialog'), null, { timeout: 6000 });
@@ -3612,6 +3623,405 @@ try {
   await ctx6.close();
 } catch (error) {
   check('B16', 'AI 发现沉淀为规则（自优化闭环）', false, String(error && error.stack ? error.stack : error));
+}
+
+/* ====== 17. 方案 A 试点：默认全量 AI 主审 + tokens 用量（v16，全 mock 不出网） ====== */
+try {
+  const ctx7 = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const page7 = await ctx7.newPage();
+  page7.setDefaultTimeout(20000);
+  const errors7 = [];
+  page7.on('pageerror', (e) => errors7.push(`PAGEERROR ${e.message.slice(0, 160)}`));
+  page7.on('console', (m) => {
+    if (m.type() === 'error') errors7.push(m.text().slice(0, 160));
+  });
+  page7.on('request', (req) => {
+    const url = req.url();
+    try {
+      const u = new URL(url);
+      if (u.hostname === 'api.deepseek.com') {
+        report.mockAiRequests.push({ phase: 'always', url, method: req.method() });
+      } else if (!['127.0.0.1', 'localhost'].includes(u.hostname) && !['data:', 'blob:', 'about:'].includes(u.protocol)) {
+        report.externalRequests.push({ phase: 'always', url });
+      }
+    } catch {
+      /* 忽略 */
+    }
+  });
+
+  // ---- mock：合规返回（无命中）+ usage（prompt 1234 / completion 234 / total 1468） ----
+  const B17_AI_RESULT = {
+    readable: 'clear',
+    overall: { conclusion: '合规', level: '无', summary: '未发现违规风险，页面表述可保留' },
+    findings: [],
+    pending: [],
+    terms: [],
+    lines: [],
+    note: '',
+  };
+  const B17_USAGE = { prompt_tokens: 1234, completion_tokens: 234, total_tokens: 1468 };
+  const aiRequests7 = [];
+  let b17Phase = 'always';
+  await page7.route('**/chat/completions', async (route) => {
+    const req = route.request();
+    aiRequests7.push({ phase: b17Phase, url: req.url(), method: req.method(), body: req.postData() || '' });
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'mock-chatcmpl-always',
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(B17_AI_RESULT) } }],
+        usage: B17_USAGE,
+      }),
+    });
+  });
+  await page7.route('**/models', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: [{ id: 'deepseek-flash' }] }),
+    });
+  });
+
+  const openAiDialog7 = async () => {
+    await page7.locator('.ai-status').click();
+    await page7.waitForSelector('[data-testid="ai-dialog"]', { timeout: 8000 });
+    await page7.waitForTimeout(350);
+  };
+  const closeAiDialog7 = async () => {
+    await page7.locator('.ai-dialog .dialog-head .icon-btn').click();
+    await page7.waitForFunction(() => !document.querySelector('.ai-dialog'), null, { timeout: 6000 });
+    await page7.waitForTimeout(250);
+  };
+  const saveAiDialog7 = async () => {
+    await page7.locator('[data-testid="ai-save-btn"]').click();
+    await page7.waitForFunction(() => !document.querySelector('.ai-dialog'), null, { timeout: 6000 });
+    await page7.waitForTimeout(350);
+  };
+  const stored7 = async () =>
+    page7.evaluate(() => ({
+      settings: window.localStorage.getItem('tushan.ai.v1'),
+      key: window.localStorage.getItem('tushan.ai.key.v1'),
+    }));
+  /** 在页面内用 canvas 生成 800×800 的「OCR 可通过」测试图（文案不被内置 141 条规则命中） */
+  const makeImage7 = async () => {
+    const b64 = await page7.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 800;
+      c.height = 800;
+      const g = c.getContext('2d');
+      const FONT = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif';
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 800, 800);
+      g.fillRect(44, 146, 712, 392);
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 2;
+      g.strokeRect(44, 146, 712, 392);
+      g.fillStyle = '#141d26';
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.font = `800 68px ${FONT}`;
+      g.fillText('纯棉T恤 舒适透气', 84, 270);
+      g.fillText('亲肤面料 柔软耐穿', 84, 400);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    return Buffer.from(b64, 'base64');
+  };
+  const upload7 = async (name, buffer) => {
+    await page7.locator('.app > input[type=file]').first().setInputFiles([{ name, mimeType: 'image/png', buffer }]);
+    await page7.waitForFunction(
+      (n) => Array.from(document.querySelectorAll('.queue-name')).some((el) => (el.textContent ?? '').trim() === n),
+      name,
+      { timeout: 15000 },
+    );
+    await page7.waitForTimeout(350);
+  };
+  const select7 = async (name) => {
+    const idx = await page7.$$eval(
+      '.queue-item',
+      (els, n) => els.findIndex((el) => (el.querySelector('.queue-name')?.textContent ?? '').trim() === n),
+      name,
+    );
+    if (idx < 0) throw new Error(`队列中未找到 ${name}`);
+    await page7.locator('.queue-item').nth(idx).click();
+    await page7.waitForTimeout(380);
+  };
+  const waitAudit7 = async (timeout = 180000) => {
+    await page7
+      .waitForFunction(
+        () => Array.from(document.querySelectorAll('button')).some((b) => (b.textContent ?? '').includes('取消审核')),
+        null,
+        { timeout: 8000, polling: 100 },
+      )
+      .catch(() => undefined);
+    await page7.waitForFunction(
+      () => {
+        const items = Array.from(document.querySelectorAll('.queue-item'));
+        if (!items.length) return false;
+        const busy = items.some((el) => el.classList.contains('status-processing') || el.classList.contains('status-pending'));
+        const running = Array.from(document.querySelectorAll('button')).some((b) => (b.textContent ?? '').includes('取消审核'));
+        return !busy && !running;
+      },
+      null,
+      { timeout, polling: 300 },
+    );
+    await page7.waitForTimeout(600);
+  };
+  const readQueue7 = async () =>
+    page7.$$eval('.queue-item', (els) =>
+      els.map((el) => ({
+        name: (el.querySelector('.queue-name')?.textContent ?? '').trim(),
+        status: (el.querySelector('.queue-status')?.textContent ?? '').trim(),
+        cls: el.className,
+      })),
+    );
+  const readDetail7 = async () =>
+    page7.evaluate(() => ({
+      badge: (document.querySelector('.verdict-badge')?.textContent ?? '').trim(),
+      desc: (document.querySelector('.verdict-desc')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      aiTabText: (document.querySelector('.detail-body')?.innerText ?? '').replace(/\s+/g, ' ').trim(),
+    }));
+  const downloadFromMenu7 = async (labelRe, fileName) => {
+    await page7.locator('.topbar .btn', { hasText: '导出' }).click();
+    const item = page7.getByRole('menuitem', { name: labelRe });
+    await item.waitFor({ state: 'visible', timeout: 8000 });
+    const [dl] = await Promise.all([page7.waitForEvent('download', { timeout: 20000 }), item.click()]);
+    const filePath = path.join(DL, fileName);
+    await dl.saveAs(filePath);
+    await page7.waitForTimeout(300);
+    return { path: filePath, size: fs.statSync(filePath).size };
+  };
+
+  await page7.goto(BASE, { waitUntil: 'networkidle' });
+  await page7.waitForTimeout(500);
+
+  /* ---- B17.1 清空存储 → 弹窗 always 默认勾选；保存后 version 2 + always true ---- */
+  await page7.evaluate(() => window.localStorage.clear());
+  await page7.reload({ waitUntil: 'networkidle' });
+  await page7.waitForTimeout(700);
+  await openAiDialog7();
+  const alwaysDefault7 = await page7.locator('[data-testid="ai-always-checkbox"]').isChecked();
+  // 截图：把「所有图片都走 AI 主审」勾选项滚到可视区，确保截图能看到默认勾选状态
+  await page7.locator('[data-testid="ai-always-checkbox"]').scrollIntoViewIfNeeded();
+  await page7.waitForTimeout(250);
+  await page7.screenshot({ path: path.join(SHOTS, '70-ai-always-settings.png') });
+  await saveAiDialog7();
+  const stored71 = await stored7();
+  let payload71 = {};
+  try {
+    payload71 = JSON.parse(String(stored71.settings || '{}'));
+  } catch {
+    payload71 = {};
+  }
+  check(
+    'B17.1',
+    '清空 localStorage 后打开 AI 设置弹窗：ai-always-checkbox 默认勾选（默认全量 AI 主审）；保存后 tushan.ai.v1 为 version: 2 且 always: true（enabled 仍 false、载荷不含 apiKey）',
+    alwaysDefault7 === true &&
+      payload71.version === 2 &&
+      payload71.always === true &&
+      payload71.enabled === false &&
+      !('apiKey' in payload71) &&
+      stored71.key === null,
+    { alwaysDefault7, payload71 },
+  );
+
+  /* ---- B17.2 旧版 v1 存储（always:false）刷新后：一次性迁移为 version 2 + always true ---- */
+  await page7.evaluate(() => {
+    window.localStorage.setItem(
+      'tushan.ai.v1',
+      JSON.stringify({
+        version: 1,
+        enabled: false,
+        model: 'deepseek-flash',
+        baseUrl: 'https://api.deepseek.com',
+        detail: 'original',
+        always: false,
+        rememberKey: true,
+      }),
+    );
+  });
+  await page7.reload({ waitUntil: 'networkidle' });
+  await page7.waitForTimeout(700);
+  await openAiDialog7();
+  const alwaysMigrated7 = await page7.locator('[data-testid="ai-always-checkbox"]').isChecked();
+  await closeAiDialog7();
+  const stored72 = await stored7();
+  let payload72 = {};
+  try {
+    payload72 = JSON.parse(String(stored72.settings || '{}'));
+  } catch {
+    payload72 = {};
+  }
+  check(
+    'B17.2',
+    '预置旧版 v1 存储（version:1, always:false）刷新后：一次性迁移生效 —— 设置弹窗 always 已勾选、localStorage 回写为 version: 2 且 always: true（enabled/model/baseUrl/detail/rememberKey 保留、不含 apiKey）',
+    alwaysMigrated7 === true &&
+      payload72.version === 2 &&
+      payload72.always === true &&
+      payload72.enabled === false &&
+      payload72.model === 'deepseek-flash' &&
+      payload72.baseUrl === 'https://api.deepseek.com' &&
+      payload72.detail === 'original' &&
+      payload72.rememberKey === true &&
+      !('apiKey' in payload72),
+    { alwaysMigrated7, payload72 },
+  );
+
+  /* ---- B17.3 开启 AI + 假 Key + 默认全量：OCR 通过的图也走 AI 主审（恰好 1 次请求）；tokens 展示与导出 ---- */
+  await openAiDialog7();
+  await page7.locator('[data-testid="ai-key-input"]').fill('sk-test-qa-always');
+  await page7.locator('[data-testid="ai-enabled-switch"] .MuiSwitch-root').click();
+  await page7.waitForTimeout(200);
+  const alwaysOn73 = await page7.locator('[data-testid="ai-always-checkbox"]').isChecked();
+  await saveAiDialog7();
+  const stored73 = await stored7();
+  let payload73 = {};
+  try {
+    payload73 = JSON.parse(String(stored73.settings || '{}'));
+  } catch {
+    payload73 = {};
+  }
+  const privacy73 = (await page7.locator('.privacy-badge').innerText()).replace(/\s+/g, ' ').trim();
+  const privacyCls73 = (await page7.locator('.privacy-badge').getAttribute('class')) || '';
+  const buf73 = await makeImage7();
+  await upload7('always-pass.png', buf73);
+  const reqBefore73 = aiRequests7.length;
+  await page7.locator('.topbar .btn', { hasText: '开始审核' }).click();
+  await waitAudit7();
+  const item73 = (await readQueue7()).find((q) => q.name === 'always-pass.png');
+  await select7('always-pass.png');
+  await page7.locator('.detail-tab', { hasText: 'AI 识图' }).click();
+  await page7.waitForTimeout(400);
+  const detail73 = await readDetail7();
+  await page7.screenshot({ path: path.join(SHOTS, '71-ai-always-result.png') });
+  const xlsx73 = await downloadFromMenu7(/Excel/, 'ai-always-report.xlsx');
+  const wb73 = XLSX.readFile(xlsx73.path);
+  const infoSheet73 = XLSX.utils.sheet_to_json(wb73.Sheets['报告信息'], { header: 1, defval: '' });
+  const infoMap73 = Object.fromEntries(infoSheet73.slice(1).map((r) => [r[0], r[1]]));
+  const json73 = await downloadFromMenu7(/JSON · 完整数据/, 'ai-always-report.json');
+  const jsonData73 = JSON.parse(fs.readFileSync(json73.path, 'utf8'));
+  const jsonItem73 = (jsonData73.items || []).find((it) => it.name === 'always-pass.png');
+  check(
+    'B17.3a',
+    '开启 AI + 假 Key + 默认全量：OCR 正常通过的图也走 AI 主审 —— 恰好 1 次 mock /chat/completions（phase=always）、ai.status=ok、ai.trigger=always；隐私徽标改为「本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）」',
+    alwaysOn73 === true &&
+      payload73.version === 2 &&
+      payload73.always === true &&
+      payload73.enabled === true &&
+      stored73.key === 'sk-test-qa-always' &&
+      aiRequests7.length === reqBefore73 + 1 &&
+      aiRequests7[reqBefore73].phase === 'always' &&
+      privacy73.includes('每张图发送至 DeepSeek AI 主审') &&
+      privacyCls73.includes('ai-on') &&
+      Boolean(item73) &&
+      item73.cls.includes('status-passed') &&
+      jsonItem73?.ai?.status === 'ok' &&
+      jsonItem73?.ai?.trigger === 'always',
+    {
+      alwaysOn73,
+      payload73,
+      key: stored73.key,
+      requests: aiRequests7.length - reqBefore73,
+      phase: aiRequests7[reqBefore73]?.phase,
+      privacy73,
+      status: item73?.cls,
+      aiStatus: jsonItem73?.ai?.status,
+      aiTrigger: jsonItem73?.ai?.trigger,
+    },
+  );
+  check(
+    'B17.3b',
+    'tokens 用量采集与展示：mock 返回 usage{prompt 1234 / completion 234 / total 1468} → AI 页签总览副标题含「用量 输入 1234 / 输出 234 tokens」；JSON ai.usage 原样透传；XLSX 报告信息含 AI 输入/输出/累计 tokens 三行（1234 / 234 / 1468）',
+    detail73.aiTabText.includes('用量 输入 1234 / 输出 234 tokens') &&
+      detail73.aiTabText.includes('AI 审核意见：合规') &&
+      jsonItem73?.ai?.usage?.promptTokens === 1234 &&
+      jsonItem73?.ai?.usage?.completionTokens === 234 &&
+      jsonItem73?.ai?.usage?.totalTokens === 1468 &&
+      infoMap73['AI 输入 tokens'] === 1234 &&
+      infoMap73['AI 输出 tokens'] === 234 &&
+      infoMap73['AI 累计 tokens'] === 1468,
+    {
+      aiTab: detail73.aiTabText.slice(0, 260),
+      usage: jsonItem73?.ai?.usage,
+      tokens: {
+        输入: infoMap73['AI 输入 tokens'],
+        输出: infoMap73['AI 输出 tokens'],
+        累计: infoMap73['AI 累计 tokens'],
+      },
+    },
+  );
+
+  /* ---- B17.4 取消勾选全量（always=false）后再审同图：0 次 AI 请求（恢复仅兜底） ---- */
+  await openAiDialog7();
+  await page7.locator('[data-testid="ai-always-checkbox"]').uncheck();
+  await page7.waitForTimeout(150);
+  await saveAiDialog7();
+  const stored74 = await stored7();
+  let payload74 = {};
+  try {
+    payload74 = JSON.parse(String(stored74.settings || '{}'));
+  } catch {
+    payload74 = {};
+  }
+  const privacy74 = (await page7.locator('.privacy-badge').innerText()).replace(/\s+/g, ' ').trim();
+  const buf74 = await makeImage7();
+  await upload7('always-pass2.png', buf74);
+  const reqBefore74 = aiRequests7.length;
+  await page7.locator('.topbar .btn', { hasText: '开始审核' }).click();
+  await waitAudit7();
+  const item74 = (await readQueue7()).find((q) => q.name === 'always-pass2.png');
+  check(
+    'B17.4',
+    '在弹窗取消勾选「所有图片都走 AI 主审」并保存（version: 2 / always: false）后再审同一张 OCR 通过的图：0 次 AI 请求（恢复仅兜底触发），隐私徽标回到「本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别」',
+    payload74.version === 2 &&
+      payload74.always === false &&
+      payload74.enabled === true &&
+      aiRequests7.length === reqBefore74 &&
+      privacy74.includes('触发兜底的图片将发送至 DeepSeek 直接识别') &&
+      Boolean(item74) &&
+      item74.cls.includes('status-passed'),
+    { payload74, requests: aiRequests7.length - reqBefore74, privacy74, status: item74?.cls },
+  );
+
+  /* ---- B17.5 设置弹窗文案：含「AI 主审」新文案 ---- */
+  await openAiDialog7();
+  const dialogText75 = (await page7.locator('.ai-body').innerText()).replace(/\s+/g, ' ').trim();
+  const alwaysLabel75 = (await page7.locator('.ai-check').first().innerText()).replace(/\s+/g, ' ').trim();
+  const footHint75 = (await page7.locator('.ai-foot-hint').innerText()).replace(/\s+/g, ' ').trim();
+  await closeAiDialog7();
+  check(
+    'B17.5',
+    '设置弹窗文案已同步：启用副标题含「默认每张图都走 AI 主审」、须知第 5 条含「默认全量主审 / 关闭「所有图片都走 AI 主审」后仅兜底场景或手动识图时发送」、勾选项为「所有图片都走 AI 主审（默认开启…）」、底部提示含「默认每张图都会发送至 DeepSeek 做 AI 主审（可关闭全量改回仅兜底）」',
+    dialogText75.includes('默认每张图都走 AI 主审') &&
+      dialogText75.includes('可在下方关闭全量，改回仅兜底触发') &&
+      dialogText75.includes('默认全量主审') &&
+      dialogText75.includes('关闭「所有图片都走 AI 主审」后仅兜底场景或手动识图时发送') &&
+      dialogText75.includes('未开启时完全本地处理，不发起任何外部请求') &&
+      alwaysLabel75.includes('所有图片都走 AI 主审') &&
+      alwaysLabel75.includes('默认开启') &&
+      alwaysLabel75.includes('取消则仅兜底') &&
+      footHint75.includes('未开启时不会发起任何外部请求') &&
+      footHint75.includes('默认每张图都会发送至 DeepSeek 做 AI 主审') &&
+      footHint75.includes('可关闭全量改回仅兜底'),
+    { alwaysLabel75, footHint75, dialog: dialogText75.slice(0, 300) },
+  );
+
+  const realErrors7 = errors7.filter((t) => !/Failed to load resource/.test(t));
+  check(
+    'B17.6',
+    '默认全量 AI 主审试点流程：无 pageerror / console error，且无任何非本机外部请求（api.deepseek.com 全部被 page.route 拦截）',
+    realErrors7.length === 0 && report.externalRequests.filter((r) => r.phase === 'always').length === 0,
+    { errors: realErrors7.slice(0, 3), external: report.externalRequests.filter((r) => r.phase === 'always').slice(0, 3) },
+  );
+  report.aiAlways = {
+    chatCompletions: aiRequests7.length,
+    phases: aiRequests7.map((r) => r.phase),
+    tokens: { prompt: 1234, completion: 234, total: 1468 },
+    errors: errors7.slice(0, 5),
+  };
+  await ctx7.close();
+} catch (error) {
+  check('B17', '方案 A：默认全量 AI 主审（v16）', false, String(error && error.stack ? error.stack : error));
 }
 
 /* ================================= 收尾 ===================================== */

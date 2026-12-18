@@ -1,6 +1,6 @@
 {
   "base": "http://127.0.0.1:4173/",
-  "startedAt": "2026-12-18T02:19:11.096Z",
+  "startedAt": "2026-12-18T10:12:20.861Z",
   "results": [
     {
       "id": "A1",
@@ -28,9 +28,9 @@
     },
     {
       "id": "A5",
-      "desc": "测试连接（mock /models 200）显示连接成功；保存后顶栏「已开启」、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage",
+      "desc": "测试连接（mock /models 200）显示连接成功；保存后顶栏「已开启」、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage；v16 落盘 version=2 且默认 always=true（全量主审）",
       "status": "PASS",
-      "detail": "{\"testOkText\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"top1\":\"AI 兜底 已开启\",\"priv1\":{\"text\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"cls\":\"privacy-badge ai-on\"},\"settings\":{\"version\":1,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":false,\"rememberKey\":true},\"localKey\":\"sk-test-qa\",\"sessionKey\":null}"
+      "detail": "{\"testOkText\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"top1\":\"AI 兜底 已开启\",\"priv1\":{\"text\":\"本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）\",\"cls\":\"privacy-badge ai-on\"},\"settings\":{\"version\":2,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":true,\"rememberKey\":true},\"localKey\":\"sk-test-qa\",\"sessionKey\":null}"
     },
     {
       "id": "A6",
@@ -60,7 +60,7 @@
       "id": "A10",
       "desc": "取消「记住 Key」保存：Key 仅在 sessionStorage，localStorage 的 key 被清除、tushan.ai.v1 不含 apiKey",
       "status": "PASS",
-      "detail": "{\"localKey\":null,\"sessionKey\":\"sk-test-qa\",\"settings\":{\"version\":1,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":false,\"rememberKey\":false}}"
+      "detail": "{\"localKey\":null,\"sessionKey\":\"sk-test-qa\",\"settings\":{\"version\":2,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":true,\"rememberKey\":false}}"
     },
     {
       "id": "A11",
@@ -72,7 +72,7 @@
       "id": "A12",
       "desc": "已开启但无 Key（待配置 Key）：审核无文字图不发任何 AI 请求，JSON 写 ai:{status:skipped, trigger:no-text, reason:未配置 API Key}",
       "status": "PASS",
-      "detail": "{\"top12\":\"AI 兜底 待配置 Key\",\"requests\":0,\"ai\":{\"status\":\"skipped\",\"trigger\":\"no-text\",\"model\":null,\"ms\":null,\"readable\":null,\"note\":\"\",\"quotes\":[],\"overall\":null,\"findings\":[],\"pending\":[],\"terms\":[],\"attempts\":null,\"truncated\":false,\"error\":null,\"reason\":\"未配置 API Key\"}}"
+      "detail": "{\"top12\":\"AI 兜底 待配置 Key\",\"requests\":0,\"ai\":{\"status\":\"skipped\",\"trigger\":\"no-text\",\"model\":null,\"ms\":null,\"readable\":null,\"note\":\"\",\"quotes\":[],\"overall\":null,\"findings\":[],\"pending\":[],\"terms\":[],\"attempts\":null,\"truncated\":false,\"error\":null,\"reason\":\"未配置 API Key\",\"usage\":null}}"
     },
     {
       "id": "A13",
@@ -96,7 +96,7 @@
       "id": "B3",
       "desc": "AI 页签五分区：AI 审核意见（红线必改/红线/summary）→ 问题清单（含灰度提醒与红线项）→ 待核事项 → 术语解释（AVS）→ 逐行转写（证据）",
       "status": "PASS",
-      "detail": "AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 33ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条 改写建议：改前：全网最低价 → 改后：本店热销款 待核事项：第三方比价数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 2 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · w 320 "
+      "detail": "AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 19ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条 改写建议：改前：全网最低价 → 改后：本店热销款 待核事项：第三方比价数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 沉淀为规则 2 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · "
     },
     {
       "id": "B4",
@@ -138,19 +138,19 @@
       "id": "B10",
       "desc": "AI 返回合规（无 findings）→ 图片「通过」、无命中卡片；AI 页签显示 AI 审核意见「合规」与 summary；结论区不出现红线必改",
       "status": "PASS",
-      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 未发现违规表述 deepseek-flash · 25ms · 转写 1 行 · 直接识别 0 处 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 1 行 1 纯棉T恤 舒适透气 置信度 90 · 位置 x 64 · y 160 · w 496 · h 96 AI 直接\",\"verdict\":\"通过 最终结论 通过 未命中任何违禁词 / 违禁话术 · 页面置信度 0 AI 审核意见：合规（无） · 未发现违规表述（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 未发现违规表述 deepseek-flash · 15ms · 转写 1 行 · 直接识别 0 处 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 1 行 1 纯棉T恤 舒适透气 置信度 90 · 位置 x 64 · y 160 · w 496 · h 96 AI 直接\",\"verdict\":\"通过 最终结论 通过 未命中任何违禁词 / 违禁话术 · 页面置信度 0 AI 审核意见：合规（无） · 未发现违规表述（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
     },
     {
       "id": "B11",
       "desc": "仅灰度 finding → 不生成命中卡片、图片保持「通过」；AI 页签显示灰度提醒（可保留/需补备注或举证）",
       "status": "PASS",
-      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 仅 1 项灰度提醒，可保留 deepseek-flash · 26ms · 转写 1 行 · 直接识别 0 处 · 灰度 1 项 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 1 项 1 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · w 320 ·\"}"
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 仅 1 项灰度提醒，可保留 deepseek-flash · 20ms · 转写 1 行 · 直接识别 0 处 · 灰度 1 项 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 1 项 1 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · w 320 ·\"}"
     },
     {
       "id": "B12",
       "desc": "首次 500 → 自动重试一次成功：共 2 次请求、attempts=2、图片疑似、AI 页签显示重试提示",
       "status": "PASS",
-      "detail": "{\"requests\":2,\"status\":\"queue-item selected status-suspected\",\"attempts\":2,\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 640ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 自动重试 1 次 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉\"}"
+      "detail": "{\"requests\":2,\"status\":\"queue-item selected status-suspected\",\"attempts\":2,\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 628ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 自动重试 1 次 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉\"}"
     },
     {
       "id": "B13",
@@ -174,7 +174,7 @@
       "id": "B16",
       "desc": "截断 JSON 兜底：只发 1 次请求、不重试；ai.status=ok、ai.truncated=true；AI 页签显示截断提示",
       "status": "PASS",
-      "detail": "{\"requests\":1,\"ai\":{\"status\":\"ok\",\"truncated\":true,\"findings\":2},\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 25ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 AI 输出较长，已保留完整部分 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广\"}"
+      "detail": "{\"requests\":1,\"ai\":{\"status\":\"ok\",\"truncated\":true,\"findings\":2},\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 21ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 AI 输出较长，已保留完整部分 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广\"}"
     },
     {
       "id": "B19",
@@ -210,13 +210,13 @@
       "id": "C3",
       "desc": "always 模式 AI 页签：有风险（高）+ 问题清单含 3 条风险 + 1 条灰度提醒；结论区含 AI 审核意见且不升级为违规",
       "status": "PASS",
-      "detail": "{\"tab\":\"AI 审核意见：有风险 等级 高 存在 3 项风险（高/中/低）与 1 项灰度提醒 deepseek-flash · 38ms · 转写 1 行 · 直接识别 3 处 · 灰度 1 项 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 4 项 1 高 法律强制要求 绝对化用语 “顶级面料” 依据或原因：高风险：顶级属绝对化等级用语 改写建议：改为「优质面料」 规则 builtin-06 · 置信度 88 · 位置 x 64 · y 160 · w 496 · h 64 2 中 平台审核风险 认证资质 “国\",\"verdict\":\"疑似 最终结论 疑似 3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核） AI 审核意见：有风险（高） · 存在 3 项风险（高/中/低）与 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
+      "detail": "{\"tab\":\"AI 审核意见：有风险 等级 高 存在 3 项风险（高/中/低）与 1 项灰度提醒 deepseek-flash · 30ms · 转写 1 行 · 直接识别 3 处 · 灰度 1 项 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 4 项 1 高 法律强制要求 绝对化用语 “顶级面料” 依据或原因：高风险：顶级属绝对化等级用语 改写建议：改为「优质面料」 规则 builtin-06 · 置信度 88 · 位置 x 64 · y 160 · w 496 · h 64 沉淀为规则 2 中 平台审核风险 认\",\"verdict\":\"疑似 最终结论 疑似 3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核） AI 审核意见：有风险（高） · 存在 3 项风险（高/中/低）与 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
     },
     {
       "id": "C4",
       "desc": "OCR 命中 + direct 同规则同处 → 不重复（同一规则词仅 1 张卡片）；卡片仍为「确定」且图片仍「违规」；卡片补充显示 AI 判定理由/改写建议",
       "status": "PASS",
-      "detail": "{\"status\":\"queue-item status-violation\",\"badge\":\"违规\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"1 全网最* 高 确定 AI 风险 红线 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 判定理由：AI 直接识别：全网最低价属绝对化用语 改写建议：AI 建议：改为「本店热销款」 待核事项：销量数据 x 91 · y 2\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 11.8%, 44.5% · 37.4% \"}],\"boxes\":[{\"title\":\"#1 全网最* · 全网最低\",\"cls\":\"hit-box sev-high definite\"},{\"title\":\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限时特惠\",\"cls\":\"hit-box sev-medium definite\"}],\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 deepseek-flash · 26ms · 转写 1 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 1 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：AI 直接识别：全网最低价属绝对化用语 改写\"}"
+      "detail": "{\"status\":\"queue-item status-violation\",\"badge\":\"违规\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"1 全网最* 高 确定 AI 风险 红线 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 判定理由：AI 直接识别：全网最低价属绝对化用语 改写建议：AI 建议：改为「本店热销款」 待核事项：销量数据 x 91 · y 2\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 11.8%, 44.5% · 37.4% \"}],\"boxes\":[{\"title\":\"#1 全网最* · 全网最低\",\"cls\":\"hit-box sev-high definite\"},{\"title\":\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限时特惠\",\"cls\":\"hit-box sev-medium definite\"}],\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 deepseek-flash · 17ms · 转写 1 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 1 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：AI 直接识别：全网最低价属绝对化用语 改写\"}"
     },
     {
       "id": "C5",
@@ -264,7 +264,7 @@
       "id": "D4",
       "desc": "错误后重试成功：OCR 命中仍为确定（图片保持违规），AI 补充命中单独标「疑似（AI 直接识别）」+「位置由 AI 估算」+ 判定理由/改写建议",
       "status": "PASS",
-      "detail": "{\"ocrCards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"],\"aiCards\":[\"顶级|疑似（AI 直接识别）\"],\"badge\":\"违规\",\"tab\":\"AI 审核意见：有风险 等级 中 存在 1 处中风险 deepseek-flash · 35ms · 转写 0 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：手动触发 问题清单 · 1 项 1 中 平台审核风险 绝对化用语 “顶级面料” 依据或原因：顶级属绝对化用语 改写建议：改为「优质面料」 规则 bui\"}"
+      "detail": "{\"ocrCards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"],\"aiCards\":[\"顶级|疑似（AI 直接识别）\"],\"badge\":\"违规\",\"tab\":\"AI 审核意见：有风险 等级 中 存在 1 处中风险 deepseek-flash · 34ms · 转写 0 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：手动触发 问题清单 · 1 项 1 中 平台审核风险 绝对化用语 “顶级面料” 依据或原因：顶级属绝对化用语 改写建议：改为「优质面料」 规则 bui\"}"
     },
     {
       "id": "D5",
@@ -276,7 +276,7 @@
       "id": "D6",
       "desc": "异常 box / 越界置信度：bad box 的 direct finding 不产生命中框（AI 命中框仅 1 个 = 有效 box 的 finding；框数 ≤ 卡片数）、不崩溃；置信度 clamp 到 100；AI 命中仍为疑似（OCR 违规不受影响）",
       "status": "PASS",
-      "detail": "{\"aiBoxes\":[{\"title\":\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"window.__xss=1\\\">\",\"cls\":\"hit-box sev-high suspected\"}],\"boxes\":[\"#1 全网最* · 全网最低\",\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限\",\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"w\"],\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"text\":\"1 全网最* 高 确定 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 x 91 · y 227 · w 324 · h 73 11.4%, 28.4% · 40.5% × 9.1%\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 1\"},{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"3 全网最* 高 疑似（AI 直接识别） AI 风险 红线 极限夸大 · 话术通配 · AI 直接识别 · 相似度 80% · AI 置信度 88 “<img src=x onerror=\\\"window.__xss=1\\\">” 上下文：AI \"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"4 AI 语义识别 高 疑似（AI 直接识别） AI 风险 高 其他 · AI 语义判定 · AI 直接识别 · 相似度 80% · AI 置信度 100 “😀 艺术字描述” 上下文：AI 直接识别：越界置信度与异常 box 判定理由：越\"}],\"status\":\"queue-item selected status-violation\",\"tab\":\"AI 审核意见：红线必改 等级 红线 <b>summary</b> deepseek-flash · 41ms · 转写 1 行 · 直接识别 2 处 · 可读性：部分可读 · 触发：手动触发 说明：<b>note</b> 问题清单 · 2 项 1 红线 法律强制要求 <i>issue</i> “<img src=x \"}"
+      "detail": "{\"aiBoxes\":[{\"title\":\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"window.__xss=1\\\">\",\"cls\":\"hit-box sev-high suspected\"}],\"boxes\":[\"#1 全网最* · 全网最低\",\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限\",\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"w\"],\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"text\":\"1 全网最* 高 确定 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 x 91 · y 227 · w 324 · h 73 11.4%, 28.4% · 40.5% × 9.1%\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 1\"},{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"3 全网最* 高 疑似（AI 直接识别） AI 风险 红线 极限夸大 · 话术通配 · AI 直接识别 · 相似度 80% · AI 置信度 88 “<img src=x onerror=\\\"window.__xss=1\\\">” 上下文：AI \"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"4 AI 语义识别 高 疑似（AI 直接识别） AI 风险 高 其他 · AI 语义判定 · AI 直接识别 · 相似度 80% · AI 置信度 100 “😀 艺术字描述” 上下文：AI 直接识别：越界置信度与异常 box 判定理由：越\"}],\"status\":\"queue-item selected status-violation\",\"tab\":\"AI 审核意见：红线必改 等级 红线 <b>summary</b> deepseek-flash · 39ms · 转写 1 行 · 直接识别 2 处 · 可读性：部分可读 · 触发：手动触发 说明：<b>note</b> 问题清单 · 2 项 1 红线 法律强制要求 <i>issue</i> “<img src=x \"}"
     },
     {
       "id": "D7",
@@ -288,13 +288,13 @@
       "id": "E1",
       "desc": "OCR 失败（tessdata 404）→ 触发 AI：红线 direct finding → 图片「疑似」非「违规」非「识别失败」；卡片「疑似（AI 直接识别）」；AI 页签含触发原因 OCR 失败；OCR 页签展示 AI 转写文本",
       "status": "PASS",
-      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"cards\":[\"全网最*|疑似（AI 直接识别）\"],\"aiTab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 41ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：OCR 失败 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，\",\"ocrTab\":\"OCR 未识别成功，以下为 AI 转写文本 · 1 行 高端品质 值得信赖 以上文字由 AI 转写（非本地 OCR），已交回本地规则引擎复核，命中一律按疑似处理。\"}"
+      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"cards\":[\"全网最*|疑似（AI 直接识别）\"],\"aiTab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 39ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：OCR 失败 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，\",\"ocrTab\":\"OCR 未识别成功，以下为 AI 转写文本 · 1 行 高端品质 值得信赖 以上文字由 AI 转写（非本地 OCR），已交回本地规则引擎复核，命中一律按疑似处理。\"}"
     },
     {
       "id": "E2",
       "desc": "OCR 失败 + AI 无 findings 且 readable=unreadable → 不落「通过」，为「识别失败」+ 错误含「未能读出图片文字，请人工复核」；JSON status/finalConclusion=failed、ai.status=ok、matches 为空",
       "status": "PASS",
-      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-failed\",\"desc\":\"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试；AI 识图未能读出图片文字，请人工复核\",\"ai\":{\"status\":\"ok\",\"readable\":\"unreadable\"},\"final\":\"failed\",\"tab\":\"AI 审核意见：合规 等级 无 未识别到可读文字 deepseek-flash · 31ms · 转写 0 行 · 直接识别 0 处 · 可读性：不可读 · 触发：OCR 失败 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 0 行 AI 未转写文字 AI 直接识\"}"
+      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-failed\",\"desc\":\"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试；AI 识图未能读出图片文字，请人工复核\",\"ai\":{\"status\":\"ok\",\"readable\":\"unreadable\"},\"final\":\"failed\",\"tab\":\"AI 审核意见：合规 等级 无 未识别到可读文字 deepseek-flash · 29ms · 转写 0 行 · 直接识别 0 处 · 可读性：不可读 · 触发：OCR 失败 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 0 行 AI 未转写文字 AI 直接识\"}"
     },
     {
       "id": "E3",
@@ -306,7 +306,7 @@
       "id": "F1",
       "desc": "取消审核竞态（AI 在途 6s 延迟）2 轮：AI 请求发出后立即取消 → 按钮 1.5s 内恢复「开始审核」不卡死、可再次审核；ai.status=cancelled 或回待审核，不计失败（summary.aiFailed=0）",
       "status": "PASS",
-      "detail": "[{\"round\":1,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":60,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true},{\"round\":2,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":67,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true}]"
+      "detail": "[{\"round\":1,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":78,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true},{\"round\":2,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":37,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true}]"
     },
     {
       "id": "F2",
@@ -640,7 +640,7 @@
     "49-ai-cancel.png"
   ],
   "notes": [],
-  "endedAt": "2026-12-18T02:22:06.998Z",
+  "endedAt": "2026-12-18T10:15:08.589Z",
   "summary": {
     "pass": 52,
     "fail": 0,

@@ -2049,13 +2049,15 @@ function installStorage(local: Storage | null, session: Storage | null): () => v
 }
 
 describe('QA · aiSettings 持久化契约', () => {
-  it('默认配置：关闭、默认模型 deepseek-flash、默认 Base URL、detail=original、always=false、rememberKey=true', () => {
+  it('默认配置（v16）：关闭、默认模型 deepseek-flash、默认 Base URL、detail=original、always=true、rememberKey=true', () => {
     expect(aiSettings.DEFAULT_AI_SETTINGS.enabled).toBe(false);
     expect(aiSettings.DEFAULT_AI_SETTINGS.model).toBe('deepseek-flash');
     expect(aiSettings.DEFAULT_AI_SETTINGS.baseUrl).toBe('https://api.deepseek.com');
     expect(aiSettings.DEFAULT_AI_SETTINGS.detail).toBe('original');
-    expect(aiSettings.DEFAULT_AI_SETTINGS.always).toBe(false);
+    // v16 方案 A：默认全量 AI 主审（always 默认 true；enabled 仍默认 false）
+    expect(aiSettings.DEFAULT_AI_SETTINGS.always).toBe(true);
     expect(aiSettings.DEFAULT_AI_SETTINGS.rememberKey).toBe(true);
+    expect(aiSettings.AI_SETTINGS_STORAGE_VERSION).toBe(2);
   });
 
   it('保存后 localStorage 的 tushan.ai.v1 不含 apiKey；key 单独存 tushan.ai.key.v1', () => {
@@ -2076,7 +2078,8 @@ describe('QA · aiSettings 持久化契约', () => {
       const stored = JSON.parse(raw);
       expect(raw).not.toContain('sk-secret-qa');
       expect('apiKey' in stored).toBe(false);
-      expect(stored.version).toBe(1);
+      // v16：落盘 version 恒为 2
+      expect(stored.version).toBe(2);
       expect(stored.enabled).toBe(true);
       expect(stored.model).toBe('deepseek-flash');
       expect(stored.baseUrl).toBe('https://api.deepseek.com');
@@ -2178,6 +2181,121 @@ describe('QA · aiSettings 持久化契约', () => {
     expect(s.rememberKey).toBe(true);
     expect(s.enabled).toBe(false);
     expect(s.model).toBe('deepseek-flash');
+  });
+});
+
+/* ==================== 14b. aiSettings v1 → v2 一次性迁移（v16） ==================== */
+
+describe('QA · aiSettings v1→v2 一次性迁移（v16 方案 A）', () => {
+  it('旧版 v1（always=false）→ 加载后 always=true，并以 version 2 回写（保留其余字段、不含 apiKey）', () => {
+    const local = memoryStorage();
+    const restore = installStorage(local, memoryStorage());
+    try {
+      local.setItem(
+        'tushan.ai.v1',
+        JSON.stringify({
+          version: 1,
+          enabled: true,
+          model: 'deepseek-flash',
+          baseUrl: 'https://api.deepseek.com',
+          detail: 'low',
+          always: false,
+          rememberKey: true,
+        }),
+      );
+      const loaded = aiSettings.loadAiSettings();
+      expect(loaded.always).toBe(true);
+      expect(loaded.enabled).toBe(true);
+      expect(loaded.detail).toBe('low');
+      const raw = local.getItem('tushan.ai.v1') || '';
+      const stored = JSON.parse(raw);
+      expect(stored.version).toBe(2);
+      expect(stored.always).toBe(true);
+      expect(stored.enabled).toBe(true);
+      expect(stored.detail).toBe('low');
+      expect(stored.rememberKey).toBe(true);
+      expect(raw).not.toContain('apiKey');
+    } finally {
+      restore();
+    }
+  });
+
+  it('缺 version 字段的旧载荷 → 视为旧版，强制 always=true 并回写 version 2', () => {
+    const local = memoryStorage();
+    const restore = installStorage(local, memoryStorage());
+    try {
+      local.setItem('tushan.ai.v1', JSON.stringify({ enabled: true, always: false, rememberKey: true }));
+      const loaded = aiSettings.loadAiSettings();
+      expect(loaded.always).toBe(true);
+      expect(JSON.parse(local.getItem('tushan.ai.v1') || '{}').version).toBe(2);
+    } finally {
+      restore();
+    }
+  });
+
+  it('已是 v2 且显式 always=false → 不回改（尊重用户选择），也不再回写', () => {
+    const local = memoryStorage();
+    const restore = installStorage(local, memoryStorage());
+    try {
+      const payload = {
+        version: 2,
+        enabled: true,
+        model: 'deepseek-flash',
+        baseUrl: 'https://api.deepseek.com',
+        detail: 'original',
+        always: false,
+        rememberKey: true,
+      };
+      local.setItem('tushan.ai.v1', JSON.stringify(payload));
+      const loaded = aiSettings.loadAiSettings();
+      expect(loaded.always).toBe(false);
+      expect(JSON.parse(local.getItem('tushan.ai.v1') || '{}')).toEqual(payload);
+    } finally {
+      restore();
+    }
+  });
+
+  it('迁移回写不破坏已保存的 API Key（localStorage / sessionStorage 各一条）', () => {
+    const local = memoryStorage();
+    const session = memoryStorage();
+    const restore = installStorage(local, session);
+    try {
+      local.setItem('tushan.ai.v1', JSON.stringify({ version: 1, enabled: true, always: false, rememberKey: true }));
+      local.setItem('tushan.ai.key.v1', 'sk-local-keep');
+      expect(aiSettings.loadAiSettings().apiKey).toBe('sk-local-keep');
+      expect(local.getItem('tushan.ai.key.v1')).toBe('sk-local-keep');
+      expect(local.getItem('tushan.ai.v1') || '').not.toContain('sk-local-keep');
+
+      local.setItem('tushan.ai.v1', JSON.stringify({ version: 1, enabled: true, always: false, rememberKey: false }));
+      session.setItem('tushan.ai.key.v1', 'sk-session-keep');
+      expect(aiSettings.loadAiSettings().apiKey).toBe('sk-session-keep');
+      expect(session.getItem('tushan.ai.key.v1')).toBe('sk-session-keep');
+    } finally {
+      restore();
+    }
+  });
+
+  it('存储写入抛异常（隐私模式 / 配额满）时，加载仍返回 always=true 且不抛出', () => {
+    const local = memoryStorage();
+    const broken = {
+      ...local,
+      getItem: (key: string) => (key === 'tushan.ai.v1' ? JSON.stringify({ version: 1, enabled: true, always: false }) : null),
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => undefined,
+      length: 0,
+      clear: () => undefined,
+      key: () => null,
+    } as unknown as Storage;
+    const restore = installStorage(broken, memoryStorage());
+    try {
+      const loaded = aiSettings.loadAiSettings();
+      expect(loaded.always).toBe(true);
+      expect(loaded.enabled).toBe(true);
+    } finally {
+      restore();
+    }
   });
 });
 
