@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# 早期开发遗留在根目录的未压缩语言模型（应用实际使用 public/tessdata/*.gz）
+/chi_sim.traineddata
+/eng.traineddata
+
+# QA 生成的大体积测试夹具（可由 node qa/make-fixtures.mjs 重新生成）
+qa/fixtures/large.png

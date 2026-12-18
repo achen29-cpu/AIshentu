@@ -1,0 +1,291 @@
+{
+  "base": "http://127.0.0.1:4173/",
+  "startedAt": "2026-12-18T03:12:18.511Z",
+  "results": [
+    {
+      "id": "A1",
+      "desc": "AI 已开启（always 关闭）时上传自造文案图：本地 OCR 通过（passed）、未命中任何内置规则、0 次 AI 请求；规则库 141/141",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"aiRequests\":0,\"aiBtn\":\"AI 兜底 已开启\",\"count\":\"141/141\",\"ocr\":[\"航天 级 钛 合金\",\"终身 换 新\"]}"
+    },
+    {
+      "id": "A2",
+      "desc": "手动「AI 复核此图」：图片 通过 → 疑似；AI 页签问题清单 2 项，仅非灰度项有「沉淀为规则」按钮（ai-finding-sink-0），灰度项显示「灰度提醒不生成规则」；命中卡片 1 张 origin-ai-direct，底部「沉淀为规则」",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-suspected\",\"findings\":[\"红线|ai-finding-sink-0|沉淀为规则|\",\"灰度|||灰度提醒不生成规则\"],\"cards\":[\"AI 语义识别|沉淀为规则\"]}"
+    },
+    {
+      "id": "A3",
+      "desc": "点击命中卡片「沉淀为规则」→ 弹窗新建模式：term=AI 原文、mode=word、category=极限夸大、severity=high、说明以「依据【AI 识图补充 · 红线 · 法律强制要求】绝对化用语：」开头、确认按钮「加入规则库」、无目标选择；取消后不落盘（仍 141 条、图片仍疑似）",
+      "status": "PASS",
+      "detail": "{\"dialog\":{\"term\":\"航天级钛合金终身换新\",\"mode\":\"word\",\"cat\":\"极限夸大\",\"sev\":\"high\",\"desc\":\"依据【AI 识图补充 · 红线 · 法律强制要求】绝对化用语：《广告法》第九条禁止使用绝对化用语\",\"confirm\":\"加入规则库\"},\"count\":\"141/141\",\"stored\":141,\"status\":\"queue-item selected status-suspected\"}"
+    },
+    {
+      "id": "A4",
+      "desc": "确认沉淀：规则库 141 → 142（id rule- 前缀 / source custom / enabled / category 极限夸大 / severity high / 说明含 AI 依据）、写入 localStorage；当前图立即用已有 OCR 复验：新 OCR 命中吸收 ai-direct → 违规、卡片来源 OCR（确定）、保留 AI 判定理由与改写建议、沉淀按钮消失；toast 含「已加入规则库「…」」+「当前图片 OCR 文本已命中 +1 处」+「判定更新为「违规」」",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"stored\":142,\"newRule\":\"rule-mxsex945-2-mjwc6f|custom|true|极限夸大|high|word\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false||判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金待核事项：补充材质检测报告\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
+    },
+    {
+      "id": "A5",
+      "desc": "重复沉淀同一 finding：弹窗识别为「补充到现有规则」（targetRuleId=新规则、默认补充模式、确认按钮「补充到规则库」）→ 确认后 unchanged：toast「规则库已包含该表述（「…」），无需重复添加」、规则仍 142 条且不重复、图片仍违规",
+      "status": "PASS",
+      "detail": "{\"dialog\":{\"existing\":true,\"term\":\"航天级钛合金终身换新\",\"confirm\":\"补充到规则库\"},\"toast\":\"规则库已包含该表述（「航天级钛合金终身换新」），无需重复添加\",\"count\":\"142/142\",\"stored\":142,\"status\":\"queue-item selected status-violation\"}"
+    },
+    {
+      "id": "A6",
+      "desc": "规则库弹窗搜索新词：仅 1 行，词/类别 极限夸大/级别 高/方式 精确词/来源「自建」（source-tag custom）/说明以「依据【AI 识图补充」开头/开关为启用",
+      "status": "PASS",
+      "detail": "{\"rows\":1,\"term\":\"航天级钛合金终身换新\",\"category\":\"极限夸大\",\"severity\":\"高\",\"mode\":\"精确词\",\"alias\":\"—\",\"desc\":\"依据【AI 识图补充 · 红线 · 法律强制要求】绝对化用语：《广告法》第九条禁止使用绝对化用语\",\"source\":\"自建\",\"sourceCls\":\"source-tag custom\",\"enabled\":true}"
+    },
+    {
+      "id": "A7",
+      "desc": "导出 JSON 完整报告：ruleLibrary.total=142，rules 含新规则（source custom / enabled true / description 含 AI 依据）；items[0].status=violation",
+      "status": "PASS",
+      "detail": "{\"total\":142,\"exportedRule\":\"rule-mxsex945-2-mjwc6f|custom|true\",\"status\":\"violation\"}"
+    },
+    {
+      "id": "A8",
+      "desc": "关闭 AI 开关后再审同文案新图：0 次 AI 请求，本地 OCR 直接命中新规则 → 违规、命中卡片确定命中（无 AI 来源标记）、无沉淀按钮（证明「下次 OCR 直接识别，无需 AI」）",
+      "status": "PASS",
+      "detail": "{\"aiBtn\":\"AI 兜底 未开启\",\"aiRequests\":0,\"status\":\"queue-item status-violation\",\"cards\":[\"航天级钛合金终身换新|确定\"]}"
+    },
+    {
+      "id": "A9",
+      "desc": "刷新页面后：规则库仍 142 条（新规则持久化在 tushan.rules.v1，source custom）；AI 仍为未开启；再审同文案新图 → 0 次 AI 请求、OCR 直接命中违规",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"stored\":142,\"aiBtn\":\"AI 兜底 未开启\",\"aiRequests\":0,\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定\"]}"
+    },
+    {
+      "id": "A10",
+      "desc": "A 会话全程无 pageerror / 真实 console 错误",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B1a",
+      "desc": "OCR 通过（纯棉T恤…）→ AI 复核返回 2 条非灰度 + 1 条灰度 finding（quote 均为 OCR 未读出的表述）：状态疑似、2 张 ai-direct 命中卡片、AI 页签 2 个沉淀按钮（第 3 项灰度无）",
+      "status": "PASS",
+      "detail": "{\"ocr\":[\"纯 棉 T 恤 舒适 透气\",\"亲 肤 面料 柔软 耐 穿\"],\"cards\":[\"AI 语义识别|“手工缝制”\",\"AI 语义识别|“匠心工艺”\"],\"findings\":[\"“手工缝制”|ai-finding-sink-0\",\"“匠心工艺”|ai-finding-sink-1\",\"“舒适透气”|\"]}"
+    },
+    {
+      "id": "B1b",
+      "desc": "沉淀 OCR 未读出的表述（「手工缝制」）：规则入库（142 条，term=手工缝制、category 虚假承诺、severity high）；toast 含「已加入规则库「手工缝制」」+「当前图片 OCR 文本未命中该表述（可能未读出或读法不同）」；图片状态不变仍疑似、2 张 ai-direct 卡片仍在",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"toast\":\"已加入规则库「手工缝制」；当前图片 OCR 文本未命中该表述（可能未读出或读法不同），后续 OCR 读到相同表述时会自动命中\",\"status\":\"queue-item selected status-suspected\",\"cards\":[\"AI 语义识别|true\",\"AI 语义识别|true\"]}"
+    },
+    {
+      "id": "B2",
+      "desc": "点击第 2 张命中卡片的「沉淀为规则」：不触发卡片选中（activeHit 仍为 0，stopPropagation 生效）；弹窗预填 term=匠心工艺 / category=极限夸大 / severity=medium；修改为 别名「匠人精神|匠心打造」/ 类别 医疗功效 / 级别 low / 方式 phrase / 手工说明 → 落库按用户编辑生效（aliases 拆分、severity low、mode phrase、description 手工说明）；toast 提示未命中；图片仍疑似",
+      "status": "PASS",
+      "detail": "{\"active\":[0,0],\"dialog\":{\"term\":\"匠心工艺\",\"cat\":\"极限夸大\",\"sev\":\"medium\",\"mode\":\"word\"},\"edited\":\"rule-mxsexszb-3-3tytc6|医疗功效|low|phrase|[\\\"匠人精神\\\",\\\"匠心打造\\\"]|QA 手工说明：工艺描述需可验证依据\",\"count\":\"143/143\",\"toast\":\"已加入规则库「匠心工艺」；当前图片 OCR 文本未命中该表述（可能未读出或读法不同），后续 OCR 读到相同表述时会自动命中\"}"
+    },
+    {
+      "id": "B3",
+      "desc": "连续沉淀两条 finding → 两条独立自定义规则（手工缝制 / 匠心工艺），各自 id 不同、互不覆盖，总数 141 → 143",
+      "status": "PASS",
+      "detail": "[\"rule-mxsexr13-2-8z6npu|手工缝制|word|high\",\"rule-mxsexszb-3-3tytc6|匠心工艺|phrase|low\"]"
+    },
+    {
+      "id": "B4",
+      "desc": "弹窗交互与校验：命中现有规则时默认「补充到现有规则「手工缝制」」；切「新建一条独立规则」显示完整表单（term=手工缝制 / category 虚假承诺 / severity high）；空 term 确认报错「请填写规则词 / 话术」且弹窗不关闭；非法正则「[」报错「正则表达式无效，请检查语法」；嵌套量词「(a+)+」报错含「回溯风险」；期间规则数不变；切回补充模式恢复预填且清空报错；取消后不落盘",
+      "status": "PASS",
+      "detail": "{\"default\":{\"existing\":true,\"term\":\"手工缝制\",\"confirm\":\"补充到规则库\"},\"newMode\":{\"newChecked\":true,\"term\":\"手工缝制\",\"cat\":\"虚假承诺\",\"sev\":\"high\",\"confirm\":\"加入规则库\"},\"errors\":[\"请填写规则词 / 话术\",\"正则表达式无效，请检查语法\",\"正则存在回溯风险（嵌套量词，如 (a+)+ / (.*)+），已跳过\"],\"countAfterErr\":\"143/143\",\"back\":{\"existing\":true,\"term\":\"手工缝制\",\"err\":\"\"},\"countAfterCancel\":\"143/143\"}"
+    },
+    {
+      "id": "B5-ocr",
+      "desc": "OCR 对自造图「抢疯了」的读出与原文不一致（tesseract 误读），测试改用 OCR 实际读出的写法作为 AI 发现原文",
+      "status": "INFO",
+      "detail": "{\"ocr\":[\"抢 病 了\",\"手 慢 无\"],\"quoteB5\":\"抢病了\"}"
+    },
+    {
+      "id": "B5a",
+      "desc": "先停用内置规则 builtin-13「疯抢」（规则库开关，启用数 142/143 → 141/143）；「抢疯了 / 手慢无」图本地 OCR 通过；AI 复核 finding.ruleIds=[builtin-13]（已禁用）→ 命中回落为虚拟规则卡片（按钮「沉淀为规则」）",
+      "status": "PASS",
+      "detail": "{\"disabledOk\":true,\"count\":\"142/143\",\"ocr\":[\"抢 病 了\",\"手 慢 无\"],\"quoteB5\":\"抢病了\",\"cards\":[\"AI 语义识别|沉淀为规则\"]}"
+    },
+    {
+      "id": "B5b",
+      "desc": "已禁用规则的 finding 沉淀：弹窗默认「补充到现有规则「疯抢」」并提示「已禁用」；确认后规则总数不变（143）、builtin-13 被启用、aliases 追加该写法、说明追加 AI 依据；当前图 OCR 复验命中别名 → 违规（确定）；toast 含「已补充为规则「疯抢」的别名，已启用规则「疯抢」」+「已命中 +1 处」+「判定更新为「违规」」",
+      "status": "PASS",
+      "detail": "{\"dialog\":{\"existing\":true,\"term\":\"抢病了\",\"body\":\"AI 发现 高 平台审核风险 极限夸大 “抢病了” 依据或原因：「抢病了」制造虚假抢购氛围，属夸大用语 改写建议：改为：热销中 补充到现有规则「疯抢」（添加为别名，默认） 新建一条独立规则 新增别名 / 变体（来自 AI 原文） 现有规则 疯抢 类别 极限夸大 · 级别 中 · 方式 精确词 · 当前别名 0 个 · 已禁用 别名与规则词一样参与精确 / 容错匹配；若现有规则已禁用，保存时会同时启\"},\"count\":\"143/143\",\"rule13\":\"true|[\\\"抢病了\\\"]|制造虚假抢购氛围的夸大用语；依据【AI 识图补充 · 高 · 平台审核风险】极限夸大：「抢病了」制造虚假抢购氛围，属夸大用语\",\"toast\":\"已补充为规则「疯抢」的别名，已启用规则「疯抢」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"抢病了|确定|\"]}"
+    },
+    {
+      "id": "B6-ocr",
+      "desc": "OCR 对自造图「抢购潮来袭」的读出与原文不一致，测试改用 OCR 实际读出的写法作为 AI 发现原文",
+      "status": "INFO",
+      "detail": "{\"ocr\":[\"抢购 蛮 来 效\",\"全 新 上 市\"],\"quoteB6\":\"抢购蛮来效\"}"
+    },
+    {
+      "id": "B6-ocr",
+      "desc": "OCR 对自造图「抢购潮来袭」读出写法置信度偏低，新别名命中按契约只判「疑似（低置信度）」；已校验状态/toast 与命中确定性一致",
+      "status": "INFO",
+      "detail": "{\"ocr\":[\"抢购 蛮 来 效\",\"全 新 上 市\"],\"quoteB6\":\"抢购蛮来效\",\"certainty\":\"疑似（低置信度）\",\"status\":\"queue-item selected status-suspected\"}"
+    },
+    {
+      "id": "B6",
+      "desc": "AI finding 指向「启用中的真实规则」builtin-13：命中卡片按钮为「完善规则（加别名）」、term 显示规则词「疯抢」；点击 → 弹窗默认补充模式（term=AI 原文）；确认后 builtin-13 别名追加该写法、规则总数不变（143）；当前图 OCR 文本命中新别名（确定→违规 / 低置信度→疑似，状态与 toast 与之一致）；toast 含「已补充为规则「疯抢」的别名」+「已命中 +1 处」",
+      "status": "PASS",
+      "detail": "{\"card\":[\"疯抢|完善规则（加别名）|true\"],\"dialog\":{\"existing\":true,\"term\":\"抢购蛮来效\",\"body\":\"AI 发现 高 平台审核风险 极限夸大 “抢购蛮来效” 依据或原因：「抢购蛮来效」制造虚假抢购氛围 改写建议：改为：热销中 补充到现有规则「疯抢」（添加为别名，默认） 新建一条独立规则 新增别名 / 变体（来自 AI 原文） 现有规则 疯抢 类别 极限夸大 · 级别 中 · 方式 精确词 · 当前别名 1 个 · 已启用 别名与规则词一样参与精确 / 容错匹\"},\"aliases\":[\"抢病了\",\"抢购蛮来效\"],\"toast\":\"已补充为规则「疯抢」的别名；当前图片 OCR 文本已命中 +1 处，判定更新为「疑似」\",\"status\":\"queue-item selected status-suspected\",\"cards\":[\"抢购蛮来效|疑似（低置信度）\"],\"branch\":\"低置信度/疑似\"}"
+    },
+    {
+      "id": "B7",
+      "desc": "AI 转写命中（origin=ai）：OCR 未命中但 AI 转写「全网最低价」被本地规则复核命中 → 1 张 origin-ai 卡片（疑似（AI 转写）），卡片底部无「沉淀为规则」按钮（.hit-sink-row 不存在）；AI 页签「AI 未发现疑似违规」也无沉淀按钮",
+      "status": "PASS",
+      "detail": "{\"cards\":[\"全网最*|疑似（AI 转写）|hit-card sev-high origin-ai|\"],\"panel\":\"AI 审核意见：合规 等级 无 未发现违规风险，页面表述可保留 deepseek-flash · 37ms · 转写 1 行 · 直接识别 0 处 · 可读性：\"}"
+    },
+    {
+      "id": "B8",
+      "desc": "OCR 已命中（违规）+ AI finding 同处同文本：direct 命中被吸收进 OCR 命中 → 仍 1 张卡片、origin 非 AI（确定）、补充显示 AI 判定理由/改写建议；该卡片无「沉淀为规则」按钮（只有 ai-direct 卡片才有）；AI 页签的 finding 仍提供「沉淀为规则」",
+      "status": "PASS",
+      "detail": "{\"before\":[\"全网最*|确定|\"],\"after\":[\"全网最*|确定|false||判定理由：「全网最低价」属绝对化用语改写建议：改为：近期优惠价\"],\"aiSink\":[\"ai-finding-sink-0\"]}"
+    },
+    {
+      "id": "B9",
+      "desc": "弹窗打开时：全局粘贴图片不新增队列、事件未被 preventDefault（不劫持弹窗输入）；弹窗输入框内粘贴文本不被劫持；键盘输入正常；方向键不切换图片（ruleDraft 守卫）；取消关闭后方向键恢复切换图片",
+      "status": "PASS",
+      "detail": "{\"evDialogImg\":{\"ok\":true,\"prevented\":false,\"notPrevented\":true,\"files\":1},\"evDialogText\":{\"ok\":true,\"prevented\":false,\"notPrevented\":true,\"files\":0},\"count\":[5,5,5],\"term\":[\"全网最低价\",\"输入测试词\"],\"selected\":[\"ocr-hit.png\",\"ocr-hit.png\",\"vis-1.png\"]}"
+    },
+    {
+      "id": "B10",
+      "desc": "命中卡片为 div[role=button][tabindex=0]：聚焦后 Enter 选中（.hit-card.active = 1）；切换图片后高亮清空；Space 也能选中",
+      "status": "PASS",
+      "detail": "{\"cardMeta\":{\"tag\":\"DIV\",\"role\":\"button\",\"tabIndex\":\"0\",\"active\":false},\"activeAfterEnter\":1,\"activeAfterReselect\":0,\"activeAfterSpace\":1}"
+    },
+    {
+      "id": "B11",
+      "desc": "AI 复核运行中（ai.status=running）命中卡片上的「沉淀为规则」按钮未被禁用：实测可打开弹窗并确认（已有规则 → unchanged 提示），随后 AI 结果正常落地、无报错。评估：无需强制禁用（沉淀只写规则库并按当前 OCR 复验，AI 回来后会按最新规则重算 matches）；如追求更保守可在 running 时禁用，属可选优化（P3）",
+      "status": "INFO",
+      "detail": "{\"runningState\":{\"sinkPresent\":true,\"sinkDisabled\":false,\"hitCards\":2,\"dialogsOpen\":0},\"runningSinkResult\":{\"clicked\":true,\"term\":\"手工缝制\",\"confirm\":\"补充到规则库\",\"toast\":\"规则库已包含该表述（「手工缝制」），无需重复添加\"},\"ruleCount\":143,\"itemStatus\":\"queue-item selected status-suspected\",\"aiRequests\":6}"
+    },
+    {
+      "id": "B11b",
+      "desc": "AI 复核运行中触发沉淀（unchanged 路径）后：无 pageerror / console 错误、规则数不变（143）、AI 结果正常落地（图片回到疑似）、弹窗已关闭",
+      "status": "PASS",
+      "detail": "{\"errors\":[],\"stored\":143,\"status\":\"queue-item selected status-suspected\",\"runningSinkResult\":{\"clicked\":true,\"term\":\"手工缝制\",\"confirm\":\"补充到规则库\",\"toast\":\"规则库已包含该表述（「手工缝制」），无需重复添加\"}}"
+    },
+    {
+      "id": "B12",
+      "desc": "弹窗 1440×900 与 1280×800 均不溢出：弹窗完整在视口内、无横向滚动（paper/body/document scrollWidth ≤ clientWidth）；确认按钮在视口内可点（无需滚动）",
+      "status": "PASS",
+      "detail": "{\"layout1440\":{\"vw\":1440,\"vh\":900,\"rect\":{\"x\":420,\"y\":163,\"w\":600,\"h\":575,\"right\":1020,\"bottom\":737},\"paperScrollW\":600,\"paperClientW\":600,\"paperScrollH\":575,\"paperClientH\":575,\"bodyScrollW\":600,\"bodyClientW\":600,\"docScrollW\":1440,\"docClientW\":1440,\"outOfViewport\":0,\"footInView\":true,\"confirmInView\":true,\"confirmBottom\":678},\"layout1280\":{\"vw\":1280,\"vh\":800,\"rect\":{\"x\":340,\"y\":113,\"w\":600,\"h\":575,\"right\":940,\"bottom\":687},\"paperScrollW\":600,\"paperClientW\":600,\"paperScrollH\":575,\"paperClientH\":575,\"bodyScrollW\":600,\"bodyClientW\":600,\"docScrollW\":1280,\"docClientW\":1280,\"outOfViewport\":0,\"footInView\":true,\"confirmInView\":true,\"confirmBottom\":628}}"
+    },
+    {
+      "id": "B13",
+      "desc": "刷新后：规则库 143 条（2 条自建 + 141 条内置全部启用）；builtin-13 别名保留两次沉淀的写法；自建规则「手工缝制」「匠心工艺（phrase / low / 医疗功效 / 两条别名）」持久化",
+      "status": "PASS",
+      "detail": "{\"count\":\"143/143\",\"stored\":143,\"aliases13\":[\"抢病了\",\"抢购蛮来效\"],\"customs\":[\"手工缝制|word|high|虚假承诺\",\"匠心工艺|phrase|low|医疗功效\"]}"
+    },
+    {
+      "id": "B14",
+      "desc": "B 会话全程无 pageerror / 真实 console 错误",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "G1",
+      "desc": "零外网：除被 mock 拦截的 api.deepseek.com 外无任何外部请求",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "desc": "全程无 pageerror",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "mockAiRequests": [
+    {
+      "session": "A-核心闭环",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "B-边界对抗",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    }
+  ],
+  "externalRequests": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "screenshots": [
+    "60-rule-sink-suspected.png",
+    "60-rule-sink-dialog-new.png",
+    "61-rule-sink-rematched.png",
+    "62-rule-sink-unchanged.png",
+    "63-rule-sink-rules-dialog.png",
+    "65-rule-sink-visual-not-hit.png",
+    "66-rule-sink-edited-rule.png",
+    "66-rule-sink-existing-disabled.png",
+    "66-rule-sink-rule-enabled.png",
+    "67-rule-sink-hit-alias.png",
+    "68-rule-sink-ai-quote-no-sink.png",
+    "69-rule-sink-ocr-hit-advice.png",
+    "64-rule-sink-dialog-1440.png",
+    "64-rule-sink-dialog-1280.png"
+  ],
+  "notes": [
+    {
+      "id": "B5-ocr",
+      "desc": "OCR 对自造图「抢疯了」的读出与原文不一致（tesseract 误读），测试改用 OCR 实际读出的写法作为 AI 发现原文",
+      "detail": "{\"ocr\":[\"抢 病 了\",\"手 慢 无\"],\"quoteB5\":\"抢病了\"}"
+    },
+    {
+      "id": "B6-ocr",
+      "desc": "OCR 对自造图「抢购潮来袭」的读出与原文不一致，测试改用 OCR 实际读出的写法作为 AI 发现原文",
+      "detail": "{\"ocr\":[\"抢购 蛮 来 效\",\"全 新 上 市\"],\"quoteB6\":\"抢购蛮来效\"}"
+    },
+    {
+      "id": "B6-ocr",
+      "desc": "OCR 对自造图「抢购潮来袭」读出写法置信度偏低，新别名命中按契约只判「疑似（低置信度）」；已校验状态/toast 与命中确定性一致",
+      "detail": "{\"ocr\":[\"抢购 蛮 来 效\",\"全 新 上 市\"],\"quoteB6\":\"抢购蛮来效\",\"certainty\":\"疑似（低置信度）\",\"status\":\"queue-item selected status-suspected\"}"
+    },
+    {
+      "id": "B11",
+      "desc": "AI 复核运行中（ai.status=running）命中卡片上的「沉淀为规则」按钮未被禁用：实测可打开弹窗并确认（已有规则 → unchanged 提示），随后 AI 结果正常落地、无报错。评估：无需强制禁用（沉淀只写规则库并按当前 OCR 复验，AI 回来后会按最新规则重算 matches）；如追求更保守可在 running 时禁用，属可选优化（P3）",
+      "detail": "{\"runningState\":{\"sinkPresent\":true,\"sinkDisabled\":false,\"hitCards\":2,\"dialogsOpen\":0},\"runningSinkResult\":{\"clicked\":true,\"term\":\"手工缝制\",\"confirm\":\"补充到规则库\",\"toast\":\"规则库已包含该表述（「手工缝制」），无需重复添加\"},\"ruleCount\":143,\"itemStatus\":\"queue-item selected status-suspected\",\"aiRequests\":6}"
+    }
+  ],
+  "sessionA": {
+    "quote": "航天级钛合金终身换新",
+    "aiRequests": 1
+  },
+  "sessionB": {
+    "aiRequests": 6
+  },
+  "endedAt": "2026-12-18T03:13:36.744Z",
+  "mockAiRequestsCount": 7,
+  "externalRequestsCount": 0,
+  "summary": {
+    "pass": 28,
+    "fail": 0,
+    "info": 4
+  }
+}

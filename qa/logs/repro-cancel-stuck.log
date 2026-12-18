@@ -1,0 +1,117 @@
+{
+ "A_bootPhase": {
+  "rounds": 4,
+  "stuck": 4,
+  "details": [
+   {
+    "stuck": true,
+    "topbar": "规则库44/44|队列|导出|取消审核",
+    "statuses": [
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": {
+     "topbar": "规则库44/44|队列|导出|取消审核",
+     "toast": ""
+    },
+    "errs": []
+   },
+   {
+    "stuck": true,
+    "topbar": "规则库44/44|队列|导出|取消审核",
+    "statuses": [
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": {
+     "topbar": "规则库44/44|队列|导出|取消审核",
+     "toast": ""
+    },
+    "errs": []
+   },
+   {
+    "stuck": true,
+    "topbar": "规则库44/44|队列|导出|取消审核",
+    "statuses": [
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": {
+     "topbar": "规则库44/44|队列|导出|取消审核",
+     "toast": ""
+    },
+    "errs": []
+   },
+   {
+    "stuck": true,
+    "topbar": "规则库44/44|队列|导出|取消审核",
+    "statuses": [
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": {
+     "topbar": "规则库44/44|队列|导出|取消审核",
+     "toast": ""
+    },
+    "errs": []
+   }
+  ]
+ },
+ "B_recognizingPhase": {
+  "rounds": 3,
+  "stuck": 0,
+  "details": [
+   {
+    "stuck": false,
+    "topbar": "规则库44/44|队列|导出|开始审核",
+    "statuses": [
+     "违规",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": null,
+    "errs": []
+   },
+   {
+    "stuck": false,
+    "topbar": "规则库44/44|队列|导出|开始审核",
+    "statuses": [
+     "违规",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": null,
+    "errs": []
+   },
+   {
+    "stuck": false,
+    "topbar": "规则库44/44|队列|导出|开始审核",
+    "statuses": [
+     "违规",
+     "待审核",
+     "待审核",
+     "待审核",
+     "待审核"
+    ],
+    "clickNoop": null,
+    "errs": []
+   }
+  ]
+ }
+}

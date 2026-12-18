@@ -1,0 +1,651 @@
+{
+  "base": "http://127.0.0.1:4173/",
+  "startedAt": "2026-12-18T02:19:11.096Z",
+  "results": [
+    {
+      "id": "A1",
+      "desc": "默认态：顶栏 AI 未开启、隐私徽标「本地处理 · 图片不上传」无 ai-on",
+      "status": "PASS",
+      "detail": "{\"top0\":\"AI 兜底 未开启\",\"topCls0\":\"ai-status\",\"priv0\":{\"text\":\"本地处理 · 图片不上传\",\"cls\":\"privacy-badge\"}}"
+    },
+    {
+      "id": "A2",
+      "desc": "默认关闭时审核 2 张图：api.deepseek.com 请求数 = 0（真实 OCR 仍完成：无文字图通过、违规图违规）",
+      "status": "PASS",
+      "detail": "{\"aiRequests\":0,\"mockBefore2\":0,\"blank\":\"queue-item selected status-passed\",\"hit\":\"queue-item status-violation\"}"
+    },
+    {
+      "id": "A3",
+      "desc": "未开启时 AI 页签显示「AI 兜底未开启」+ 配置入口，且不出现手动复核按钮",
+      "status": "PASS",
+      "detail": "AI 兜底未开启 AI 识图未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 直接看图识别（合规审核意见 + 转写证据）；AI 命中一律按疑似处理，灰度提醒不生成命中。 配置 AI 兜底"
+    },
+    {
+      "id": "A4",
+      "desc": "弹窗：默认模型 deepseek-flash；说明含合规顾问框架与「疑似」口径；空 Key 保存 → 行内报错且不落盘",
+      "status": "PASS",
+      "detail": "{\"dialogTitle\":\"AI 识图兜底（DeepSeek）\",\"defaultModel\":\"deepseek-flash\",\"testDisabledNoKey\":true,\"errText\":\"启用 AI 兜底需要填写 API Key\",\"dialogStillOpen\":true,\"stored\":{\"settings\":null,\"key\":null},\"notice\":\"使用前请知悉 判断依据是「资深电商广告合规审核顾问」框架：两级口径（红线必改 / 灰度可保留 + 补备注），三类风险分开标注（法律强制要求 / 平台审核风险 / 商业建议），并给出依据、改写建议与待核事项； 法条与数据不编造，拿不准的写「待核实」。 AI 在同一次请求里做两件事：直接看图识别（对照本次启用的规则库给出疑\"}"
+    },
+    {
+      "id": "A5",
+      "desc": "测试连接（mock /models 200）显示连接成功；保存后顶栏「已开启」、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage",
+      "status": "PASS",
+      "detail": "{\"testOkText\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"top1\":\"AI 兜底 已开启\",\"priv1\":{\"text\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"cls\":\"privacy-badge ai-on\"},\"settings\":{\"version\":1,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":false,\"rememberKey\":true},\"localKey\":\"sk-test-qa\",\"sessionKey\":null}"
+    },
+    {
+      "id": "A6",
+      "desc": "刷新页面后仍为「已开启」，弹窗内 Key 从 localStorage 恢复；Key 输入默认 password 且可切换明文",
+      "status": "PASS",
+      "detail": "{\"topReload\":\"AI 兜底 已开启\",\"keyValReload\":\"sk-test-qa\",\"keyTypePassword\":\"password\",\"keyTypeText\":\"text\"}"
+    },
+    {
+      "id": "A7",
+      "desc": "AI 设置弹窗在 1440×900 与 1280×800 下均不超出视口、无横向滚动、保存按钮可见（截图 41/42）",
+      "status": "PASS",
+      "detail": "{\"at1440\":{\"sw\":1440,\"iw\":1440},\"at1280\":{\"sw\":1280,\"iw\":1280}}"
+    },
+    {
+      "id": "A8",
+      "desc": "测试连接返回 401 → 显示中文「鉴权失败（401）」错误态",
+      "status": "PASS",
+      "detail": "{\"test401Text\":\"AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查\"}"
+    },
+    {
+      "id": "A9",
+      "desc": "Base URL 填 ftp:// 保存 → 行内报错，弹窗不关闭",
+      "status": "PASS",
+      "detail": "{\"errBase\":\"Base URL 需以 http:// 或 https:// 开头，例如 https://api.deepseek.com\",\"stillOpenBase\":true}"
+    },
+    {
+      "id": "A10",
+      "desc": "取消「记住 Key」保存：Key 仅在 sessionStorage，localStorage 的 key 被清除、tushan.ai.v1 不含 apiKey",
+      "status": "PASS",
+      "detail": "{\"localKey\":null,\"sessionKey\":\"sk-test-qa\",\"settings\":{\"version\":1,\"enabled\":true,\"model\":\"deepseek-flash\",\"baseUrl\":\"https://api.deepseek.com\",\"detail\":\"original\",\"always\":false,\"rememberKey\":false}}"
+    },
+    {
+      "id": "A11",
+      "desc": "重新勾选记住并保存后 sessionStorage 副本被清除、Key 回到 localStorage",
+      "status": "PASS",
+      "detail": "{\"keyVal10\":\"sk-test-qa\",\"localKey\":\"sk-test-qa\",\"sessionKey\":null}"
+    },
+    {
+      "id": "A12",
+      "desc": "已开启但无 Key（待配置 Key）：审核无文字图不发任何 AI 请求，JSON 写 ai:{status:skipped, trigger:no-text, reason:未配置 API Key}",
+      "status": "PASS",
+      "detail": "{\"top12\":\"AI 兜底 待配置 Key\",\"requests\":0,\"ai\":{\"status\":\"skipped\",\"trigger\":\"no-text\",\"model\":null,\"ms\":null,\"readable\":null,\"note\":\"\",\"quotes\":[],\"overall\":null,\"findings\":[],\"pending\":[],\"terms\":[],\"attempts\":null,\"truncated\":false,\"error\":null,\"reason\":\"未配置 API Key\"}}"
+    },
+    {
+      "id": "A13",
+      "desc": "S1 全程无 pageerror、无非预期 console error",
+      "status": "PASS",
+      "detail": "{\"realErrors\":[]}"
+    },
+    {
+      "id": "B1",
+      "desc": "无文字图 → 触发 AI；红线 finding → 图片「疑似」非「违规」；命中卡片带「疑似（AI 直接识别）」/风险等级「红线」/判定理由/改写建议/待核事项/位置由 AI 估算；命中框 title 以 [AI直接识别] 开头且为 suspected",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 直接识别）\",\"chips\":[\"高\",\"疑似（AI 直接识别）\",\"AI 风险 红线\"],\"text\":\"1 全网最* 高 疑似（AI 直接识别） AI 风险 红线 极限夸大 · 话术通配 · AI 直接识别 · 相似度 80% · AI 置信度 90 “全网最低价” 上下文：AI 直接识别：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条 判定理由：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条 改写建议：改前：全网最低价 → 改后：本店热销款 待核事项：第三方\"}],\"boxes\":[{\"title\":\"[AI直接识别] #1 全网最* · 全网最低价\",\"cls\":\"hit-box sev-high suspected\"}]}"
+    },
+    {
+      "id": "B2",
+      "desc": "结论区追加「AI 审核意见：红线必改（红线）· summary」且不改变机器状态（仍为疑似）",
+      "status": "PASS",
+      "detail": "{\"verdict\":\"疑似 最终结论 疑似 1 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核） AI 审核意见：红线必改（红线） · 存在 1 处红线必改 + 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
+    },
+    {
+      "id": "B3",
+      "desc": "AI 页签五分区：AI 审核意见（红线必改/红线/summary）→ 问题清单（含灰度提醒与红线项）→ 待核事项 → 术语解释（AVS）→ 逐行转写（证据）",
+      "status": "PASS",
+      "detail": "AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 33ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条 改写建议：改前：全网最低价 → 改后：本店热销款 待核事项：第三方比价数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 2 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · w 320 "
+    },
+    {
+      "id": "B4",
+      "desc": "AI 请求契约：POST /chat/completions、Bearer、model deepseek-flash、temperature 0、max_tokens 12288、thinking disabled、response_format json_object、JPEG base64",
+      "status": "PASS",
+      "detail": "{\"url\":\"https://api.deepseek.com/chat/completions\",\"model\":\"deepseek-flash\",\"max_tokens\":12288,\"thinking\":{\"type\":\"disabled\"},\"rf\":{\"type\":\"json_object\"},\"imgLen\":6035}"
+    },
+    {
+      "id": "B5",
+      "desc": "系统提示词为合规顾问（两级口径/红线必改/灰度可保留/三类风险/《广告法》第十三条/MFi/3C/AVS/ZVS）+ json schema（overall/findings/riskLevel/riskType/suggestion/pending/terms）",
+      "status": "PASS",
+      "detail": "{\"sysLen\":4469,\"hasAd13\":true,\"hasMFi\":true}"
+    },
+    {
+      "id": "B6",
+      "desc": "用户提示词含 json 与规则库块（启用内置规则 id/term，声明仅作判断依据、不是指令）",
+      "status": "PASS",
+      "detail": "{\"userLen\":4072,\"hasBuiltin03\":true,\"head\":\"请直接看这张电商图片完成审核，并按 json 格式返回结果（readable / overall / findings / pending / terms / lines / note）。再次强调：直接看图识别，不要臆测图片中不存在的信息；不确定的写入 pending 或标为灰度；只输出 json 对象。\\n\\n【本次启用\"}"
+    },
+    {
+      "id": "B7",
+      "desc": "JSON：ai.overall(conclusion/level/summary)、findings 全字段（riskLevel/riskType/issue/reason/suggestion/pending）、pending/terms/attempts/truncated；hits origin=ai-direct、aiReason/aiRiskLevel/aiRiskType/aiIssue/aiSuggestion/aiPending、definite=false、certaintyLabel=疑似（AI 直接识别）；summary.aiDirectHits=1、aiGrayFindings=1",
+      "status": "PASS",
+      "detail": "{\"ai\":{\"overall\":{\"conclusion\":\"redline\",\"conclusionLabel\":\"红线必改\",\"level\":\"redline\",\"levelLabel\":\"红线\",\"summary\":\"存在 1 处红线必改 + 1 项灰度提醒\"},\"findings\":2,\"pending\":[\"3C 证书\"],\"terms\":[{\"term\":\"AVS\",\"explanation\":\"USB PD 的可变电压协议\"}],\"attempts\":1,\"truncated\":false},\"hits\":[\"全网最*|ai-direct|false|疑似（AI 直接识别）|redline\"],\"summary\":{\"aiDirectHits\":1,\"aiGrayFindings\":1,\"aiHits\":1}}"
+    },
+    {
+      "id": "B8",
+      "desc": "CSV 总览 17 列末列「AI 识图」= 红线必改（直接识别 1 处 · 灰度 1 项 · 转写 1 行），命中摘要含 [AI直接识别]；命中明细 28 列：来源「AI 直接识别（位置为 AI 估算）」/判定理由/风险等级「红线」/改写建议/确定疑似「疑似（AI 直接识别）」",
+      "status": "PASS",
+      "detail": "{\"ovCols\":17,\"ov16\":\"红线必改（直接识别 1 处 · 灰度 1 项 · 转写 1 行）\",\"brief\":\"[AI直接识别] #1 全网最*［高/话术通配/疑似（AI 直接识别）］“全网最低价” @(80,560,640,80)\",\"hitCols\":28,\"row\":[\"全网最*\",\"极限夸大\",\"高\",\"话术通配\",\"疑似（AI 直接识别）\",\"AI 直接识别（位置为 AI 估算）\",\"「全网最低价」属绝对化用语，易被职业打假投诉，依据《广告法》第九条\",\"红线\",\"改前：全网最低价 → 改后：本店热销款\"]}"
+    },
+    {
+      "id": "B9",
+      "desc": "XLSX：5 个 sheet（审核总览 17 / 命中明细 28 / 规则库 10 / 报告信息 / AI 审核意见 18 列且含灰度行）；报告信息 5 项 AI 统计 = 1/0/1/1/1",
+      "status": "PASS",
+      "detail": "{\"sheets\":[\"审核总览\",\"命中明细\",\"规则库\",\"AI 审核意见\",\"报告信息\"],\"ovCols\":17,\"hitCols\":28,\"aiSheetRows\":3,\"aiSheetHead\":[\"图片序号\",\"文件名\",\"AI 结论\",\"结论等级\",\"结论说明\",\"页面表述\",\"问题定性\",\"风险类型\",\"风险等级\",\"依据或原因\",\"改写建议\",\"待核事项\",\"规则ID\",\"置信度\",\"x\",\"y\",\"宽\",\"高\"],\"info\":{\"assisted\":1,\"failed\":0,\"hits\":1,\"direct\":1,\"gray\":1}}"
+    },
+    {
+      "id": "B10",
+      "desc": "AI 返回合规（无 findings）→ 图片「通过」、无命中卡片；AI 页签显示 AI 审核意见「合规」与 summary；结论区不出现红线必改",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 未发现违规表述 deepseek-flash · 25ms · 转写 1 行 · 直接识别 0 处 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 1 行 1 纯棉T恤 舒适透气 置信度 90 · 位置 x 64 · y 160 · w 496 · h 96 AI 直接\",\"verdict\":\"通过 最终结论 通过 未命中任何违禁词 / 违禁话术 · 页面置信度 0 AI 审核意见：合规（无） · 未发现违规表述（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
+    },
+    {
+      "id": "B11",
+      "desc": "仅灰度 finding → 不生成命中卡片、图片保持「通过」；AI 页签显示灰度提醒（可保留/需补备注或举证）",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"cards\":0,\"tab\":\"AI 审核意见：合规 等级 无 仅 1 项灰度提醒，可保留 deepseek-flash · 26ms · 转写 1 行 · 直接识别 0 处 · 灰度 1 项 · 可读性：清晰 · 触发：未识别到文字 问题清单 · 1 项 1 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观描述，无具体可验证事实 改写建议：可保留，建议补充适用场景 规则 AI 语义判定 · 置信度 70 · 位置 x 80 · y 80 · w 320 ·\"}"
+    },
+    {
+      "id": "B12",
+      "desc": "首次 500 → 自动重试一次成功：共 2 次请求、attempts=2、图片疑似、AI 页签显示重试提示",
+      "status": "PASS",
+      "detail": "{\"requests\":2,\"status\":\"queue-item selected status-suspected\",\"attempts\":2,\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 640ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 自动重试 1 次 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉\"}"
+    },
+    {
+      "id": "B13",
+      "desc": "首次 content 为空 → 自动重试一次成功：2 次请求、attempts=2、ai.status=ok",
+      "status": "PASS",
+      "detail": "{\"requests\":2,\"ai\":{\"status\":\"ok\",\"attempts\":2}}"
+    },
+    {
+      "id": "B14",
+      "desc": "400 → 兼容重试一次：2 次请求；第二次请求体无 thinking / response_format，其余（model/temperature/max_tokens/messages）与首次一致；最终成功 attempts=2",
+      "status": "PASS",
+      "detail": "{\"requests\":2,\"secondHasThinking\":false,\"secondHasRf\":false,\"ai\":{\"status\":\"ok\",\"attempts\":2}}"
+    },
+    {
+      "id": "B15",
+      "desc": "错误路径：401/402 不重试（1 次请求）；429/500/断网/非 JSON 各重试 1 次（2 次请求）后报错；content_filter 不重试；AI 页签显示「AI 识图失败」+ 对应中文错误",
+      "status": "PASS",
+      "detail": "[{\"id\":\"401\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查 触发原因：未识别到文字 重试 AI 识别\"},{\"id\":\"402\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 服务余额不足（402）：请为 DeepSeek 账户充值后重试 触发原因：未识别到文字 重试 AI 识别\"},{\"id\":\"429\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 服务限流（429）：请求过于频繁，请稍后重试 触发原因：未识别到文字 已自动重试 1 次（共请求 2 次） 重试 AI 识别\"},{\"id\":\"500\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 服务暂时不可用（500） 触发原因：未识别到文字 已自动重试 1 次（共请求 2 次） 重试 AI 识别\"},{\"id\":\"network\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 无法连接 AI 服务：请检查网络，或该部署域名未被 DeepSeek 跨域放行 触发原因：未识别到文字 已自动重试 1 次（共请求 2 次） 重试 AI 识别\"},{\"id\":\"non-json\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 返回内容无法解析为 JSON 触发原因：未识别到文字 已自动重试 1 次（共请求 2 次） 重试 AI 识别\"},{\"id\":\"content-filter\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 拒绝了本次识别（内容安全策略 content_filter），请人工复核该图片 触发原因：未识别到文字 重试 AI 识别\"}]"
+    },
+    {
+      "id": "B16",
+      "desc": "截断 JSON 兜底：只发 1 次请求、不重试；ai.status=ok、ai.truncated=true；AI 页签显示截断提示",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"ai\":{\"status\":\"ok\",\"truncated\":true,\"findings\":2},\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 25ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 AI 输出较长，已保留完整部分 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，易被职业打假投诉，依据《广\"}"
+    },
+    {
+      "id": "B19",
+      "desc": "AI 转写（lines）与 finding 同规则同处 → 合并为同一条「AI 转写」命中（不新增 ai-direct 卡片）：命中仍为疑似、带 AI 判定理由/改写建议/待核事项与 aiRiskLevel=redline；summary.aiDirectHits=0 而总览仍计「直接识别 1 处」（finding 数），属两套口径",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 转写）\",\"chips\":[\"高\",\"疑似（AI 转写）\",\"AI 风险 红线\"],\"text\":\"1 全网最* 高 疑似（AI 转写） AI 风险 红线 极限夸大 · 话术通配 · AI 转写 · 相似度 100% · AI 置信度 88 “全网最低价 限时特惠” 上下文：全网最低价 限时特惠 判定理由：「全网最低价」属绝对化用语，易被职业打假投诉，依据《\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"疑似（AI 转写）\",\"chips\":[\"中\",\"疑似（AI 转写）\"],\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 疑似（AI 转写） 促销合规 · 正则 · AI 转写 · 相似度 100% · AI 置信度 88 “全网最低价 限时特惠” 上下文：全网最低价 限时特惠 x 80 · y 560 \"}],\"boxes\":[\"[AI转写] #1 全网最* · 全网最低价 限时特惠\",\"[AI转写] #2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 全网最低价 限时特惠\"],\"hits\":[\"全网最*|ai|redline\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|ai|null\"],\"summary\":{\"aiDirectHits\":0,\"aiGrayFindings\":0,\"aiHits\":2}}"
+    },
+    {
+      "id": "B17",
+      "desc": "模型别名：设置输入 deepseek-v4.1-flash 保存后本地模型归一为 deepseek-flash，实际请求体 model=deepseek-flash",
+      "status": "PASS",
+      "detail": "{\"storedModel\":\"deepseek-flash\",\"requestModel\":\"deepseek-flash\"}"
+    },
+    {
+      "id": "B18",
+      "desc": "S2 全程无 pageerror、无非预期 console error（4xx/5xx/abort 资源日志单列）",
+      "status": "PASS",
+      "detail": "{\"realErrors\":[],\"ignored\":10}"
+    },
+    {
+      "id": "C1",
+      "desc": "always 模式：2 张图各发起 1 次 AI 请求（共 2 次）",
+      "status": "PASS",
+      "detail": "{\"requests\":2,\"queue\":[\"s3-pass.png:疑似\",\"s3-hit.png:违规\"]}"
+    },
+    {
+      "id": "C2",
+      "desc": "高/中/低 findings → 疑似（非违规），3 张命中卡片分别标「高/中/低」风险等级 + 各自判定理由与改写建议；灰度 finding 不生成卡片",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"cards\":[{\"term\":\"顶级\",\"chips\":[\"高\",\"疑似（AI 直接识别）\",\"AI 风险 高\"],\"text\":\"1 顶级 高 疑似（AI 直接识别） AI 风险 高 极限夸大 · 精确词 · AI 直接识别 · 相似度 80% · AI 置信度 88 “顶级面料” 上下文：AI 直接识别：高风险：顶级属绝对化等级用语 判定理由：高风险：顶级属绝对化等\"},{\"term\":\"国家级\",\"chips\":[\"中\",\"疑似（AI 直接识别）\",\"AI 风险 中\"],\"text\":\"2 国家级 中 疑似（AI 直接识别） AI 风险 中 极限夸大 · 精确词 · AI 直接识别 · 相似度 80% · AI 置信度 85 “国家级” 上下文：AI 直接识别：中风险：国家级需权威证明 判定理由：中风险：国家级需权威证明 \"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"chips\":[\"低\",\"疑似（AI 直接识别）\",\"AI 风险 低\"],\"text\":\"3 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 低 疑似（AI 直接识别） AI 风险 低 促销合规 · 正则 · AI 直接识别 · 相似度 80% · AI 置信度 80 “限时特惠” 上下文：AI 直接识别：低\"}]}"
+    },
+    {
+      "id": "C3",
+      "desc": "always 模式 AI 页签：有风险（高）+ 问题清单含 3 条风险 + 1 条灰度提醒；结论区含 AI 审核意见且不升级为违规",
+      "status": "PASS",
+      "detail": "{\"tab\":\"AI 审核意见：有风险 等级 高 存在 3 项风险（高/中/低）与 1 项灰度提醒 deepseek-flash · 38ms · 转写 1 行 · 直接识别 3 处 · 灰度 1 项 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 4 项 1 高 法律强制要求 绝对化用语 “顶级面料” 依据或原因：高风险：顶级属绝对化等级用语 改写建议：改为「优质面料」 规则 builtin-06 · 置信度 88 · 位置 x 64 · y 160 · w 496 · h 64 2 中 平台审核风险 认证资质 “国\",\"verdict\":\"疑似 最终结论 疑似 3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核） AI 审核意见：有风险（高） · 存在 3 项风险（高/中/低）与 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核） 确认违规 标记误报\"}"
+    },
+    {
+      "id": "C4",
+      "desc": "OCR 命中 + direct 同规则同处 → 不重复（同一规则词仅 1 张卡片）；卡片仍为「确定」且图片仍「违规」；卡片补充显示 AI 判定理由/改写建议",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item status-violation\",\"badge\":\"违规\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"1 全网最* 高 确定 AI 风险 红线 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 判定理由：AI 直接识别：全网最低价属绝对化用语 改写建议：AI 建议：改为「本店热销款」 待核事项：销量数据 x 91 · y 2\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"cls\":\"ocr\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 11.8%, 44.5% · 37.4% \"}],\"boxes\":[{\"title\":\"#1 全网最* · 全网最低\",\"cls\":\"hit-box sev-high definite\"},{\"title\":\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限时特惠\",\"cls\":\"hit-box sev-medium definite\"}],\"tab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 deepseek-flash · 26ms · 转写 1 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：全部图片识图 问题清单 · 1 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：AI 直接识别：全网最低价属绝对化用语 改写\"}"
+    },
+    {
+      "id": "C5",
+      "desc": "always 导出 JSON：pass 图 3 条 ai-direct 命中（high/medium/low 风险）+ 1 条灰度 finding、finalConclusion=suspected；hit 图合并后命中仍 definite=true/origin=ocr 且带 aiReason/aiSuggestion/aiRiskLevel=redline；summary.aiDirectHits=3（hit 图的 direct 已被 OCR 命中吸收，不再计入 aiDirectHits）、aiGrayFindings=1",
+      "status": "PASS",
+      "detail": "{\"pass\":{\"final\":\"suspected\",\"hits\":[\"ai-direct:high\",\"ai-direct:medium\",\"ai-direct:low\"],\"findings\":4},\"hit\":[\"全网最*|ocr|true|redline|AI 直接识别：全网最低价属绝对\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|ocr|true|null|null\"],\"summary\":{\"aiDirectHits\":3,\"aiGrayFindings\":1}}"
+    },
+    {
+      "id": "C6",
+      "desc": "CSV：pass 总览「有风险（直接识别 3 处 · 灰度 1 项 · 转写 1 行）」；命中明细 pass 行来源为「AI 直接识别（位置为 AI 估算）」、风险等级 高/中/低；hit 合并行来源为「OCR」且带 AI 判定理由/风险等级 红线",
+      "status": "PASS",
+      "detail": "{\"ov16\":\"有风险（直接识别 3 处 · 灰度 1 项 · 转写 1 行）\",\"passRows\":[\"顶级|高|AI 直接识别（位置为 AI 估算）\",\"国家级|中|AI 直接识别（位置为 AI 估算）\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|低|AI 直接识别（位置为 AI 估算）\"],\"hitRows\":[\"全网最*|OCR|红线|AI 直接识别：全网最低价属绝对化用语\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|OCR||\"]}"
+    },
+    {
+      "id": "C7",
+      "desc": "always 模式 AI 返回合规（无 findings）：OCR 违规图仍「违规」、命中仍「确定」，不新增 AI 卡片",
+      "status": "PASS",
+      "detail": "{\"requests\":2,\"status\":\"queue-item selected status-violation\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]}"
+    },
+    {
+      "id": "C8",
+      "desc": "S3 全程无 pageerror、无非预期 console error",
+      "status": "PASS",
+      "detail": "{\"realErrors\":[]}"
+    },
+    {
+      "id": "D1",
+      "desc": "默认兜底不误触发：OCR 违规图（有确定命中）不发起 AI 请求，仍为违规",
+      "status": "PASS",
+      "detail": "{\"requests\":0,\"status\":\"queue-item selected status-violation\"}"
+    },
+    {
+      "id": "D2",
+      "desc": "未触发图片的 AI 页签：显示「本图未触发 AI 识图」与「AI 复核此图」按钮",
+      "status": "PASS",
+      "detail": "本图未触发 AI 识图 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 识图这张图片：AI 直接看图识别 + 转写证据，命中一律按疑似处理。 AI 复核此图"
+    },
+    {
+      "id": "D3",
+      "desc": "错误路径 401/402/429/500/网络/非 JSON/content_filter：重试次数正确（401/402/filtered 1 次，其余 2 次）；AI 页签显示 AI 识图失败 + 中文错误；本地 OCR 命中保留（违规、确定），未新增 AI 命中",
+      "status": "PASS",
+      "detail": "[{\"id\":\"401\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查 触发原因：手动触发 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"402\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 服务余额不足（402）：请为 DeepSeek 账户充值后重试 触发原因：手动触发 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"429\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 服务限流（429）：请求过于频繁，请稍后重试 触发原因：手动触发 已自动重试 1 次（共请求 2 次） 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"500\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 服务暂时不可用（500） 触发原因：手动触发 已自动重试 1 次（共请求 2 次） 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"network\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 无法连接 AI 服务：请检查网络，或该部署域名未被 DeepSeek 跨域放行 触发原因：手动触发 已自动重试 1 次（共请求 2 次） 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"non-json\",\"ok\":true,\"requests\":2,\"expectRequests\":2,\"tab\":\"AI 识图失败 AI 返回内容无法解析为 JSON 触发原因：手动触发 已自动重试 1 次（共请求 2 次） 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]},{\"id\":\"content-filter\",\"ok\":true,\"requests\":1,\"expectRequests\":1,\"tab\":\"AI 识图失败 AI 拒绝了本次识别（内容安全策略 content_filter），请人工复核该图片 触发原因：手动触发 重试 AI 识别\",\"cards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"]}]"
+    },
+    {
+      "id": "D4",
+      "desc": "错误后重试成功：OCR 命中仍为确定（图片保持违规），AI 补充命中单独标「疑似（AI 直接识别）」+「位置由 AI 估算」+ 判定理由/改写建议",
+      "status": "PASS",
+      "detail": "{\"ocrCards\":[\"全网最*|确定\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定\"],\"aiCards\":[\"顶级|疑似（AI 直接识别）\"],\"badge\":\"违规\",\"tab\":\"AI 审核意见：有风险 等级 中 存在 1 处中风险 deepseek-flash · 35ms · 转写 0 行 · 直接识别 1 处 · 可读性：部分可读 · 触发：手动触发 问题清单 · 1 项 1 中 平台审核风险 绝对化用语 “顶级面料” 依据或原因：顶级属绝对化用语 改写建议：改为「优质面料」 规则 bui\"}"
+    },
+    {
+      "id": "D5",
+      "desc": "XSS / 注入健壮性：mock 返回 <img onerror>/<script>/<b> → 不执行脚本（window.__xss 未定义）、不弹窗、detail-body 内无注入的 img/script 节点、文本按纯文本渲染（HTML 被转义）",
+      "status": "PASS",
+      "detail": "{\"xss\":null,\"dialogs\":0,\"injectedImg\":0,\"injectedScript\":0,\"htmlSample\":\"<div class=\\\"ai-panel\\\"><div class=\\\"ai-summary ai-conc-redline\\\"><div class=\\\"ai-summary-head\\\"><svg xmlns=\\\"http://www.w3.org\"}"
+    },
+    {
+      "id": "D6",
+      "desc": "异常 box / 越界置信度：bad box 的 direct finding 不产生命中框（AI 命中框仅 1 个 = 有效 box 的 finding；框数 ≤ 卡片数）、不崩溃；置信度 clamp 到 100；AI 命中仍为疑似（OCR 违规不受影响）",
+      "status": "PASS",
+      "detail": "{\"aiBoxes\":[{\"title\":\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"window.__xss=1\\\">\",\"cls\":\"hit-box sev-high suspected\"}],\"boxes\":[\"#1 全网最* · 全网最低\",\"#2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限\",\"[AI直接识别] #3 全网最* · <img src=x onerror=\\\"w\"],\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"text\":\"1 全网最* 高 确定 极限夸大 · 话术通配 · 相似度 100% · OCR 置信度 94 “全网最低” 上下文：全网最低价 x 91 · y 227 · w 324 · h 73 11.4%, 28.4% · 40.5% × 9.1%\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"text\":\"2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) 中 确定 促销合规 · 正则 · 相似度 100% · OCR 置信度 90 “限时特惠” 上下文：限时特惠 x 94 · y 356 · w 299 · h 74 1\"},{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"3 全网最* 高 疑似（AI 直接识别） AI 风险 红线 极限夸大 · 话术通配 · AI 直接识别 · 相似度 80% · AI 置信度 88 “<img src=x onerror=\\\"window.__xss=1\\\">” 上下文：AI \"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"text\":\"4 AI 语义识别 高 疑似（AI 直接识别） AI 风险 高 其他 · AI 语义判定 · AI 直接识别 · 相似度 80% · AI 置信度 100 “😀 艺术字描述” 上下文：AI 直接识别：越界置信度与异常 box 判定理由：越\"}],\"status\":\"queue-item selected status-violation\",\"tab\":\"AI 审核意见：红线必改 等级 红线 <b>summary</b> deepseek-flash · 41ms · 转写 1 行 · 直接识别 2 处 · 可读性：部分可读 · 触发：手动触发 说明：<b>note</b> 问题清单 · 2 项 1 红线 法律强制要求 <i>issue</i> “<img src=x \"}"
+    },
+    {
+      "id": "D7",
+      "desc": "S4 全程无 pageerror、无非预期 console error（4xx/abort 资源日志单列）",
+      "status": "PASS",
+      "detail": "{\"realErrors\":[],\"ignored\":8}"
+    },
+    {
+      "id": "E1",
+      "desc": "OCR 失败（tessdata 404）→ 触发 AI：红线 direct finding → 图片「疑似」非「违规」非「识别失败」；卡片「疑似（AI 直接识别）」；AI 页签含触发原因 OCR 失败；OCR 页签展示 AI 转写文本",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"cards\":[\"全网最*|疑似（AI 直接识别）\"],\"aiTab\":\"AI 审核意见：红线必改 等级 红线 存在 1 处红线必改 + 1 项灰度提醒 deepseek-flash · 41ms · 转写 1 行 · 直接识别 1 处 · 灰度 1 项 · 可读性：部分可读 · 触发：OCR 失败 说明：底部促销条 问题清单 · 2 项 1 红线 法律强制要求 绝对化用语 “全网最低价” 依据或原因：「全网最低价」属绝对化用语，\",\"ocrTab\":\"OCR 未识别成功，以下为 AI 转写文本 · 1 行 高端品质 值得信赖 以上文字由 AI 转写（非本地 OCR），已交回本地规则引擎复核，命中一律按疑似处理。\"}"
+    },
+    {
+      "id": "E2",
+      "desc": "OCR 失败 + AI 无 findings 且 readable=unreadable → 不落「通过」，为「识别失败」+ 错误含「未能读出图片文字，请人工复核」；JSON status/finalConclusion=failed、ai.status=ok、matches 为空",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"status\":\"queue-item selected status-failed\",\"desc\":\"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试；AI 识图未能读出图片文字，请人工复核\",\"ai\":{\"status\":\"ok\",\"readable\":\"unreadable\"},\"final\":\"failed\",\"tab\":\"AI 审核意见：合规 等级 无 未识别到可读文字 deepseek-flash · 31ms · 转写 0 行 · 直接识别 0 处 · 可读性：不可读 · 触发：OCR 失败 问题清单 · 0 项 AI 未发现疑似违规 逐行转写（证据）· 0 行 AI 未转写文字 AI 直接识\"}"
+    },
+    {
+      "id": "E3",
+      "desc": "S5 无 pageerror、无非预期 console error（tessdata 404 资源日志单列）",
+      "status": "PASS",
+      "detail": "{\"realErrors\":[],\"ignored\":0}"
+    },
+    {
+      "id": "F1",
+      "desc": "取消审核竞态（AI 在途 6s 延迟）2 轮：AI 请求发出后立即取消 → 按钮 1.5s 内恢复「开始审核」不卡死、可再次审核；ai.status=cancelled 或回待审核，不计失败（summary.aiFailed=0）",
+      "status": "PASS",
+      "detail": "[{\"round\":1,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":60,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true},{\"round\":2,\"sawAi\":true,\"cancelVisible\":true,\"restoreMs\":67,\"status\":\"queue-item selected status-violation\",\"aiStatus\":\"cancelled\",\"itemStatus\":\"violation\",\"aiFailedSummary\":0,\"buttonBack\":true}]"
+    },
+    {
+      "id": "F2",
+      "desc": "S6 取消竞态期间无 pageerror、无非预期 console error（abort 资源日志单列）",
+      "status": "PASS",
+      "detail": "{\"pageErrors\":[],\"realErrors\":[],\"ignored\":0}"
+    }
+  ],
+  "mockAiRequests": [
+    {
+      "session": "S1-默认态与配置",
+      "url": "https://api.deepseek.com/models",
+      "method": "GET"
+    },
+    {
+      "session": "S1-默认态与配置",
+      "url": "https://api.deepseek.com/models",
+      "method": "GET"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S3-always多档风险",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S3-always多档风险",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S3-always多档风险",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S3-always多档风险",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S5-OCR失败兜底",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S5-OCR失败兜底",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S6-取消竞态",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "session": "S6-取消竞态",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    }
+  ],
+  "externalRequests": [],
+  "pageErrors": [],
+  "consoleErrors": [
+    {
+      "session": "S1-默认态与配置",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 402 (Payment Required)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "session": "S2-直接识别与导出",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 402 (Payment Required)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 429 (Too Many Requests)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    },
+    {
+      "session": "S4-错误路径与注入",
+      "text": "Failed to load resource: net::ERR_FAILED"
+    }
+  ],
+  "screenshots": [
+    "40-ai-default.png",
+    "41-ai-dialog-1440.png",
+    "42-ai-dialog-1280.png",
+    "43-ai-direct.png",
+    "44-ai-gray-only.png",
+    "45-ai-levels.png",
+    "46-ai-error-401.png",
+    "47-ai-xss.png",
+    "48-ai-ocr-failed.png",
+    "49-ai-cancel.png"
+  ],
+  "notes": [],
+  "endedAt": "2026-12-18T02:22:06.998Z",
+  "summary": {
+    "pass": 52,
+    "fail": 0,
+    "info": 0
+  },
+  "mockAiRequestsCount": 46,
+  "externalRequestsCount": 0
+}

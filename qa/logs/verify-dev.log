@@ -1,0 +1,217 @@
+PASS [A1] OCR 资源在 dist 与预览服务均存在且 200（响应字节数与磁盘一致） :: [{"rel":"tessdata/chi_sim.traineddata.gz","status":200,"contentLength":1718768,"decodedBytes":2471033,"distSize":1718768},{"rel":"tessdata/eng.traineddata.gz","status":200,"contentLength":2952873,"decodedBytes":5199098,"distSize":2952873},{"rel":"tesseract/wor
+PASS [A2] chi_sim.traineddata.gz 为合法 gzip（魔数 1f 8b） :: size=1718768
+PASS [A3] eng.traineddata.gz 为合法 gzip :: size=2952873
+PASS [B1.0] 页面标题正确 :: 图审哨兵 · 电商上新图审台
+PASS [B1.1] 空状态可见
+PASS [B1.2] 空状态无横向溢出 :: {"innerWidth":1440,"innerHeight":900,"docScrollWidth":1440,"bodyScrollWidth":1440,"docScrollHeight":900,"topbarScrollWidth":1440,"topbarClientWidth":1440,"offenders":[]}
+PASS [B1.3] 顶栏规则库计数为内置 141/141 :: = "141/141"
+PASS [B1.4] 空状态含选择图片/文件夹/粘贴图片/演示/模板入口 :: ["选择图片","选择文件夹","粘贴图片（Ctrl+V）","生成演示图片并一键体验","查看 / 维护规则库","CSV 模板","XLSX 模板"]
+INFO [B2.0] 演示 5 张（含首次加载引擎与模型）总耗时 :: 6.2s
+PASS [B2.1] 图片总数 5 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.2] 违规 4 张 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.3] 疑似 0 张 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.4] 通过 1 张 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.5] 识别失败 0 张 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.6] 待复核 4 张 :: {"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}
+PASS [B2.7] 队列为 5 张且顺序/文件名正确 :: = ["演示-01-全网最低价.png","演示-02-根治痘痘.png","演示-03-加微信领券.png","演示-04-纯棉T恤.png","演示-05-顶级面料.png"]
+PASS [B2.8] 每张图机器状态与预期一致（01/02/03/05 违规，04 通过） :: {"演示-01-全网最低价.png":"queue-item selected status-violation","演示-02-根治痘痘.png":"queue-item status-violation","演示-03-加微信领券.png":"queue-item status-violation","演示-04-纯棉T恤.png":"queue-item status-passed","演示-05-顶级面料.png":"queue-item status-violation"}
+PASS [B2.9] 筛选计数与统计/队列一致 :: {"全部":5,"违规":4,"疑似":0,"通过":1,"失败":0,"待审":0,"待复核":4}
+PASS [B2.10.a] 演示-01-全网最低价.png 判定徽标为「违规」 :: 违规
+PASS [B2.10.b] 演示-01-全网最低价.png 命中规则词覆盖预期 :: {"terms":["全网最*","错过*等一年","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)"],"missing":[]}
+PASS [B2.10.c] 演示-01-全网最低价.png 命中卡片数 = 违规框数 :: {"cards":3,"boxes":3}
+PASS [B2.10.d] 演示-01-全网最低价.png 坐标数值合法（0-800）且叠加框与坐标一致 :: [{"k":0,"bbox":{"x":91,"y":247,"w":333,"h":76},"overlay":{"left":0.114,"top":0.309,"w":0.416,"h":0.095},"inBounds":true,"overlayMatch":true},{"k":1,"bbox":{"x":91,"y":348,"w":387,"h":75},"overlay":{"left":0.114,"top":0.435,"w":0.484,"h":0.094},"inBounds":true,
+PASS [B2.10.e] 演示-01-全网最低价.png 点击命中卡片后对应框高亮（1 个激活框） :: {"boxes":1,"cards":1,"label":"全网最*"}
+PASS [B2.10.f] 演示-01-全网最低价.png OCR 全文非空且有词框 :: {"words":20,"textLen":43}
+PASS [B2.10.g] 演示-01-全网最低价.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0） :: {"hits":3,"hl":10}
+PASS [B2.10.h] 演示-01-全网最低价.png 每条命中的原文均出现在 OCR 全文中 :: {"notInOcr":[]}
+PASS [B2.11.a] 演示-02-根治痘痘.png 判定徽标为「违规」 :: 违规
+PASS [B2.11.b] 演示-02-根治痘痘.png 命中规则词覆盖预期 :: {"terms":["根治","无效退款","无副作用"],"missing":[]}
+PASS [B2.11.c] 演示-02-根治痘痘.png 命中卡片数 = 违规框数 :: {"cards":3,"boxes":3}
+PASS [B2.11.d] 演示-02-根治痘痘.png 坐标数值合法（0-800）且叠加框与坐标一致 :: [{"k":0,"bbox":{"x":217,"y":247,"w":190,"h":76},"overlay":{"left":0.271,"top":0.309,"w":0.237,"h":0.095},"inBounds":true,"overlayMatch":true},{"k":1,"bbox":{"x":92,"y":348,"w":309,"h":75},"overlay":{"left":0.115,"top":0.435,"w":0.386,"h":0.094},"inBounds":true
+PASS [B2.11.e] 演示-02-根治痘痘.png 点击命中卡片后对应框高亮（1 个激活框） :: {"boxes":1,"cards":1,"label":"根治"}
+PASS [B2.11.f] 演示-02-根治痘痘.png OCR 全文非空且有词框 :: {"words":18,"textLen":41}
+PASS [B2.11.g] 演示-02-根治痘痘.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0） :: {"hits":3,"hl":7}
+PASS [B2.11.h] 演示-02-根治痘痘.png 每条命中的原文均出现在 OCR 全文中 :: {"notInOcr":[]}
+PASS [B2.12.a] 演示-03-加微信领券.png 判定徽标为「违规」 :: 违规
+PASS [B2.12.b] 演示-03-加微信领券.png 命中规则词覆盖预期 :: {"terms":["加*微信","内部优惠","扫码*领取"],"missing":[]}
+PASS [B2.12.c] 演示-03-加微信领券.png 命中卡片数 = 违规框数 :: {"cards":3,"boxes":3}
+PASS [B2.12.d] 演示-03-加微信领券.png 坐标数值合法（0-800）且叠加框与坐标一致 :: [{"k":0,"bbox":{"x":91,"y":256,"w":190,"h":64},"overlay":{"left":0.114,"top":0.32,"w":0.237,"h":0.08},"inBounds":true,"overlayMatch":true},{"k":1,"bbox":{"x":457,"y":256,"w":246,"h":64},"overlay":{"left":0.571,"top":0.32,"w":0.307,"h":0.08},"inBounds":true,"ov
+PASS [B2.12.e] 演示-03-加微信领券.png 点击命中卡片后对应框高亮（1 个激活框） :: {"boxes":1,"cards":1,"label":"加*微信"}
+PASS [B2.12.f] 演示-03-加微信领券.png OCR 全文非空且有词框 :: {"words":18,"textLen":43}
+PASS [B2.12.g] 演示-03-加微信领券.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0） :: {"hits":3,"hl":9}
+PASS [B2.12.h] 演示-03-加微信领券.png 每条命中的原文均出现在 OCR 全文中 :: {"notInOcr":[]}
+PASS [B2.13.a] 演示-04-纯棉T恤.png 判定徽标为「通过」 :: 通过
+PASS [B2.13.b] 演示-04-纯棉T恤.png 命中规则词覆盖预期 :: {"terms":[],"missing":[]}
+PASS [B2.13.c] 演示-04-纯棉T恤.png 命中卡片数 = 违规框数 :: {"cards":0,"boxes":0}
+PASS [B2.13.d] 演示-04-纯棉T恤.png 坐标数值合法（0-800）且叠加框与坐标一致 :: []
+PASS [B2.13.f] 演示-04-纯棉T恤.png OCR 全文非空且有词框 :: {"words":20,"textLen":45}
+PASS [B2.13.g] 演示-04-纯棉T恤.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0） :: {"hits":0,"hl":0}
+PASS [B2.13.h] 演示-04-纯棉T恤.png 每条命中的原文均出现在 OCR 全文中 :: {"notInOcr":[]}
+PASS [B2.14.a] 演示-05-顶级面料.png 判定徽标为「违规」 :: 违规
+PASS [B2.14.b] 演示-05-顶级面料.png 命中规则词覆盖预期 :: {"terms":["顶级","100%","绝对","国家级"],"missing":[]}
+PASS [B2.14.c] 演示-05-顶级面料.png 命中卡片数 = 违规框数 :: {"cards":4,"boxes":4}
+PASS [B2.14.d] 演示-05-顶级面料.png 坐标数值合法（0-800）且叠加框与坐标一致 :: [{"k":0,"bbox":{"x":91,"y":260,"w":134,"h":66},"overlay":{"left":0.114,"top":0.325,"w":0.167,"h":0.082},"inBounds":true,"overlayMatch":true},{"k":1,"bbox":{"x":389,"y":260,"w":198,"h":66},"overlay":{"left":0.486,"top":0.325,"w":0.247,"h":0.082},"inBounds":true
+PASS [B2.14.e] 演示-05-顶级面料.png 点击命中卡片后对应框高亮（1 个激活框） :: {"boxes":1,"cards":1,"label":"顶级"}
+PASS [B2.14.f] 演示-05-顶级面料.png OCR 全文非空且有词框 :: {"words":16,"textLen":46}
+PASS [B2.14.g] 演示-05-顶级面料.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0） :: {"hits":4,"hl":5}
+PASS [B2.14.h] 演示-05-顶级面料.png 每条命中的原文均出现在 OCR 全文中 :: {"notInOcr":[]}
+PASS [B2.20] OCR 全文「复制全文」按钮生效（按钮文案变化 + 剪贴板内容与 OCR 文本一致） :: {"btn":"已复制","clipLen":35,"ocrLen":43}
+PASS [B2.21] 缩放：适应 → 100%（800px）→ 125% → 适应 :: {"zoomStart":{"label":"适应","w":667},"zoom100":{"label":"100%","w":800},"zoom125":{"label":"125%","w":1000},"zoomFit":{"label":"适应","w":667}}
+PASS [B2.22] 上一张/下一张/方向键切换正常 :: {"navStart":"演示-01-全网最低价.png","posStart":"1 / 5","navNext":"演示-02-根治痘痘.png","navPrev":"演示-01-全网最低价.png","navKeyRight":"演示-02-根治痘痘.png","navKeyLeft":"演示-01-全网最低价.png"}
+PASS [B2.23] 违规框与词框可独立显隐 :: {"beforeToggle":{"boxes":3,"words":0},"boxesOff":0,"boxesOn":3,"wordsOn":20,"wordsOff":0}
+PASS [B3.1] 筛选：违规/疑似/通过/失败/待审/待复核 数量正确 :: {"全部":5,"违规":4,"疑似":0,"通过":1,"失败":0,"待审":0,"待复核":4}
+PASS [B3.2] 点击统计卡联动筛选（违规 → 4 张 → 回到全部 5 张） :: {"items":4,"activeChip":"违规 4"}
+PASS [B3.3] 文件名搜索：演示-01 → 1、t恤 → 1（不区分大小写）、不存在 → 0、清空 → 5 :: {"s1":1,"s2":1,"s3":0,"s4":5,"s3empty":"没有符合当前筛选条件的图片"}
+PASS [B3.4] 队列折叠 / 展开正常 :: {"collapsed":{"queuePanel":0,"mainClass":"main queue-collapsed"},"expanded":1}
+PASS [B4.1] 确认违规：状态标签/最终结论/队列标签/待复核统计同步变化 :: {"confirmed":{"reviewState":"人工复核：已确认违规","final":"最终结论 违规","badge":"违规","queueTag":"已确认"},"statsConfirmed":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":3},"chipsConfirmed":{"全部":5,"违规":4,"疑似":0,"通过":1,"失败":0,"待审":0,"待复核":3}}
+PASS [B4.2] 撤销复核：状态清除、最终结论回到机器判定、待复核恢复 4 :: {"afterUndo":{"reviewStateCount":0,"final":"最终结论 违规","queueTagCount":0},"statsUndo":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}}
+PASS [B4.3] 标记误报：最终结论变「通过」，机器判定仍为「违规」，待复核 -1 :: {"ignored":{"reviewState":"人工复核：已标记误报","final":"最终结论 通过","badge":"违规","queueTag":"误报"},"statsIgnored":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":3}}
+PASS [B4.4] 误报撤销后恢复机器判定与待复核计数 :: {"undoIgnore":{"reviewStateCount":0,"final":"最终结论 违规"},"statsUndoIgnore":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4}}
+PASS [B4.5] 机器「通过」项不可标记误报（按钮禁用），可人工确认违规 :: {"ignoreDisabled":true,"confirmDisabled":false,"ignoreTitle":"机器判定为通过，无需标记误报"}
+PASS [B4.6] 复核最终态：01 误报 + 02 确认违规 → 待复核 2、已复核 2 :: {"statsFinalReview":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":2},"hint":"2 待复核 已复核 2"}
+PASS [B5.1] JSON 导出可解析且包含 5 张图片 :: {"size":97420,"suggested":"图审报告-20261218-1015.json"}
+PASS [B5.2] JSON 含导出时间（YYYY-MM-DD HH:mm:ss） :: 2026-12-18 10:15:16
+PASS [B5.3] JSON 规则库 141 条（启用 141） :: {"total":141,"enabled":141,"rules":141}
+PASS [B5.3b] JSON 报告带内置词库标签「监管风险--补充标准 V1.2」，且规则含 exceptions 字段（8 条带豁免） :: {"library":"监管风险--补充标准 V1.2（2026-12-10）","exportedExcCount":8,"sample":{"id":"builtin-54","term":"首选","aliases":[],"exceptions":["图拉斯*首选"],"category":"极限夸大","severity":"medium","mode":"word","description":"依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防
+PASS [B5.4] JSON 每图含人工复核与最终结论，且 01=误报→通过、02=确认→违规 :: [{"name":"演示-01-全网最低价.png","hr":"false_positive","final":"passed"},{"name":"演示-02-根治痘痘.png","hr":"confirmed","final":"violation"},{"name":"演示-03-加微信领券.png","hr":"none","final":"violation"},{"name":"演示-04-纯棉T恤.png","hr":"none","final":"passed"},{"name":"演示-05-顶
+PASS [B5.5] JSON 命中数与 UI 命中卡片数一致 :: [{"name":"演示-01-全网最低价.png","json":3,"ui":3},{"name":"演示-02-根治痘痘.png","json":3,"ui":3},{"name":"演示-03-加微信领券.png","json":3,"ui":3},{"name":"演示-04-纯棉T恤.png","json":0,"ui":0},{"name":"演示-05-顶级面料.png","json":4,"ui":4}]
+PASS [B5.6] JSON summary.totalHits = 命中总数 = UI 命中数之和 :: {"summary":13,"sumHits":13,"totalHitsFromUi":13}
+PASS [B5.7] JSON summary 机器/人工/最终计数正确 :: {"total":5,"pending":0,"processing":0,"violation":4,"suspected":0,"passed":1,"failed":0,"unreviewed":2,"confirmed":1,"falsePositive":1,"finalViolation":3,"finalPassed":2,"finalSuspected":0,"totalHits":13,"highHits":10,"mediumHits":3,"lowHits":0,"fuzzyHits":0,"
+PASS [B5.8] JSON 所有命中坐标均为数字、在 800×800 内且 w/h>0 :: []
+PASS [B5.9] JSON 百分比与坐标/图片尺寸一致且 0-100 :: []
+PASS [B5.10] JSON 每条命中原文均能在该图 OCR 全文中找到 :: []
+PASS [B5.11] JSON 每图含 OCR 全文与词框、每命中含关联规则 :: [{"name":"演示-01-全网最低价.png","ocrLen":30,"words":20},{"name":"演示-02-根治痘痘.png","ocrLen":33,"words":18},{"name":"演示-03-加微信领券.png","ocrLen":32,"words":18},{"name":"演示-04-纯棉T恤.png","ocrLen":35,"words":20},{"name":"演示-05-顶级面料.png","ocrLen":41,"words":16}]
+PASS [B5.12] CSV 总览首字节含 UTF-8 BOM :: {"first3":["ef","bb","bf"]}
+PASS [B5.13] CSV 总览表头 17 列（末列「AI 识图」） :: = ["序号","文件名","机器结论","人工复核","最终结论","命中数","最高级别","命中词摘要","尺寸(px)","文件大小(KB)","识别耗时(ms)","命中明细","OCR全文","错误信息","导出时间","规则库(启用/总数)","AI 识图"]
+PASS [B5.14] CSV 总览行数 = 图片数 + 表头（6 行） :: {"rows":6}
+PASS [B5.15] CSV 总览人工复核/最终结论与 UI 一致 :: {"演示-01-全网最低价.png":{"hr":"已标记误报","final":"通过"},"演示-02-根治痘痘.png":{"hr":"已确认违规","final":"违规"},"演示-03-加微信领券.png":{"hr":"未复核","final":"违规"},"演示-04-纯棉T恤.png":{"hr":"未复核","final":"通过"},"演示-05-顶级面料.png":{"hr":"未复核","final":"违规"}}
+PASS [B5.16] CSV 总览含导出时间、规则库计数、命中数、OCR 全文 :: {"sampleTime":"2026-12-18 10:15:16","rule":"141/141","hits01":"3"}
+PASS [B5.17] CSV 命中明细首字节含 UTF-8 BOM
+PASS [B5.18] CSV 命中明细表头 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议） :: = ["图片序号","文件名","最终结论","命中序号","规则词/话术","类别","严重级别","匹配方式","确定/疑似","低置信度","相似度","命中原文","OCR上下文","x","y","宽","高","相对x%","相对y%","相对宽%","相对高%","关联规则","词平均置信度","导出时间","命中来源","AI 判定理由","AI 风险等级","AI 改写建议"]
+PASS [B5.19] CSV 命中明细行数 = 命中总数 + 表头 :: {"rows":14,"sumHits":13}
+PASS [B5.20] CSV 命中明细坐标与百分比均为合法数字（0-100） :: [["91","247","333","76","11.4","30.9","41.6","9.5"],["91","348","387","75","11.4","43.5","48.4","9.4"],["285","585","124","35","35.6","73.1","15.5","4.4"],["217","247","190","76","27.1","30.9","23.8","9.5"],["92","348","309","75","11.5","43.5","38.6","9.4"],["
+PASS [B5.21] CSV 命中明细与 JSON 命中逐条对应（文件名#命中序号） :: {"csv":13,"json":13}
+PASS [B5.22] CSV 命中明细「最终结论」列与 JSON 一致（体现人工复核） :: ["演示-01-全网最低价.png:通过","演示-01-全网最低价.png:通过","演示-01-全网最低价.png:通过","演示-02-根治痘痘.png:违规","演示-02-根治痘痘.png:违规","演示-02-根治痘痘.png:违规","演示-03-加微信领券.png:违规","演示-03-加微信领券.png:违规","演示-03-加微信领券.png:违规","演示-05-顶级面料.png:违规","演示-05-顶级面料.png:违规","演示-05-顶级面料.png:违规","演示-05-顶级面料.p
+PASS [B5.23] XLSX 含 5 个 sheet 且名称正确（新增「AI 审核意见」） :: = ["审核总览","命中明细","规则库","AI 审核意见","报告信息"]
+PASS [B5.24] XLSX 审核总览行数 = 5 图 + 表头 :: {"rows":6}
+PASS [B5.25] XLSX 命中明细行数 = 命中总数 + 表头 :: {"rows":14,"sumHits":13}
+PASS [B5.26] XLSX 规则库 141 条 + 表头，10 列且第 7 列为「豁免短语」 :: {"rows":142,"header":["规则ID","违禁词/话术","类别","严重级别","匹配方式","别名/变体","豁免短语","说明","启用","来源"]}
+PASS [B5.26b] XLSX 规则库带豁免短语的行 8 条；抽查 官方 / 首选 / 新国标 三行豁免列正确，无豁免为空串 :: {"ruleSheetExc":8,"官方":"官方正品 | 官方店铺 | 官方旗舰店 | 官方立减 | 官方PD认证","首选":"图拉斯*首选","新国标":"满足新国标测试要求 | 满足新国标测试要求电芯","plain":""}
+PASS [B5.27] XLSX 报告信息含导出时间/图片总数/最终违规/命中总数 + 5 项 AI 统计（未开启 AI 时全 0）与说明 :: {"工具":"图审哨兵 · 电商上新图审台","导出时间":"2026-12-18 10:15:18","规则库（启用/总数）":"141/141","图片总数":5,"违规（机器）":4,"疑似（机器）":0,"通过（机器）":1,"识别失败":0,"待复核":2,"人工确认违规":1,"人工标记误报":1,"最终违规":3,"命中总数":13,"AI 识图图片数":0,"AI 识图失败":0,"AI 识图命中":0,"AI 直接识别命中":0,"AI 灰度提醒":0,"说明":"人工复核结论优先于机器判定；低置
+PASS [B5.28] XLSX 审核总览内容与 JSON 一致（机器结论/复核/最终结论/命中数） :: [["演示-01-全网最低价.png","违规","已标记误报","通过",3],["演示-02-根治痘痘.png","违规","已确认违规","违规",3],["演示-03-加微信领券.png","违规","未复核","违规",3],["演示-04-纯棉T恤.png","通过","未复核","通过",0],["演示-05-顶级面料.png","违规","未复核","违规",4]]
+PASS [B5.29] XLSX 命中明细的规则词/原文/坐标与 JSON 完全一致 :: [["演示-01-全网最低价.png","通过",1,"全网最*"],["演示-01-全网最低价.png","通过",2,"错过*等一年"],["演示-01-全网最低价.png","通过",3,"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)"],["演示-02-根治痘痘.png","违规",1,"根治"],["演示-02-根治痘痘.png","违规",2,"无效退款"],["演示-02-根治痘痘.png","违规",3,"无副作用"],["演示-03-加微信领券.png","违规",1,"加*
+PASS [B6.1] 规则库内置 141 条且全部启用 :: {"rows0":141,"sum0":"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错"}
+PASS [B6.2] 类别下拉含全部 14 个内置类别（含 V1.2 新增 8 类） :: {"count":14,"missing":[],"catOptions":["全部类别","极限夸大","绝对承诺","产品功效","数据举证","比较贬低","资质荣誉","品牌混淆","新国标专项","促销合规","医疗功效","虚假承诺","诱导交易","低俗敏感","联系方式"]}
+PASS [B6.3] 按类别筛选（医疗功效 = 8 条，且筛选结果全部为该类别） :: {"medRows":8,"sample":["根治","治愈"]}
+PASS [B6.4] 规则库内搜索（根治 → 1 条，命中行均与「根治」相关） :: {"searchRows":1,"terms":["根治"]}
+PASS [B6.5] 停用 1 条规则：启用数 141→140，顶栏同步，再启用恢复 141 :: {"sumDisabled":"共 141 条 · 启用 140 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","topAfterDisable":"140/141","sumEnabled":"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一
+PASS [B6.6] 删除 1 条 → 140 条；恢复默认 → 141 条且全部启用 :: {"rowsAfterDelete":140,"sumAfterDelete":"共 140 条 · 启用 140 条 · 当前显示 140 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","rowsAfterReset":141,"sumAfterReset":"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（
+PASS [B6.7] CSV 模板：BOM + 7 列表头（第 7 列「豁免短语」）+ 7 行示例 :: {"rows":8,"header":["违禁词/话术","类别","严重级别","匹配方式","别名/变体","说明","豁免短语"],"sample":["全网最低","极限夸大","高","词","","绝对化用语，示例：全网最低价",""],"bom":["ef","bb","bf"]}
+PASS [B6.8] XLSX 模板：sheet「规则模板」+ 7 列表头（含「豁免短语」）+ 7 行示例 :: {"sheets":["规则模板"],"rows":8,"header":["违禁词/话术","类别","严重级别","匹配方式","别名/变体","说明","豁免短语"]}
+PASS [B6.9] XLSX 导入预览：可导入 2 / 错误 0 / 数据行 2，预览显示词与通配话术 :: {"xlsxStats":[2,0,2],"xlsxPreviewRows":2,"preview":"导入规则预览 rules-upload.xlsx · 格式 XLSX · 编码 xlsx 2 可导入规则 0 错误 / 跳过行 2 数据行 规则预览（前 8 条，共 2 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 纯棉T恤 QA自定义-服饰 高 精确词 — — QA 夹具：命中演示图4「纯棉T恤 舒适透气」 纯棉*舒适 QA自定义-服饰 中 话术通配 — — QA 夹具：* 通配话术，命中「纯
+PASS [B6.10] 选择「覆盖导入」后规则库仅剩 2 条自定义规则 :: {"modeActive":"覆盖导入 清空现有全部规则（含内置），仅保留本次导入的 2 条","sumAfterReplace":"共 2 条 · 启用 2 条 · 当前显示 2 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","rowsAfterReplace":2,"topAfterReplace":"2/2"}
+PASS [B6.11] 覆盖导入后整批重跑：演示图4（原通过）变违规，命中纯棉T恤 + 纯棉*舒适（合并 1 处 / 2 条规则） :: {"status":"queue-item status-violation","badge":"违规","cards":[{"term":"纯棉T恤","quote":"“纯棉T屈舒适”","certainty":"确定","severity":"高","related":"同时命中 2 条规则：纯棉T恤、纯棉*舒适","meta":["x 91 · y 249 · w 459 · h 75","11.4%, 31.1% · 57.4% × 9.4%"]}],"boxes":1}
+PASS [B6.12] 重跑后仅自定义规则生效：01/04/05 违规、02/03 通过；演示-05 由通配话术「纯棉*舒适」命中 :: {"statsAfterXlsx":{"图片总数":5,"违规":3,"疑似":0,"通过":2,"识别失败":0,"待复核":3},"statusAfterXlsx":{"演示-01-全网最低价.png":"queue-item status-violation","演示-02-根治痘痘.png":"queue-item selected status-passed","演示-03-加微信领券.png":"queue-item status-passed","演示-04-纯棉T恤.png":"queue-item
+PASS [B6.13] 恢复默认后回到 141 条
+PASS [B6.14] TXT 导入预览：可导入 2 / 错误 0 / 数据行 2（注释行忽略），含正则规则 :: {"txtStats":[2,0,2],"preview":"导入规则预览 rules-upload.txt · 格式 TXT · 编码 utf-8 2 可导入规则 0 错误 / 跳过行 2 数据行 规则预览（前 8 条，共 2 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 亲肤面料 QA自定义-面料 中 精确词 — — 命中演示图4副文案「亲肤面料 柔软耐穿」 /不[起变]球/ QA自定义-正则 高 正则 — — 正则命中演示图4「不起球 不变形 不缩水」 追加导入 保留现有 141 条规则，追
+PASS [B6.15] TXT 追加导入后 141 → 143 条（顶栏 启用/总数 = 143/143） :: {"sumAfterAppend":"共 143 条 · 启用 143 条 · 当前显示 143 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","topAfterAppend":"143/143"}
+PASS [B6.16] TXT 自定义规则生效：演示图4 违规，命中「亲肤面料」与正则「/不[起变]球/」 :: {"status":"queue-item status-violation","cards":[{"term":"亲肤面料","quote":"“亲肤面料”","certainty":"确定","severity":"中","related":"","meta":["x 92 · y 350 · w 310 · h 72","11.5%, 43.8% · 38.8% × 9.0%"]},{"term":"/不[起变]球/","quote":"“不起球”","certainty":"确定","severity":"
+PASS [B6.17] 追加 TXT 规则后整批 5 张均违规（内置 141 + 自定义 2 同时生效） :: {"图片总数":5,"违规":5,"疑似":0,"通过":0,"识别失败":0,"待复核":5}
+PASS [B6.18] CSV 错误行：可导入 2 / 错误 2 / 数据行 4，错误行提示含行号与中文原因 :: {"csvStats":[2,2,4],"csvErrors":["第 3 行：缺少违禁词/话术，已跳过","第 4 行：正则表达式无效，已跳过：/[unclosed"],"csvPreviewRows":2}
+PASS [B6.19] 取消导入不改变规则库（仍 143 条） :: {"importClosed":true,"sumAfterCancel":"共 143 条 · 启用 143 条 · 当前显示 143 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错"}
+PASS [B6.20] 测试后恢复内置规则：141 条 / 启用 141 / 顶栏 141/141 :: {"finalRows":141,"finalSum":"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","finalTop":"141/141"}
+PASS [B6.21] 带「豁免短语」列的 XLSX 导入预览：可导入 3 / 错误 0，预览行展示豁免短语（含 | 分隔的多条） :: {"excStats":[3,0,3],"excPreviewRows":3,"preview":"导入规则预览 rules-exceptions.xlsx · 格式 XLSX · 编码 xlsx 3 可导入规则 0 错误 / 跳过行 3 数据行 规则预览（前 8 条，共 3 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 官方* 绝对承诺 高 话术通配 — 官方正品、官方店铺 QA豁免夹具：官方推荐/官方认证报，官方正品/官方店铺不报 加微信 诱导交易 高 精确词 — 加微信领取 QA豁免夹具：整
+PASS [B6.22] 覆盖导入后规则库为 3 条，且规则行展示豁免短语（含多条豁免） :: {"sumAfterExc":"共 3 条 · 启用 3 条 · 当前显示 3 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","rowsAfterExc":3,"topAfterExc":"3/3","headers":["启用","违禁词/话术","类别","级别","方式","别名/变体","说明","来源",""],"excShown":[" 官方* 绝
+PASS [B6.23] 豁免短语真实生效：演示-03 仅命中「内部优惠」，「加微信」因豁免「加微信领取」不报 :: {"status":"queue-item status-violation","cards":["内部优惠"]}
+PASS [B6.24] 豁免规则覆盖导入后：违规 1 / 通过 4 / 失败 0（其余 4 张不命中这 3 条规则） :: {"图片总数":5,"违规":1,"疑似":0,"通过":4,"识别失败":0,"待复核":1}
+PASS [B6.25] 豁免测试后恢复内置 141 条（顶栏 141/141） :: {"backRows":141,"backTop":"141/141"}
+PASS [B7.1] 空文件/损坏图/非图片/超大文件均入队为「识别失败」且中文原因明确 :: [{"n":"empty.png","cls":"queue-item status-failed","err":"文件为空（0 字节）"},{"n":"broken.png","cls":"queue-item status-failed","err":"图片解码失败，文件可能已损坏"},{"n":"note.txt","cls":"queue-item status-failed","err":"不支持的格式（txt），仅支持 JPG / JPEG / PNG / WEBP / BMP / GIF"},{"n"
+PASS [B7.2] 合法 PNG 正常入队为待审核（未被异常文件阻断） :: {"name":"valid.png","status":"待审核","hits":"","review":"","err":"","cls":"queue-item status-pending"}
+PASS [B7.3] 合法 PNG 可预览（600×300）且状态为待审核 :: {"sub":"600×300 · 1.6 KB","badge":"待审核","canvasW":600}
+PASS [B7.4] 异常文件不阻断批次：valid.png 完成 OCR 判为通过，失败数保持 4，总数 10 :: {"validAfter":{"name":"valid.png","status":"通过","hits":"","review":"","err":"","cls":"queue-item selected status-passed"},"statsAfterValid":{"图片总数":10,"违规":1,"疑似":0,"通过":5,"识别失败":4,"待复核":1}}
+PASS [B7.5] 无法解码的失败项详情给出中文原因，且不提供无意义的「重试识别」 :: {"desc":"图片解码失败，文件可能已损坏","errorBlock":"识别失败图片解码失败，文件可能已损坏","retryButtons":0}
+PASS [B7.6] 移除单张失败项生效（10 → 9） :: {"count":9}
+PASS [B7.7] 清空队列：队列与统计消失，回到空状态 :: {"queueItems":0,"emptyState":true,"statsbar":0}
+PASS [B8.1] 在线全流程零外部网络请求（仅 127.0.0.1 同源 + blob/data） :: []
+PASS [B8.2] 全部 http(s) 请求 URL 均为本机同源（blob:/data: 为页面内对象 URL） :: []
+PASS [B8.3] 在线阶段无失败请求、无 4xx/5xx 响应 :: {"failed":[],"bad":[]}
+PASS [B8.4] OCR 引擎/模型资源均从本机 200 加载（中英文模型 + worker + 至少一个 core wasm 变体） :: {"resFetched":[{"rel":"tessdata/chi_sim.traineddata.gz","status":200},{"rel":"tessdata/eng.traineddata.gz","status":200},{"rel":"tesseract/worker.min.js","status":200},{"rel":"tesseract-core/tesseract-core-simd-lstm.wasm.js","status":200},{"rel":"tesseract-cor
+INFO [B8.5] 离线 reload 结果（仅记录，不强行判错） :: {"reloadError":"page.reload: net::ERR_INTERNET_DISCONNECTED","reloadState":{"hasRoot":false,"hasApp":false}}
+INFO [B8.6] 离线（断网）状态下生成演示图并 OCR 的结果 :: {"worked":false,"elapsedMs":1403,"stats":{"图片总数":5,"违规":0,"疑似":0,"通过":0,"识别失败":5,"待复核":0},"statuses":["演示-01-全网最低价.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)","演示-02-根治痘痘.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)","演示-03-加微信领券.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)","演示-04-纯棉T恤.png
+PASS [B9.1] 1440×900 主工作台无横向溢出 :: {"innerWidth":1440,"innerHeight":900,"docScrollWidth":1440,"bodyScrollWidth":1440,"docScrollHeight":900,"topbarScrollWidth":1440,"topbarClientWidth":1440,"offenders":[]}
+PASS [B9.2] 关键文本对比度 ≥ 3:1（正文建议 ≥4.5） :: {"contrast":[".queue-name:16.48",".queue-meta:4.97",".verdict-desc:8.98",".hit-card .hit-context:9.48",".brand-sub:6.56",".privacy-badge:8.03",".hit-card .hit-meta:4.97",".preview-sub:4.97"],"softContrast":[]}
+PASS [B9.3] 1440×900 规则库弹窗完整在视口内 :: {"x":120,"y":54,"width":1200,"height":792}
+INFO [B9.4] 规则库弹窗文本截断与表格滚动（记录） :: {"names":[{"text":"绝对化用语，广告法禁用的「最」字类表述","hasTitle":false,"scrollW":496,"clientW":496},{"text":"通配话术：最便宜 / 最最便宜 / 最划","hasTitle":false,"scrollW":496,"clientW":496},{"text":"通配话术：全网最低 / 全网最低价 / ","hasTitle":false,"scrollW":496,"clientW":496},{"text":"通配话术：史上最低价 
+PASS [B9.5] 1280×800 主工作台无横向溢出/顶栏不溢出 :: {"innerWidth":1280,"innerHeight":800,"docScrollWidth":1280,"bodyScrollWidth":1280,"docScrollHeight":800,"topbarScrollWidth":1280,"topbarClientWidth":1280,"offenders":[]}
+INFO [B9.6] 1280 队列文件名截断（记录） :: [{"hasTitle":true,"overflow":true,"textOverflow":"ellipsis"},{"hasTitle":true,"overflow":true,"textOverflow":"ellipsis"},{"hasTitle":true,"overflow":true,"textOverflow":"ellipsis"}]
+PASS [B9.7] 1280×800 规则库弹窗不溢出视口 :: {"x":40,"y":48,"width":1200,"height":704}
+PASS [B10.1] 引擎加载阶段取消审核：停止识别、项回退为待审核、顶栏恢复「开始审核」 :: {"topbar":"规则库141/141|AI兜底未开启|队列|导出|开始审核","startVisible":true,"cancelVisible":false,"processing":0,"pending":5,"toast":"已取消审核，已完成 0/5 张"}
+PASS [B10.4] 识别进行中取消：已完成的保留结论、在途项回退待审核、顶栏恢复「开始审核」 :: {"topbar":"规则库141/141|AI兜底未开启|队列|导出|开始审核","startVisible":true,"cancelVisible":false,"done":1,"pending":4,"processing":0}
+PASS [B10.5] 取消后重新开始审核可补完剩余图片（违规 4 / 通过 1 / 失败 0，无待审残留） :: {"statsAfterRestart":{"图片总数":5,"违规":4,"疑似":0,"通过":1,"识别失败":0,"待复核":4},"statuses":["演示-01-全网最低价.png:违规","演示-02-根治痘痘.png:违规","演示-03-加微信领券.png:违规","演示-04-纯棉T恤.png:通过","演示-05-顶级面料.png:违规"]}
+INFO [B11.1] 语言模型请求被阻断 6s 的中间态（初始化超时 30s 尚未到期，停留「识别中」属预期） :: {"stuck":{"cls":"queue-item selected status-processing","status":"识别中","running":true,"toast":""},"consoleErrors":[]}
+PASS [B11.2] 资源被阻断后引擎初始化在超时兜底内自行结束（实测 36s），给出中文原因且不无限挂起 :: {"waitedSec":36,"afterTimeout":{"cls":"queue-item selected status-failed","status":"识别失败","err":"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试","toast":"审核完成：共 1/1 张","running":false}}
+PASS [B11.3] 恢复资源后可重新开始审核并识别成功（失败项可重试） :: {"recovered":{"cls":"queue-item selected status-passed","status":"通过","err":"","toast":"审核完成：共 1/1 张"}}
+PASS [B12.1] 规则库弹窗显示 141 条 / 启用 141 条 :: {"rows12":141,"sum12":"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错"}
+PASS [B12.2] 规则库弹窗展示内置词库标签「监管风险--补充标准 V1.2」 :: {"found":"监管风险--补充标准"}
+PASS [B12.3] 类别下拉为 14 类（含 V1.2 新增 8 类） :: {"count":14,"missing":[]}
+PASS [B12.4] 规则行展示豁免短语（8 条规则带豁免），含多条豁免与通配豁免 :: {"headers":["启用","违禁词/话术","类别","级别","方式","别名/变体","说明","来源",""],"sample":[" 首选 极限夸大 中 精确词 —豁免：图拉斯*首选 依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防摔首选 / 图拉斯17首选）可豁免；「17首选」「行业首选」仍命中 内置 "," 不伤机 产品功效 高 精确词 不伤手机豁免：不易伤机 依据【争议·功效承诺】「不伤机 / 不伤手机」为绝对化功效承诺；「不易伤机」
+PASS [B12.5] 搜索豁免词「图拉斯」可检索到带该豁免的规则（1 条，命中行均含「图拉斯」） :: {"excSearchRows":1,"rows":[" 首选 极限夸大 中 精确词 —豁免：图拉斯*首选 依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防摔首选 / 图拉斯17首选）可豁免；「17首选」「行业首选」仍命中 内置 "]}
+PASS [B12.6] 新类别「新国标专项」筛选有结果且全部为该类（2 条） :: {"rows":2,"terms":["新国标","GB 47372"]}
+PASS [B12.7] 新增规则表单含「豁免短语」：保存后 141 → 142 条，行内展示两条豁免 :: {"rowsAfterAdd":142,"sumAfterAdd":"共 142 条 · 启用 142 条 · 当前显示 142 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错","addedRow":" QA新增豁免词 QA新增-品牌 中 精确词 —豁免：QA新增豁免词 正品、QA新增豁免词 旗舰 — 自建 "}
+PASS [B12.8] 删除新增规则后恢复 141 条 :: {"rowsAfterDelAdd":141}
+PASS [B13.1] 旧版 v1（43 内置 + 1 custom，其中 1 条旧内置停用）刷新后迁移为 140 内置 + 1 custom = 141 条，启用 140 条 :: {"top3":"140/141","rows3":141,"sum3":"共 141 条 · 启用 140 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错"}
+PASS [B13.2] 旧内置「根治」（builtin-15）保留且停用状态被继承 :: {"found":{"term":"根治","enabled":false}}
+PASS [B13.3] 旧版自定义规则（custom）保留并启用 :: {"found":["","QA旧版自定义词","QA自定义","中","精确词","—","旧版 v1 自定义规则","自建"]}
+PASS [B13.4] V1.2 新增内置规则（如「军工级」）已补齐 :: {"found":["","军工级","资质荣誉","高"]}
+PASS [B13.5] 迁移结果落盘为 version=2：被删的旧内置 builtin-44 不恢复，builtin-15 保留，custom 保留，builtin-141 存在 :: {"version":2,"count":141,"has15":true,"has44":false,"hasCustom":true,"hasLast":true}
+PASS [B13.6] 迁移过程无 pageerror / console error :: []
+PASS [B14.1] AI 兜底默认关闭：顶栏显示「未开启」，隐私徽标为「本地处理 · 图片不上传」 :: {"aiBtn0":"AI 兜底 未开启","privacy0":"本地处理 · 图片不上传","privacyCls0":"privacy-badge"}
+PASS [B14.2] AI 设置弹窗：标题/须知为合规顾问框架（两级口径 / 三类风险 / 灰度不生成命中 / thinking disabled），测试连接成功（mock /models），启用并保存后顶栏「已开启」、隐私徽标提示发送 DeepSeek，配置载荷不含 Key :: {"dialogTitle":"AI 识图兜底（DeepSeek）","testResult":"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用","switchOn":true,"aiBtn1":"AI 兜底 已开启","privacy1":"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别","keyStored":"sk-test-xxx","settingsHasKey":false}
+PASS [B14.3a] 无文字图片触发 AI 兜底：POST api.deepseek.com/chat/completions（Bearer 假 Key、thinking disabled、max_tokens 12288、json_object、temperature 0）；system=合规顾问原文+JSON 约束、user=规则库块；JPEG base64、detail original :: {"requests":1,"url":"https://api.deepseek.com/chat/completions","method":"POST","model":"deepseek-flash","maxTokens":12288,"thinking":{"type":"disabled"},"responseFormat":{"type":"json_object"},"systemHasFindings":true,"userHasRules":true,"detail":"original","
+PASS [B14.3b] AI 命中一律按「疑似」：图片状态为疑似；命中卡片标「疑似（AI 转写）」/「疑似（AI 直接识别）」并展示 AI 风险等级、判定理由、改写建议、待核事项；命中框带 [AI转写] / [AI直接识别]；结论区追加 AI 审核意见（不改机器判定） :: {"status":"queue-item selected status-suspected","badge":"疑似","desc":"3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核）","verdictAi":"AI 审核意见：有风险（高） · 发现 1 项绝对化用语风险，另有 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核）","cards":[{"term":"全网最*","certainty":"疑似（AI 转写）","risk":"AI 风险 高","quote":"
+PASS [B14.3c] AI 识图 Tab：总览卡（AI 审核意见：有风险 / 等级 高 / 结论说明 / 模型 / 转写 1 行 / 直接识别 2 处 / 灰度 1 项 / 可读性 / 触发）→ 问题清单 3 项（含灰度提醒）→ 待核事项 3 项 → 术语解释 1 条 → 逐行转写（证据）1 行 :: AI 审核意见：有风险 等级 高 发现 1 项绝对化用语风险，另有 1 项灰度提醒 deepseek-flash · 36ms · 转写 1 行 · 直接识别 2 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 3 项 1 高 法律强制要求 绝对化用语 “全网最低价” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：本店热销 待核事项：第三方销量数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 
+PASS [B14.3d] 导出含 AI 审核意见：JSON ai.overall / findings（含灰度）/ pending / terms / attempts / truncated 与 hits 的 ai* 字段；CSV 总览末列「AI 识图」= 有风险（直接识别 2 处 · 灰度 1 项 · 转写 1 行）；命中明细 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议） :: {"aiStatus":"ok","aiTrigger":"no-text","overall":{"conclusion":"risky","conclusionLabel":"有风险","level":"high","levelLabel":"高","summary":"发现 1 项绝对化用语风险，另有 1 项灰度提醒"},"findings":["高|法律强制要求|全网最低价","高|平台审核风险|好评返现","灰度|商业建议|高端品质"],"quotes":1,"jsonHits":["全网最*:ai:fa
+PASS [B14.3e] XLSX 含第 5 个 sheet「AI 审核意见」（18 列：overall 逐行重复 + 每条 finding 一行，灰度项也列出）；报告信息含 AI 识图图片数 / AI 识图失败 / AI 识图命中 / AI 直接识别命中 / AI 灰度提醒 :: {"sheets":["审核总览","命中明细","规则库","AI 审核意见","报告信息"],"opinionRows":4,"opinionHeader":["图片序号","文件名","AI 结论","结论等级","结论说明","页面表述","问题定性","风险类型","风险等级","依据或原因","改写建议","待核事项","规则ID","置信度","x","y","宽","高"],"aiInfo":{"图片数":1,"失败":0,"命中":3,"直接识别命中":1,"灰度提醒":1}}
+PASS [B14.4] AI 返回 401：不自动重试（仅 1 次请求），AI Tab 显示「AI 识图失败」+ 中文鉴权失败提示（含 401）+ 触发原因；本地 OCR 命中保留（仍为违规、命中卡片为确定），且未新增 AI 命中 :: {"requests":1,"status":"queue-item status-violation","badge":"违规","cards":[{"term":"全网最*","certainty":"确定","risk":"","quote":"“全网最低”","sub":"极限夸大·话术通配·相似度 100%·OCR 置信度 94","advice":"","meta":"x 91 · y 227 · w 324 · h 7311.4%, 28.4% · 40.5% × 9.1%","cls":"hit-c
+PASS [B14.5] 手动「AI 复核此图」：已通过图片（OCR 未触发 AI）点击后识图并变为疑似，命中为 AI 转写 + AI 直接识别（含灰度提醒不生成命中） :: {"beforeStatus":"queue-item status-passed","autoAiRequests":0,"beforeTab":"本图未触发 AI 识图 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 识图这张图片：AI 直接看图识别 + 转写证据，命中一律按疑似处理。 AI 复核此图","afterStatus":"queue-item selected status-suspected","cards":["全网最*|疑似（AI 转写）|true","限时(优惠|特惠|折扣|秒杀
+PASS [B14.6] 清除 Key 并关闭 AI 兜底：不再发起任何 AI 请求、不报错，图片按本地 OCR 结果通过，AI Tab 提示未开启 :: {"requests":0,"aiBtn6":"AI 兜底 未开启","privacy6":"本地处理 · 图片不上传","keyStored":null,"status":"queue-item status-passed","tab":"AI 兜底未开启 AI 识图未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 直接看图识别（合规审核意见 + 转写证据）；AI 命中一律按疑似处理，灰度提醒不生成命中。 配置 AI 兜底","error
+PASS [B15.1] 空状态含「粘贴图片（Ctrl+V）」按钮（title 提示 Ctrl+V）且拖拽提示文案含「Ctrl+V 粘贴截图」 :: {"hint":"支持拖拽、点击选择，或直接按 Ctrl+V 粘贴截图 · JPG / JPEG / PNG / WEBP / BMP / GIF · 单张 ≤ 20 MB","pasteBtn":{"text":"粘贴图片（Ctrl+V）","title":"粘贴剪贴板中的图片（也可直接按 Ctrl+V）","disabled":false},"buttons":["选择图片","选择文件夹","粘贴图片（Ctrl+V）","生成演示图片并一键体验","查看 / 维护规则库","CSV 模板","XLSX 模板"
+PASS [B15.2] 空状态区域 Ctrl+V（合成 ClipboardEvent 带真实 PNG 字节）→ 队列 +1、名称 `粘贴图片-<MMDD-HHmmss>-1.png`、自动选中新图、toast「已粘贴添加 1 张图片」 :: {"names5":["粘贴图片-1218-101728-1.png"],"selected5":"粘贴图片-1218-101728-1.png","toast":"已粘贴添加 1 张图片"}
+PASS [B15.3] 有队列时左侧队列底部有「粘贴」按钮（.queue-paste-btn，文案含「粘贴」、title 含 Ctrl+V、非审核中可用） :: {"found":true,"text":"粘贴","title":"粘贴剪贴板图片（Ctrl+V）","disabled":false}
+PASS [B15.4] 在可编辑搜索框粘贴纯文本不被劫持：事件未被 preventDefault、队列不新增图片（粘贴内容由浏览器写入输入框） :: {"notPrevented":true,"before":1,"after":1,"searchValue":""}
+PASS [B15.5] AI 设置弹窗打开时 Ctrl+V 不新增图片（弹窗打开期间不劫持粘贴） :: {"before":1,"after":1}
+PASS [B15.6] 粘贴上传过程无 pageerror / console error :: []
+
+================ QA SUMMARY ================
+{"pass":177,"fail":0,"info":6}
+consoleErrors: 0 []
+pageErrors: 0 []
+externalRequests: 0 []
+mockAiRequests（已拦截，不出网）: 4 [
+  {
+    phase: 'ai',
+    url: 'https://api.deepseek.com/models',
+    method: 'GET'
+  },
+  {
+    phase: 'ai',
+    url: 'https://api.deepseek.com/chat/completions',
+    method: 'POST'
+  },
+  {
+    phase: 'ai',
+    url: 'https://api.deepseek.com/chat/completions',
+    method: 'POST'
+  },
+  {
+    phase: 'ai',
+    url: 'https://api.deepseek.com/chat/completions',
+    method: 'POST'
+  }
+]
+failedRequests(online): 0 []
+badResponses(online): 0 []
+DONE
+ED CHECKS:
+ - [B14.6] 清除 Key 并关闭 AI 兜底：不再发起任何 AI 请求、不报错，图片按本地 OCR 结果通过，AI Tab 提示未开启 :: {"requests":0,"aiBtn6":"AI 兜底 未开启","privacy6":"本地处理 · 图片不上传","keyStored":null,"status":"queue-item status-failed","tab":"AI 兜底未开启 AI 识图未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 直接看图识别（合规审核意见 + 转写证据）；AI 命中一律按疑似处理，灰度提醒不生成命中。 配置 AI 兜底","errors":["PAGEERROR Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at 'http://127.0.0.1:4173/tesseract/worker.min.js' faile
+DONE

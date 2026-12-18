@@ -1,0 +1,9 @@
+== 0) dist 新鲜度检查 ==
+   dist=2026-12-18T02:48:52.769Z src=2026-12-18T02:47:51.360Z ok=true
+== 1) 独立逻辑单测（vitest） ==
+   exit=0 Tests [22m [1m[32m437 passed[39m[22m[90m (437)[39m
+== 2) P1 取消审核竞态复现（A 引擎加载阶段 / B 识别阶段） ==
+   A: 0/4 卡死 · B: 0/3 卡死 · 报错 0
+== 3) 端到端全量（qa/verify.mjs） ==
+   PASS 188 / FAIL 0 / INFO 6 · pageerror 0 · console error 0 · 外部请求 0 · 用时 185s
+== 结论：PASS ==

@@ -1,0 +1,78 @@
+PASS [A1] 默认态：顶栏「AI 兜底 未开启」且无 on 态；隐私徽标「本地处理 · 图片不上传」无 ai-on :: {"top0":"AI 兜底 未开启","topCls0":"ai-status","priv0":{"text":"本地处理 · 图片不上传","cls":"privacy-badge"}}
+PASS [A2] 默认关闭时审核 2 张图：api.deepseek.com 请求数 = 0（真实 OCR 仍完成：无文字图通过、违规图违规） :: {"aiRequests":0,"mockBefore2":0,"blank":"queue-item selected status-passed","hit":"queue-item status-violation"}
+PASS [A3] 未开启时 AI Tab 显示「AI 兜底未开启」+ 配置入口，且不出现手动复核按钮 :: AI 兜底未开启 AI 兜底未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 转写文字，再交回本地规则引擎复核（AI 命中一律按疑似处理）。 配置 AI 兜底
+PASS [A4] 弹窗说明齐全；未填 Key 时测试按钮禁用；勾选启用+空 Key 保存 → 行内报错「启用 AI 兜底需要填写 API Key」，弹窗不关闭、不落盘 :: {"dialogTitle":"AI 识图兜底（DeepSeek）","testDisabledNoKey":true,"errText":"启用 AI 兜底需要填写 API Key","dialogStillOpen":true,"stored":{"settings":null,"key":null}}
+PASS [A5] 测试连接（mock /models 200）显示「连接成功 … deepseek-flash 可用」；保存后顶栏「已开启」+ on 态、隐私徽标 ai-on 提示发送 DeepSeek；tushan.ai.v1 不含 apiKey、key 存 localStorage :: {"testOkText":"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用","top1":"AI 兜底 已开启","priv1":{"text":"本地 OCR · 触发兜底的图片将发送至 DeepSeek","cls":"privacy-badge ai-on"},"settings":{"version":1,"enabled":true,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always"
+PASS [A6] 刷新页面后仍为「已开启」，弹窗内 Key 从 localStorage 恢复；Key 输入默认 password 且可切换明文 :: {"topReload":"AI 兜底 已开启","keyValReload":"sk-test-qa","keyTypePassword":"password","keyTypeText":"text"}
+PASS [A7] AI 设置弹窗在 1440×900 与 1280×800 下均不超出视口、无横向滚动、保存按钮可见（截图 41/42） :: {"at1440":{"box":{"x":420,"y":132.234375,"width":600,"height":635.53125},"saveBox":{"x":937,"y":694.765625,"width":63,"height":28},"sw":1440,"iw":1440},"at1280":{"box":{"x":340,"y":82.234375,"width":600,"height":635.53125},"saveBox":{"x":857,"y":644.765625,"width":63,"height":28}
+PASS [A8] 测试连接返回 401 → 显示中文「鉴权失败（401）」错误态 :: {"test401Text":"AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查","test401Cls":"ai-test-result error"}
+PASS [A9] Base URL 填 ftp:// 保存 → 行内报错「Base URL 需以 http:// 或 https:// 开头」，弹窗不关闭 :: {"errBase":"Base URL 需以 http:// 或 https:// 开头，例如 https://api.deepseek.com","stillOpenBase":true}
+PASS [A10] 取消「记住 Key」保存：Key 仅在 sessionStorage，localStorage 的 key 被清除、tushan.ai.v1 不含 apiKey 且 rememberKey=false :: {"localKey":null,"sessionKey":"sk-test-qa","settings":{"version":1,"enabled":true,"model":"deepseek-flash","baseUrl":"https://api.deepseek.com","detail":"original","always":false,"rememberKey":false}}
+PASS [A11] sessionStorage 中的 Key 在重新打开弹窗时可恢复；重新勾选记住并保存后 sessionStorage 副本被清除、Key 回到 localStorage :: {"keyVal10":"sk-test-qa","localKey":"sk-test-qa","sessionKey":null}
+PASS [A12] 已开启但无 Key（待配置 Key）：顶栏「待配置 Key」、隐私徽标仍 ai-on；审核无文字图不发任何 AI 请求，JSON 写 ai:{status:skipped, trigger:no-text, reason:未配置 API Key} :: {"top12":"AI 兜底 待配置 Key","priv12":"本地 OCR · 触发兜底的图片将发送至 DeepSeek","requests":0,"ai":{"status":"skipped","trigger":"no-text","model":null,"ms":null,"readable":null,"note":"","quotes":[],"error":null,"reason":"未配置 API Key"}}
+PASS [A13] S1 全程无 pageerror、无非预期 console error（4xx/5xx 资源日志单列） :: {"pageErrors":[],"realErrors":[],"ignored":1}
+PASS [B1] 预置 localStorage 后加载：顶栏「已开启」+ 隐私徽标 ai-on :: {"topS2":"AI 兜底 已开启","privS2":{"text":"本地 OCR · 触发兜底的图片将发送至 DeepSeek","cls":"privacy-badge ai-on"}}
+PASS [B2] 默认兜底触发：3 张图中仅「无文字」图发起 1 次 AI 请求；违规图（有确定命中）与通过图不触发 :: {"requests":1,"blank":"queue-item selected status-suspected","hit":"queue-item status-violation","pass":"queue-item status-passed"}
+PASS [B3] AI 请求契约：POST https://api.deepseek.com/chat/completions、Bearer sk-test-qa、model deepseek-flash、temperature 0、json_object、prompt 含 json/转写、JPEG base64、detail original :: {"url":"https://api.deepseek.com/chat/completions","model":"deepseek-flash","rf":{"type":"json_object"},"detail":"original","imgPrefix":"data:image/jpeg;base64,/9j/4AA","imgLen":6035}
+PASS [B4] 无文字图 AI 补识命中：图片状态「疑似」非「违规」；命中卡片带 origin-ai、「疑似（AI 补识）」、「AI 补识」、「位置由 AI 估算」；命中框 title 以 [AI补识] 开头且 class 为 suspected；预览副标题含 AI 补识 :: {"status":"queue-item selected status-suspected","badge":"疑似","final":"疑似","desc":"2 处 AI 补识疑似命中（AI 仅转写文字，请人工复核）","cards":[{"term":"全网最*","certainty":"疑似（AI 补识）","quote":"“全网最低价 限时特惠”","sub":"极限夸大·话术通配·AI 补识·相似度 100%·AI 置信度 88","originNote":"位置由 AI 估算","cls":"hit-card sev-high or
+PASS [B5] AI 补识 Tab：显示摘要（模型、行数、可读性、触发原因）、说明、逐行原文与置信度/位置 :: 已补识 deepseek-flash · 31ms · 1 行 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 1 全网最低价 限时特惠 置信度 88 · 位置 x 80 · y 560 · w 640 · h 80 AI 仅转写文字，命中一律按「疑似」处理，请人工复核 重新 AI 识别
+PASS [B6] AI 命中永不升级为违规：同批「通过」图仍为通过，「违规」图仍为违规且无 AI 命中卡片 :: {"pass":"queue-item status-passed","hit":"queue-item status-violation","cards":["全网最*|疑似（AI 补识）","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 补识）"]}
+PASS [B7] JSON：items[].ai 含 status/trigger/model/quotes；AI 命中 hits[].origin=ai、originLabel 含 AI 补识、definite=false、certaintyLabel=疑似（AI 补识）；OCR 命中 origin=ocr、definite=true；summary 统计 aiAssisted=1/aiFailed=0/aiHits≥1 :: {"blankAi":{"status":"ok","trigger":"no-text","quotes":1,"final":"suspected"},"blankHits":["全网最*:ai:false:疑似（AI 补识）","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销):ai:false:疑似（AI 补识）"],"hitFinal":"violation","passAi":null,"summary":{"aiAssisted":1,"aiFailed":0,"aiHits":2}}
+PASS [B8] CSV 总览 17 列（末列「AI 补识」）：AI 图「已补识（1 行）」且命中摘要含 [AI补识] 前缀，OCR 图该列为空；CSV 命中明细 25 列（末列「命中来源」）：AI 行「AI 补识（位置为 AI 估算）」+「疑似（AI 补识）」，OCR 行「OCR」+「确定」 :: {"ovHeader":17,"ovBlank16":"已补识（1 行）","ovBlank11":"[AI补识] #1 全网最*［高/话术通配/疑似（AI 补识）］“全网最低价 限时特惠” @(80,560,640,80) | [AI补识] #2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)［中/正则/疑似（AI 补","ovHit16":"","hitHeader":25,"blankRows":["全网最*|疑似（AI 补识）|AI 补识（位置为 AI 估算）","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促
+PASS [B9] XLSX：审核总览 17 列（末列 AI 补识）、命中明细 25 列（末列 命中来源）、规则库仍 10 列；报告信息新增「AI 补识图片数 / AI 补识失败 / AI 补识命中」= 1 / 0 / ≥1 :: {"sheets":["审核总览","命中明细","规则库","报告信息"],"ovCols":17,"hitCols":25,"ruleCols":10,"aiRows":{"assisted":1,"failed":0,"hits":2}}
+INFO [B10-pre] 新增大图单独审核后的队列状态（全量重审前置条件） :: ["s2-blank.png:疑似","s2-hit.png:违规","s2-pass.png:通过","s2-large.png:通过"]
+PASS [B10] 勾选「对所有图片调用」并保存（tushan.ai.v1.always=true）后全量重审：4 张图全部发起 AI 请求（请求数 = 图片数 4） :: {"always":true,"requests":4,"queue":["s2-blank.png:疑似","s2-hit.png:违规","s2-pass.png:疑似","s2-large.png:疑似"]}
+PASS [B11] 去重：AI 返回与 OCR 命中相同文本/位置的 quote 不产生重复命中卡片（同一规则词卡片仅 1 张，且不出现与 OCR 引用文本相同的 origin-ai 卡片） :: {"termCounts":{"全网最*":1,"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)":1},"dupAiCards":0,"ocrQuotes":["“全网最低”","“限时特惠”"],"cards":["全网最*|确定|ocr|“全网最低”","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定|ocr|“限时特惠”"]}
+PASS [B12] AI 永不升级：OCR 通过图 + AI 命中 → 「疑似」（非违规），命中卡片 origin-ai 标「疑似（AI 补识）」；违规图仍为「违规」 :: {"passStatus":"queue-item status-suspected","passBadge":"疑似","passFinal":"疑似","cards":["全网最*|疑似（AI 补识）|“全网最低价”","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 补识）|“限时特惠”"],"hitStatus":"queue-item status-violation","tab":"已补识 deepseek-flash · 35ms · 2 行 可读性：部分可读 · 触发：全部图片复核 说明：重复检测 1 全网
+PASS [B13] 请求图片均经 canvas 预缩为 JPEG（data:image/jpeg;base64,）且最长边 ≤1280；1600×1200 的大图被等比缩为 1280×960 :: {"dims":[{"w":800,"h":800,"bytes":6035},{"w":800,"h":800,"bytes":32947},{"w":800,"h":800,"bytes":46539},{"w":1280,"h":960,"bytes":67355}]}
+PASS [B14] always 后导出：通过图最终结论=疑似（AI 命中不升级违规）、trigger=always、ai 成功；违规图最终结论仍=违规；全部 4 张 ai.status=ok；summary.aiAssisted=4 :: {"pass":{"final":"suspected","trigger":"always","hits":2},"hit":{"final":"violation","hits":["ocr:全网最*","ocr:限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)"]},"largeAi":"ok","summary":{"assisted":4,"failed":0}}
+PASS [B15] 关闭 AI 并清空 Key 后：顶栏「未开启」、隐私徽标回本地处理；已有 AI 结果的图片在 AI Tab 显示「AI 兜底未开启」+「配置 AI 兜底」入口，点击打开设置弹窗且不发任何请求 :: {"top14":"AI 兜底 未开启","tab":"AI 兜底未开启 AI 兜底未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 转写文字，再交回本地规则引擎复核（AI 命中一律按疑似处理）。 配置 AI 兜底","requests":0}
+INFO [B15-note] UI 观察：「AI 复核此图」按钮仅在已开启且已配置 Key 时渲染；未就绪时按钮不出现（改为「配置 AI 兜底」直接打开弹窗），因此 App 中 handleAiReview 的「未就绪 → toast + 打开弹窗」分支在常规操作路径下不可达，不影响功能（未配置 Key 时不会发请求） :: {"aiTab":"AI 兜底未开启 AI 兜底未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 转写文字，再交回本地规则引擎复核（AI 命中一"}
+PASS [B16] S2 全程无 pageerror、无非预期 console error :: {"pageErrors":[],"realErrors":[]}
+PASS [C1] 低置信度图（极小浅灰文字）触发 low-confidence 兜底：发起 1 次 AI 请求，AI Tab 显示「触发：低置信度」 :: {"trigger":"low-confidence","status":"queue-item selected status-suspected","ocrConfidence":12}
+PASS [C2] S2b 无 pageerror、无非预期 console error :: {"realErrors":[]}
+PASS [D1] OCR 失败（tessdata 404）→ 触发 ocr-failed：发起 1 次 AI 请求；图片为「疑似」而非「识别失败」，命中为 AI 补识疑似；OCR Tab 展示 AI 补识文本并注明非本地 OCR :: {"requests":1,"status":"queue-item selected status-suspected","badge":"疑似","cards":["全网最*|疑似（AI 补识）","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 补识）"],"aiTab":"已补识 deepseek-flash · 35ms · 1 行 可读性：部分可读 · 触发：OCR 失败 说明：底部促销条 1 全网最低价 限时特惠 置信度 88 · 位置 x 80 · y 560 · w 640 · h 80 AI 仅转写文字
+PASS [D2] OCR 失败且 AI 也失败（500）→ 图片为「识别失败」，错误信息同时包含 OCR 失败原因与「AI 补识失败：AI 服务暂时不可用（500）」；AI Tab 显示 AI 补识失败 + 触发原因 OCR 失败 :: {"status":"queue-item selected status-failed","desc":"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试；AI 补识失败：AI 服务暂时不可用（500）","aiTab":"AI 补识失败 AI 服务暂时不可用（500） 触发原因：OCR 失败 重试 AI 识别"}
+PASS [D3] S3 无 pageerror、无非预期 console error（404 资源日志单列） :: {"pageErrors":[],"realErrors":[],"ignored":1}
+PASS [D4] 新增行为 A-1：OCR 失败 + AI 成功但 readable=unreadable 且 0 行 → 不落「通过」，而是「识别失败」并提示「AI 补识未能读出图片文字，请人工复核」（错误信息仍含 OCR 失败原因）；AI Tab 显示「已补识」+「AI 未识别到文字」；JSON status/finalConclusion=failed、ai.status=ok、matches 为空 :: {"requests":1,"status":"queue-item selected status-failed","badge":"识别失败","desc":"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试；AI 补识未能读出图片文字，请人工复核","aiTab":"已补识 deepseek-flash · 36ms · 0 行 可读性：不可读 · 触发：OCR 失败 AI 未识别到文字 AI 仅转写文字，命中一律按「疑似」处理，请人工复核 重新 AI 识别","ai":{"status":"ok","readable":"u
+PASS [D5] 新增行为 A-2：OCR 失败 + AI 成功且 readable=clear、0 行 → 视为「已读出文字但无规则命中」，落「通过」且清空错误；JSON status/finalConclusion=passed、ai.status=ok、matches 为空 :: {"requests":1,"status":"queue-item selected status-passed","badge":"通过","desc":"未命中任何违禁词 / 违禁话术","aiTab":"已补识 deepseek-flash · 26ms · 0 行 可读性：清晰 · 触发：OCR 失败 AI 未识别到文字 AI 仅转写文字，命中一律按「疑似」处理，请人工复核 重新 AI 识别","item":{"status":"passed","error":null,"final":"passed","ai":"ok","readable"
+PASS [D6] S3b 无 pageerror、无非预期 console error（tessdata 404 资源日志单列） :: {"pageErrors":[],"realErrors":[],"ignored":0}
+PASS [E1] 默认兜底不误触发：违规图（有确定命中）与通过图均不发起 AI 请求（请求数 0） :: {"requests":0,"queue":["s4-hit.png:违规","s4-pass.png:通过"]}
+PASS [E2] 未触发图片的 AI Tab：显示「本图未触发 AI 补识」与「AI 复核此图」按钮 :: 本图未触发 AI 补识 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 复核这张图片：AI 只转写可见文字，命中仍按疑似处理。 AI 复核此图
+PASS [E3] 错误路径 401/402/429/500/网络失败/非 JSON/content_filter：均显示对应中文错误 + 「触发原因：手动复核」，本地 OCR 命中保留（违规、确定命中），未新增 AI 命中 :: [{"id":"401","ok":true,"expect":"鉴权失败（401）","aiTab":"AI 补识失败 AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查 触发原因：手动触发 重试 AI 识别","badge":"违规","status":"queue-item selected status-violation","ocrCards":2,"requests":1},{"id":"402","ok":true,"expect":"余额不足（402）","aiTab":"AI 补识失败 AI 服务余额不足
+PASS [E4] 错误后重试成功：OCR 命中仍为确定（图片保持「违规」），AI 补充命中单独标「疑似（AI 补识）」并带「位置由 AI 估算」 :: {"ocrCards":["全网最*|确定","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|确定"],"aiCards":["顶级|疑似（AI 补识）","国家级|疑似（AI 补识）"],"badge":"违规","tab":"已补识 deepseek-flash · 30ms · 1 行 可读性：部分可读 · 触发：手动触发 说明：补充命中 1 顶级面料 国家级 置信度 85 · 位置 x 80 · y 80 · w 640 · h 80 AI 仅转写文字，命中"}
+PASS [E5] AI 返回 JSON 但 lines 为空 → 成功 0 行：AI Tab 显示「已补识 · 0 行」与「AI 未识别到文字」，不报错；OCR 命中与违规判定不受影响 :: {"tab":"已补识 deepseek-flash · 32ms · 0 行 可读性：不可读 · 触发：手动触发 AI 未识别到文字 AI 仅转写文字，命中一律按「疑似」处理，请人工复核 重新 AI 识别","ai":{"status":"ok","quotes":0},"badge":"违规"}
+PASS [E6] 手动「AI 复核此图」：已通过图片补识后变「疑似」（非违规），命中卡片为 AI 补识；请求数 +1 :: {"before":"本图未触发 AI 补识 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 复核这张图片：AI 只转写可见文字，命中仍按疑似处理。 AI 复核此图","requests":1,"status":"queue-item selected status-suspected","badge":"疑似","cards":["全网最*|疑似（AI 补识）","限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 补识）"],"tab":"已补识 deepseek-flash · 31ms · 1 行 可读性：
+PASS [E7] XSS / 注入健壮性：mock 返回 <img onerror>/<script>/超长 5000 字/emoji/异常 box → 不执行脚本（window.__xss 未定义）、不弹窗、文本按纯文本渲染（无注入的 img/script 节点） :: {"xss":null,"dialogs":0,"imgsInQuotes":0,"scriptsInQuotes":0,"quoteLens":[36,41,6,500,5],"noteHtml":"说明：&lt;b&gt;note&lt;/b&gt;"}
+PASS [E8] 异常 box 健壮性：字符串 box / 零面积 box 显示「未定位」且不画框；越界 box 被 clamp；超长文本截断到 500；艺术字与置信度 clamp 到 100；即便有命中也为 AI 疑似（非确定） :: {"unlocated":2,"boxes":[{"title":"[AI补识] #1 (微信|vx|wx|v信)[a-z0-9]{5,} · <img src=x onerror=\"window.__xss=1\"><script>window.__xss=2</script> </script>","cls":"hit-box sev-high suspected"}],"cards":["(微信|vx|wx|v信)[a-z0-9]{5,}|疑似（AI 补识）"],"status":"queue-item selected status-suspe
+PASS [E9] S4 无 pageerror、无非预期 console error（4xx/abort 资源日志单列） :: {"pageErrors":[],"realErrors":[],"ignored":5}
+PASS [F1] 取消审核竞态（AI 在途 6s 延迟）3 轮：AI 请求发出后立即取消 → 按钮 1.5s 内恢复「开始审核」不卡死、可再次开始审核；ai.status=cancelled 或回待审核，OCR 已完成结果保留、不计失败（summary.aiFailed=0） :: [{"round":1,"sawAi":true,"cancelVisible":true,"restoreMs":44,"status":"queue-item selected status-violation","aiStatus":"cancelled","aiTrigger":"always","itemStatus":"violation","finalConclusion":"violation","aiFailedSummary":0,"buttonBack":true},{"round":2,"sawAi":true,"cancelVi
+PASS [F2] S5 取消竞态期间无 pageerror、无非预期 console error（abort 资源日志单列） :: {"pageErrors":[],"realErrors":[],"ignored":0}
+
+================ QA-AI SUMMARY ================
+{"pass":48,"fail":0,"info":2}
+mockAiRequests（已拦截，不出网）: 26
+externalRequests: 0 []
+pageErrors: 0 []
+consoleErrors: 7 [
+  {
+    session: 'S1-默认态与配置',
+    text: 'Failed to load resource: the server responded with a status of 401 (Unauthorized)'
+  },
+  {
+    session: 'S3-OCR失败兜底',
+    text: 'Failed to load resource: the server responded with a status of 500 (Internal Server Error)'
+  },
+  {
+    session: 'S4-错误路径与注入',
+    text: 'Failed to load resource: the server responded with a status of 401 (Unauthorized)'
+  },
+  {
+    session: 'S4-错误路径与注入',
+    text: 'Failed to load resource: the server responded with a status of 402 (Payment Required)'
+  },
+  {
+    session: 'S4-错误路径与注入',
+    text: 'Failed to load resource: the server responded with a status of 429 (Too Many Requests)'
+  }
+]

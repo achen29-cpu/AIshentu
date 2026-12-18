@@ -1,0 +1,2422 @@
+{
+  "base": "http://127.0.0.1:4173/",
+  "startedAt": "2026-12-18T03:14:48.644Z",
+  "results": [
+    {
+      "id": "A1",
+      "desc": "OCR 资源在 dist 与预览服务均存在且 200（响应字节数与磁盘一致）",
+      "status": "PASS",
+      "detail": "[{\"rel\":\"tessdata/chi_sim.traineddata.gz\",\"status\":200,\"contentLength\":1718768,\"decodedBytes\":2471033,\"distSize\":1718768},{\"rel\":\"tessdata/eng.traineddata.gz\",\"status\":200,\"contentLength\":2952873,\"decodedBytes\":5199098,\"distSize\":2952873},{\"rel\":\"tesseract/worker.min.js\",\"status\":200,\"contentLength\":0,\"decodedBytes\":111162,\"distSize\":111162},{\"rel\":\"tesseract-core/tesseract-core-simd-lstm.wasm.js\",\"status\":200,\"contentLength\":0,\"decodedBytes\":3954569,\"distSize\":3954569},{\"rel\":\"tesseract-core/tesseract-core-lstm.wasm.js\",\"status\":200,\"contentLength\":0,\"decodedBytes\":3954181,\"distSize\":3954181},{\"rel\":\"tesseract-core/tesseract-core-simd-lstm.wasm\",\"status\":200,\"contentLength\":2871377,\"decodedBytes\":2871377,\"distSize\":2871377},{\"rel\":\"tesseract-core/tesseract-core-lstm.wasm\",\"status\":200,\"contentLength\":2871085,\"decodedBytes\":2871085,\"distSize\":2871085}]"
+    },
+    {
+      "id": "A2",
+      "desc": "chi_sim.traineddata.gz 为合法 gzip（魔数 1f 8b）",
+      "status": "PASS",
+      "detail": "size=1718768"
+    },
+    {
+      "id": "A3",
+      "desc": "eng.traineddata.gz 为合法 gzip",
+      "status": "PASS",
+      "detail": "size=2952873"
+    },
+    {
+      "id": "B1.0",
+      "desc": "页面标题正确",
+      "status": "PASS",
+      "detail": "图审哨兵 · 电商上新图审台"
+    },
+    {
+      "id": "B1.1",
+      "desc": "空状态可见",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "B1.2",
+      "desc": "空状态无横向溢出",
+      "status": "PASS",
+      "detail": "{\"innerWidth\":1440,\"innerHeight\":900,\"docScrollWidth\":1440,\"bodyScrollWidth\":1440,\"docScrollHeight\":900,\"topbarScrollWidth\":1440,\"topbarClientWidth\":1440,\"offenders\":[]}"
+    },
+    {
+      "id": "B1.3",
+      "desc": "顶栏规则库计数为内置 141/141",
+      "status": "PASS",
+      "detail": "= \"141/141\""
+    },
+    {
+      "id": "B1.4",
+      "desc": "空状态含选择图片/文件夹/粘贴图片/演示/模板入口",
+      "status": "PASS",
+      "detail": "[\"选择图片\",\"选择文件夹\",\"粘贴图片（Ctrl+V）\",\"生成演示图片并一键体验\",\"查看 / 维护规则库\",\"CSV 模板\",\"XLSX 模板\"]"
+    },
+    {
+      "id": "B2.0",
+      "desc": "演示 5 张（含首次加载引擎与模型）总耗时",
+      "status": "INFO",
+      "detail": "4.5s"
+    },
+    {
+      "id": "B2.1",
+      "desc": "图片总数 5",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.2",
+      "desc": "违规 4 张",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.3",
+      "desc": "疑似 0 张",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.4",
+      "desc": "通过 1 张",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.5",
+      "desc": "识别失败 0 张",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.6",
+      "desc": "待复核 4 张",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.7",
+      "desc": "队列为 5 张且顺序/文件名正确",
+      "status": "PASS",
+      "detail": "= [\"演示-01-全网最低价.png\",\"演示-02-根治痘痘.png\",\"演示-03-加微信领券.png\",\"演示-04-纯棉T恤.png\",\"演示-05-顶级面料.png\"]"
+    },
+    {
+      "id": "B2.8",
+      "desc": "每张图机器状态与预期一致（01/02/03/05 违规，04 通过）",
+      "status": "PASS",
+      "detail": "{\"演示-01-全网最低价.png\":\"queue-item selected status-violation\",\"演示-02-根治痘痘.png\":\"queue-item status-violation\",\"演示-03-加微信领券.png\":\"queue-item status-violation\",\"演示-04-纯棉T恤.png\":\"queue-item status-passed\",\"演示-05-顶级面料.png\":\"queue-item status-violation\"}"
+    },
+    {
+      "id": "B2.9",
+      "desc": "筛选计数与统计/队列一致",
+      "status": "PASS",
+      "detail": "{\"全部\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"失败\":0,\"待审\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B2.10.a",
+      "desc": "演示-01-全网最低价.png 判定徽标为「违规」",
+      "status": "PASS",
+      "detail": "违规"
+    },
+    {
+      "id": "B2.10.b",
+      "desc": "演示-01-全网最低价.png 命中规则词覆盖预期",
+      "status": "PASS",
+      "detail": "{\"terms\":[\"全网最*\",\"错过*等一年\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\"],\"missing\":[]}"
+    },
+    {
+      "id": "B2.10.c",
+      "desc": "演示-01-全网最低价.png 命中卡片数 = 违规框数",
+      "status": "PASS",
+      "detail": "{\"cards\":3,\"boxes\":3}"
+    },
+    {
+      "id": "B2.10.d",
+      "desc": "演示-01-全网最低价.png 坐标数值合法（0-800）且叠加框与坐标一致",
+      "status": "PASS",
+      "detail": "[{\"k\":0,\"bbox\":{\"x\":91,\"y\":247,\"w\":333,\"h\":76},\"overlay\":{\"left\":0.114,\"top\":0.309,\"w\":0.416,\"h\":0.095},\"inBounds\":true,\"overlayMatch\":true},{\"k\":1,\"bbox\":{\"x\":91,\"y\":348,\"w\":387,\"h\":75},\"overlay\":{\"left\":0.114,\"top\":0.435,\"w\":0.484,\"h\":0.094},\"inBounds\":true,\"overlayMatch\":true},{\"k\":2,\"bbox\":{\"x\":285,\"y\":585,\"w\":124,\"h\":35},\"overlay\":{\"left\":0.356,\"top\":0.731,\"w\":0.155,\"h\":0.044},\"inBounds\":true,\"overlayMatch\":true}]"
+    },
+    {
+      "id": "B2.10.e",
+      "desc": "演示-01-全网最低价.png 点击命中卡片后对应框高亮（1 个激活框）",
+      "status": "PASS",
+      "detail": "{\"boxes\":1,\"cards\":1,\"label\":\"全网最*\"}"
+    },
+    {
+      "id": "B2.10.f",
+      "desc": "演示-01-全网最低价.png OCR 全文非空且有词框",
+      "status": "PASS",
+      "detail": "{\"words\":20,\"textLen\":43}"
+    },
+    {
+      "id": "B2.10.g",
+      "desc": "演示-01-全网最低价.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0）",
+      "status": "PASS",
+      "detail": "{\"hits\":3,\"hl\":10}"
+    },
+    {
+      "id": "B2.10.h",
+      "desc": "演示-01-全网最低价.png 每条命中的原文均出现在 OCR 全文中",
+      "status": "PASS",
+      "detail": "{\"notInOcr\":[]}"
+    },
+    {
+      "id": "B2.11.a",
+      "desc": "演示-02-根治痘痘.png 判定徽标为「违规」",
+      "status": "PASS",
+      "detail": "违规"
+    },
+    {
+      "id": "B2.11.b",
+      "desc": "演示-02-根治痘痘.png 命中规则词覆盖预期",
+      "status": "PASS",
+      "detail": "{\"terms\":[\"根治\",\"无效退款\",\"无副作用\"],\"missing\":[]}"
+    },
+    {
+      "id": "B2.11.c",
+      "desc": "演示-02-根治痘痘.png 命中卡片数 = 违规框数",
+      "status": "PASS",
+      "detail": "{\"cards\":3,\"boxes\":3}"
+    },
+    {
+      "id": "B2.11.d",
+      "desc": "演示-02-根治痘痘.png 坐标数值合法（0-800）且叠加框与坐标一致",
+      "status": "PASS",
+      "detail": "[{\"k\":0,\"bbox\":{\"x\":217,\"y\":247,\"w\":190,\"h\":76},\"overlay\":{\"left\":0.271,\"top\":0.309,\"w\":0.237,\"h\":0.095},\"inBounds\":true,\"overlayMatch\":true},{\"k\":1,\"bbox\":{\"x\":92,\"y\":348,\"w\":309,\"h\":75},\"overlay\":{\"left\":0.115,\"top\":0.435,\"w\":0.386,\"h\":0.094},\"inBounds\":true,\"overlayMatch\":true},{\"k\":2,\"bbox\":{\"x\":334,\"y\":585,\"w\":122,\"h\":35},\"overlay\":{\"left\":0.417,\"top\":0.731,\"w\":0.152,\"h\":0.044},\"inBounds\":true,\"overlayMatch\":true}]"
+    },
+    {
+      "id": "B2.11.e",
+      "desc": "演示-02-根治痘痘.png 点击命中卡片后对应框高亮（1 个激活框）",
+      "status": "PASS",
+      "detail": "{\"boxes\":1,\"cards\":1,\"label\":\"根治\"}"
+    },
+    {
+      "id": "B2.11.f",
+      "desc": "演示-02-根治痘痘.png OCR 全文非空且有词框",
+      "status": "PASS",
+      "detail": "{\"words\":18,\"textLen\":41}"
+    },
+    {
+      "id": "B2.11.g",
+      "desc": "演示-02-根治痘痘.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0）",
+      "status": "PASS",
+      "detail": "{\"hits\":3,\"hl\":7}"
+    },
+    {
+      "id": "B2.11.h",
+      "desc": "演示-02-根治痘痘.png 每条命中的原文均出现在 OCR 全文中",
+      "status": "PASS",
+      "detail": "{\"notInOcr\":[]}"
+    },
+    {
+      "id": "B2.12.a",
+      "desc": "演示-03-加微信领券.png 判定徽标为「违规」",
+      "status": "PASS",
+      "detail": "违规"
+    },
+    {
+      "id": "B2.12.b",
+      "desc": "演示-03-加微信领券.png 命中规则词覆盖预期",
+      "status": "PASS",
+      "detail": "{\"terms\":[\"加*微信\",\"内部优惠\",\"扫码*领取\"],\"missing\":[]}"
+    },
+    {
+      "id": "B2.12.c",
+      "desc": "演示-03-加微信领券.png 命中卡片数 = 违规框数",
+      "status": "PASS",
+      "detail": "{\"cards\":3,\"boxes\":3}"
+    },
+    {
+      "id": "B2.12.d",
+      "desc": "演示-03-加微信领券.png 坐标数值合法（0-800）且叠加框与坐标一致",
+      "status": "PASS",
+      "detail": "[{\"k\":0,\"bbox\":{\"x\":91,\"y\":256,\"w\":190,\"h\":64},\"overlay\":{\"left\":0.114,\"top\":0.32,\"w\":0.237,\"h\":0.08},\"inBounds\":true,\"overlayMatch\":true},{\"k\":1,\"bbox\":{\"x\":457,\"y\":256,\"w\":246,\"h\":64},\"overlay\":{\"left\":0.571,\"top\":0.32,\"w\":0.307,\"h\":0.08},\"inBounds\":true,\"overlayMatch\":true},{\"k\":2,\"bbox\":{\"x\":91,\"y\":342,\"w\":290,\"h\":73},\"overlay\":{\"left\":0.114,\"top\":0.427,\"w\":0.362,\"h\":0.091},\"inBounds\":true,\"overlayMatch\":true}]"
+    },
+    {
+      "id": "B2.12.e",
+      "desc": "演示-03-加微信领券.png 点击命中卡片后对应框高亮（1 个激活框）",
+      "status": "PASS",
+      "detail": "{\"boxes\":1,\"cards\":1,\"label\":\"加*微信\"}"
+    },
+    {
+      "id": "B2.12.f",
+      "desc": "演示-03-加微信领券.png OCR 全文非空且有词框",
+      "status": "PASS",
+      "detail": "{\"words\":18,\"textLen\":43}"
+    },
+    {
+      "id": "B2.12.g",
+      "desc": "演示-03-加微信领券.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0）",
+      "status": "PASS",
+      "detail": "{\"hits\":3,\"hl\":9}"
+    },
+    {
+      "id": "B2.12.h",
+      "desc": "演示-03-加微信领券.png 每条命中的原文均出现在 OCR 全文中",
+      "status": "PASS",
+      "detail": "{\"notInOcr\":[]}"
+    },
+    {
+      "id": "B2.13.a",
+      "desc": "演示-04-纯棉T恤.png 判定徽标为「通过」",
+      "status": "PASS",
+      "detail": "通过"
+    },
+    {
+      "id": "B2.13.b",
+      "desc": "演示-04-纯棉T恤.png 命中规则词覆盖预期",
+      "status": "PASS",
+      "detail": "{\"terms\":[],\"missing\":[]}"
+    },
+    {
+      "id": "B2.13.c",
+      "desc": "演示-04-纯棉T恤.png 命中卡片数 = 违规框数",
+      "status": "PASS",
+      "detail": "{\"cards\":0,\"boxes\":0}"
+    },
+    {
+      "id": "B2.13.d",
+      "desc": "演示-04-纯棉T恤.png 坐标数值合法（0-800）且叠加框与坐标一致",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B2.13.f",
+      "desc": "演示-04-纯棉T恤.png OCR 全文非空且有词框",
+      "status": "PASS",
+      "detail": "{\"words\":20,\"textLen\":45}"
+    },
+    {
+      "id": "B2.13.g",
+      "desc": "演示-04-纯棉T恤.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0）",
+      "status": "PASS",
+      "detail": "{\"hits\":0,\"hl\":0}"
+    },
+    {
+      "id": "B2.13.h",
+      "desc": "演示-04-纯棉T恤.png 每条命中的原文均出现在 OCR 全文中",
+      "status": "PASS",
+      "detail": "{\"notInOcr\":[]}"
+    },
+    {
+      "id": "B2.14.a",
+      "desc": "演示-05-顶级面料.png 判定徽标为「违规」",
+      "status": "PASS",
+      "detail": "违规"
+    },
+    {
+      "id": "B2.14.b",
+      "desc": "演示-05-顶级面料.png 命中规则词覆盖预期",
+      "status": "PASS",
+      "detail": "{\"terms\":[\"顶级\",\"100%\",\"绝对\",\"国家级\"],\"missing\":[]}"
+    },
+    {
+      "id": "B2.14.c",
+      "desc": "演示-05-顶级面料.png 命中卡片数 = 违规框数",
+      "status": "PASS",
+      "detail": "{\"cards\":4,\"boxes\":4}"
+    },
+    {
+      "id": "B2.14.d",
+      "desc": "演示-05-顶级面料.png 坐标数值合法（0-800）且叠加框与坐标一致",
+      "status": "PASS",
+      "detail": "[{\"k\":0,\"bbox\":{\"x\":91,\"y\":260,\"w\":134,\"h\":66},\"overlay\":{\"left\":0.114,\"top\":0.325,\"w\":0.167,\"h\":0.082},\"inBounds\":true,\"overlayMatch\":true},{\"k\":1,\"bbox\":{\"x\":389,\"y\":260,\"w\":198,\"h\":66},\"overlay\":{\"left\":0.486,\"top\":0.325,\"w\":0.247,\"h\":0.082},\"inBounds\":true,\"overlayMatch\":true},{\"k\":2,\"bbox\":{\"x\":91,\"y\":348,\"w\":130,\"h\":64},\"overlay\":{\"left\":0.114,\"top\":0.435,\"w\":0.162,\"h\":0.08},\"inBounds\":true,\"overlayMatch\":true},{\"k\":3,\"bbox\":{\"x\":378,\"y\":348,\"w\":220,\"h\":64},\"overlay\":{\"left\":0.472,\"top\":0.435,\"w\":0.275,\"h\":0.08},\"inBounds\":true,\"overlayMatch\":true}]"
+    },
+    {
+      "id": "B2.14.e",
+      "desc": "演示-05-顶级面料.png 点击命中卡片后对应框高亮（1 个激活框）",
+      "status": "PASS",
+      "detail": "{\"boxes\":1,\"cards\":1,\"label\":\"顶级\"}"
+    },
+    {
+      "id": "B2.14.f",
+      "desc": "演示-05-顶级面料.png OCR 全文非空且有词框",
+      "status": "PASS",
+      "detail": "{\"words\":16,\"textLen\":46}"
+    },
+    {
+      "id": "B2.14.g",
+      "desc": "演示-05-顶级面料.png OCR 高亮词数与命中一致（有命中则高亮 >0，通过则 0）",
+      "status": "PASS",
+      "detail": "{\"hits\":4,\"hl\":5}"
+    },
+    {
+      "id": "B2.14.h",
+      "desc": "演示-05-顶级面料.png 每条命中的原文均出现在 OCR 全文中",
+      "status": "PASS",
+      "detail": "{\"notInOcr\":[]}"
+    },
+    {
+      "id": "B2.20",
+      "desc": "OCR 全文「复制全文」按钮生效（按钮文案变化 + 剪贴板内容与 OCR 文本一致）",
+      "status": "PASS",
+      "detail": "{\"btn\":\"已复制\",\"clipLen\":35,\"ocrLen\":43}"
+    },
+    {
+      "id": "B2.21",
+      "desc": "缩放：适应 → 100%（800px）→ 125% → 适应",
+      "status": "PASS",
+      "detail": "{\"zoomStart\":{\"label\":\"适应\",\"w\":667},\"zoom100\":{\"label\":\"100%\",\"w\":800},\"zoom125\":{\"label\":\"125%\",\"w\":1000},\"zoomFit\":{\"label\":\"适应\",\"w\":667}}"
+    },
+    {
+      "id": "B2.22",
+      "desc": "上一张/下一张/方向键切换正常",
+      "status": "PASS",
+      "detail": "{\"navStart\":\"演示-01-全网最低价.png\",\"posStart\":\"1 / 5\",\"navNext\":\"演示-02-根治痘痘.png\",\"navPrev\":\"演示-01-全网最低价.png\",\"navKeyRight\":\"演示-02-根治痘痘.png\",\"navKeyLeft\":\"演示-01-全网最低价.png\"}"
+    },
+    {
+      "id": "B2.23",
+      "desc": "违规框与词框可独立显隐",
+      "status": "PASS",
+      "detail": "{\"beforeToggle\":{\"boxes\":3,\"words\":0},\"boxesOff\":0,\"boxesOn\":3,\"wordsOn\":20,\"wordsOff\":0}"
+    },
+    {
+      "id": "B3.1",
+      "desc": "筛选：违规/疑似/通过/失败/待审/待复核 数量正确",
+      "status": "PASS",
+      "detail": "{\"全部\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"失败\":0,\"待审\":0,\"待复核\":4}"
+    },
+    {
+      "id": "B3.2",
+      "desc": "点击统计卡联动筛选（违规 → 4 张 → 回到全部 5 张）",
+      "status": "PASS",
+      "detail": "{\"items\":4,\"activeChip\":\"违规 4\"}"
+    },
+    {
+      "id": "B3.3",
+      "desc": "文件名搜索：演示-01 → 1、t恤 → 1（不区分大小写）、不存在 → 0、清空 → 5",
+      "status": "PASS",
+      "detail": "{\"s1\":1,\"s2\":1,\"s3\":0,\"s4\":5,\"s3empty\":\"没有符合当前筛选条件的图片\"}"
+    },
+    {
+      "id": "B3.4",
+      "desc": "队列折叠 / 展开正常",
+      "status": "PASS",
+      "detail": "{\"collapsed\":{\"queuePanel\":0,\"mainClass\":\"main queue-collapsed\"},\"expanded\":1}"
+    },
+    {
+      "id": "B4.1",
+      "desc": "确认违规：状态标签/最终结论/队列标签/待复核统计同步变化",
+      "status": "PASS",
+      "detail": "{\"confirmed\":{\"reviewState\":\"人工复核：已确认违规\",\"final\":\"最终结论 违规\",\"badge\":\"违规\",\"queueTag\":\"已确认\"},\"statsConfirmed\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":3},\"chipsConfirmed\":{\"全部\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"失败\":0,\"待审\":0,\"待复核\":3}}"
+    },
+    {
+      "id": "B4.2",
+      "desc": "撤销复核：状态清除、最终结论回到机器判定、待复核恢复 4",
+      "status": "PASS",
+      "detail": "{\"afterUndo\":{\"reviewStateCount\":0,\"final\":\"最终结论 违规\",\"queueTagCount\":0},\"statsUndo\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}}"
+    },
+    {
+      "id": "B4.3",
+      "desc": "标记误报：最终结论变「通过」，机器判定仍为「违规」，待复核 -1",
+      "status": "PASS",
+      "detail": "{\"ignored\":{\"reviewState\":\"人工复核：已标记误报\",\"final\":\"最终结论 通过\",\"badge\":\"违规\",\"queueTag\":\"误报\"},\"statsIgnored\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":3}}"
+    },
+    {
+      "id": "B4.4",
+      "desc": "误报撤销后恢复机器判定与待复核计数",
+      "status": "PASS",
+      "detail": "{\"undoIgnore\":{\"reviewStateCount\":0,\"final\":\"最终结论 违规\"},\"statsUndoIgnore\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4}}"
+    },
+    {
+      "id": "B4.5",
+      "desc": "机器「通过」项不可标记误报（按钮禁用），可人工确认违规",
+      "status": "PASS",
+      "detail": "{\"ignoreDisabled\":true,\"confirmDisabled\":false,\"ignoreTitle\":\"机器判定为通过，无需标记误报\"}"
+    },
+    {
+      "id": "B4.6",
+      "desc": "复核最终态：01 误报 + 02 确认违规 → 待复核 2、已复核 2",
+      "status": "PASS",
+      "detail": "{\"statsFinalReview\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":2},\"hint\":\"2 待复核 已复核 2\"}"
+    },
+    {
+      "id": "B5.1",
+      "desc": "JSON 导出可解析且包含 5 张图片",
+      "status": "PASS",
+      "detail": "{\"size\":97420,\"suggested\":\"图审报告-20261218-1115.json\"}"
+    },
+    {
+      "id": "B5.2",
+      "desc": "JSON 含导出时间（YYYY-MM-DD HH:mm:ss）",
+      "status": "PASS",
+      "detail": "2026-12-18 11:15:19"
+    },
+    {
+      "id": "B5.3",
+      "desc": "JSON 规则库 141 条（启用 141）",
+      "status": "PASS",
+      "detail": "{\"total\":141,\"enabled\":141,\"rules\":141}"
+    },
+    {
+      "id": "B5.3b",
+      "desc": "JSON 报告带内置词库标签「监管风险--补充标准 V1.2」，且规则含 exceptions 字段（8 条带豁免）",
+      "status": "PASS",
+      "detail": "{\"library\":\"监管风险--补充标准 V1.2（2026-12-10）\",\"exportedExcCount\":8,\"sample\":{\"id\":\"builtin-54\",\"term\":\"首选\",\"aliases\":[],\"exceptions\":[\"图拉斯*首选\"],\"category\":\"极限夸大\",\"severity\":\"medium\",\"mode\":\"word\",\"description\":\"依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防摔首选 / 图拉斯17首选）可豁免；「17首选」「行业首选」仍命中\",\"enabled\":true,\"source\":\"builtin\"}}"
+    },
+    {
+      "id": "B5.4",
+      "desc": "JSON 每图含人工复核与最终结论，且 01=误报→通过、02=确认→违规",
+      "status": "PASS",
+      "detail": "[{\"name\":\"演示-01-全网最低价.png\",\"hr\":\"false_positive\",\"final\":\"passed\"},{\"name\":\"演示-02-根治痘痘.png\",\"hr\":\"confirmed\",\"final\":\"violation\"},{\"name\":\"演示-03-加微信领券.png\",\"hr\":\"none\",\"final\":\"violation\"},{\"name\":\"演示-04-纯棉T恤.png\",\"hr\":\"none\",\"final\":\"passed\"},{\"name\":\"演示-05-顶级面料.png\",\"hr\":\"none\",\"final\":\"violation\"}]"
+    },
+    {
+      "id": "B5.5",
+      "desc": "JSON 命中数与 UI 命中卡片数一致",
+      "status": "PASS",
+      "detail": "[{\"name\":\"演示-01-全网最低价.png\",\"json\":3,\"ui\":3},{\"name\":\"演示-02-根治痘痘.png\",\"json\":3,\"ui\":3},{\"name\":\"演示-03-加微信领券.png\",\"json\":3,\"ui\":3},{\"name\":\"演示-04-纯棉T恤.png\",\"json\":0,\"ui\":0},{\"name\":\"演示-05-顶级面料.png\",\"json\":4,\"ui\":4}]"
+    },
+    {
+      "id": "B5.6",
+      "desc": "JSON summary.totalHits = 命中总数 = UI 命中数之和",
+      "status": "PASS",
+      "detail": "{\"summary\":13,\"sumHits\":13,\"totalHitsFromUi\":13}"
+    },
+    {
+      "id": "B5.7",
+      "desc": "JSON summary 机器/人工/最终计数正确",
+      "status": "PASS",
+      "detail": "{\"total\":5,\"pending\":0,\"processing\":0,\"violation\":4,\"suspected\":0,\"passed\":1,\"failed\":0,\"unreviewed\":2,\"confirmed\":1,\"falsePositive\":1,\"finalViolation\":3,\"finalPassed\":2,\"finalSuspected\":0,\"totalHits\":13,\"highHits\":10,\"mediumHits\":3,\"lowHits\":0,\"fuzzyHits\":0,\"aiAssisted\":0,\"aiFailed\":0,\"aiHits\":0,\"aiDirectHits\":0,\"aiGrayFindings\":0}"
+    },
+    {
+      "id": "B5.8",
+      "desc": "JSON 所有命中坐标均为数字、在 800×800 内且 w/h>0",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B5.9",
+      "desc": "JSON 百分比与坐标/图片尺寸一致且 0-100",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B5.10",
+      "desc": "JSON 每条命中原文均能在该图 OCR 全文中找到",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B5.11",
+      "desc": "JSON 每图含 OCR 全文与词框、每命中含关联规则",
+      "status": "PASS",
+      "detail": "[{\"name\":\"演示-01-全网最低价.png\",\"ocrLen\":30,\"words\":20},{\"name\":\"演示-02-根治痘痘.png\",\"ocrLen\":33,\"words\":18},{\"name\":\"演示-03-加微信领券.png\",\"ocrLen\":32,\"words\":18},{\"name\":\"演示-04-纯棉T恤.png\",\"ocrLen\":35,\"words\":20},{\"name\":\"演示-05-顶级面料.png\",\"ocrLen\":41,\"words\":16}]"
+    },
+    {
+      "id": "B5.12",
+      "desc": "CSV 总览首字节含 UTF-8 BOM",
+      "status": "PASS",
+      "detail": "{\"first3\":[\"ef\",\"bb\",\"bf\"]}"
+    },
+    {
+      "id": "B5.13",
+      "desc": "CSV 总览表头 17 列（末列「AI 识图」）",
+      "status": "PASS",
+      "detail": "= [\"序号\",\"文件名\",\"机器结论\",\"人工复核\",\"最终结论\",\"命中数\",\"最高级别\",\"命中词摘要\",\"尺寸(px)\",\"文件大小(KB)\",\"识别耗时(ms)\",\"命中明细\",\"OCR全文\",\"错误信息\",\"导出时间\",\"规则库(启用/总数)\",\"AI 识图\"]"
+    },
+    {
+      "id": "B5.14",
+      "desc": "CSV 总览行数 = 图片数 + 表头（6 行）",
+      "status": "PASS",
+      "detail": "{\"rows\":6}"
+    },
+    {
+      "id": "B5.15",
+      "desc": "CSV 总览人工复核/最终结论与 UI 一致",
+      "status": "PASS",
+      "detail": "{\"演示-01-全网最低价.png\":{\"hr\":\"已标记误报\",\"final\":\"通过\"},\"演示-02-根治痘痘.png\":{\"hr\":\"已确认违规\",\"final\":\"违规\"},\"演示-03-加微信领券.png\":{\"hr\":\"未复核\",\"final\":\"违规\"},\"演示-04-纯棉T恤.png\":{\"hr\":\"未复核\",\"final\":\"通过\"},\"演示-05-顶级面料.png\":{\"hr\":\"未复核\",\"final\":\"违规\"}}"
+    },
+    {
+      "id": "B5.16",
+      "desc": "CSV 总览含导出时间、规则库计数、命中数、OCR 全文",
+      "status": "PASS",
+      "detail": "{\"sampleTime\":\"2026-12-18 11:15:19\",\"rule\":\"141/141\",\"hits01\":\"3\"}"
+    },
+    {
+      "id": "B5.17",
+      "desc": "CSV 命中明细首字节含 UTF-8 BOM",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "B5.18",
+      "desc": "CSV 命中明细表头 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议）",
+      "status": "PASS",
+      "detail": "= [\"图片序号\",\"文件名\",\"最终结论\",\"命中序号\",\"规则词/话术\",\"类别\",\"严重级别\",\"匹配方式\",\"确定/疑似\",\"低置信度\",\"相似度\",\"命中原文\",\"OCR上下文\",\"x\",\"y\",\"宽\",\"高\",\"相对x%\",\"相对y%\",\"相对宽%\",\"相对高%\",\"关联规则\",\"词平均置信度\",\"导出时间\",\"命中来源\",\"AI 判定理由\",\"AI 风险等级\",\"AI 改写建议\"]"
+    },
+    {
+      "id": "B5.19",
+      "desc": "CSV 命中明细行数 = 命中总数 + 表头",
+      "status": "PASS",
+      "detail": "{\"rows\":14,\"sumHits\":13}"
+    },
+    {
+      "id": "B5.20",
+      "desc": "CSV 命中明细坐标与百分比均为合法数字（0-100）",
+      "status": "PASS",
+      "detail": "[[\"91\",\"247\",\"333\",\"76\",\"11.4\",\"30.9\",\"41.6\",\"9.5\"],[\"91\",\"348\",\"387\",\"75\",\"11.4\",\"43.5\",\"48.4\",\"9.4\"],[\"285\",\"585\",\"124\",\"35\",\"35.6\",\"73.1\",\"15.5\",\"4.4\"],[\"217\",\"247\",\"190\",\"76\",\"27.1\",\"30.9\",\"23.8\",\"9.5\"],[\"92\",\"348\",\"309\",\"75\",\"11.5\",\"43.5\",\"38.6\",\"9.4\"],[\"334\",\"585\",\"122\",\"35\",\"41.8\",\"73.1\",\"15.3\",\"4.4\"],[\"91\",\"256\",\"190\",\"64\",\"11.4\",\"32.0\",\"23.8\",\"8.0\"],[\"457\",\"256\",\"246\",\"64\",\"57.1\",\"32.0\",\"30.8\",\"8.0\"],[\"91\",\"342\",\"290\",\"73\",\"11.4\",\"42.8\",\"36.3\",\"9.1\"],[\"91\",\"260\",\"134\",\"66\",\"11.4\",\"32.5\",\"16.8\",\"8.3\"],[\"389\",\"260\",\"198\",\"66\",\"48.6\",\"32.5\",\"24.8\",\"8.3\"],[\"91\",\"348\",\"130\",\"64\",\"11.4\",\"43.5\",\"16.3\",\"8.0\"],[\"378\",\"348\",\"220\",\"64\",\"47.3\",\"43.5\",\"27.5\",\"8.0\"]]"
+    },
+    {
+      "id": "B5.21",
+      "desc": "CSV 命中明细与 JSON 命中逐条对应（文件名#命中序号）",
+      "status": "PASS",
+      "detail": "{\"csv\":13,\"json\":13}"
+    },
+    {
+      "id": "B5.22",
+      "desc": "CSV 命中明细「最终结论」列与 JSON 一致（体现人工复核）",
+      "status": "PASS",
+      "detail": "[\"演示-01-全网最低价.png:通过\",\"演示-01-全网最低价.png:通过\",\"演示-01-全网最低价.png:通过\",\"演示-02-根治痘痘.png:违规\",\"演示-02-根治痘痘.png:违规\",\"演示-02-根治痘痘.png:违规\",\"演示-03-加微信领券.png:违规\",\"演示-03-加微信领券.png:违规\",\"演示-03-加微信领券.png:违规\",\"演示-05-顶级面料.png:违规\",\"演示-05-顶级面料.png:违规\",\"演示-05-顶级面料.png:违规\",\"演示-05-顶级面料.png:违规\"]"
+    },
+    {
+      "id": "B5.23",
+      "desc": "XLSX 含 5 个 sheet 且名称正确（新增「AI 审核意见」）",
+      "status": "PASS",
+      "detail": "= [\"审核总览\",\"命中明细\",\"规则库\",\"AI 审核意见\",\"报告信息\"]"
+    },
+    {
+      "id": "B5.24",
+      "desc": "XLSX 审核总览行数 = 5 图 + 表头",
+      "status": "PASS",
+      "detail": "{\"rows\":6}"
+    },
+    {
+      "id": "B5.25",
+      "desc": "XLSX 命中明细行数 = 命中总数 + 表头",
+      "status": "PASS",
+      "detail": "{\"rows\":14,\"sumHits\":13}"
+    },
+    {
+      "id": "B5.26",
+      "desc": "XLSX 规则库 141 条 + 表头，10 列且第 7 列为「豁免短语」",
+      "status": "PASS",
+      "detail": "{\"rows\":142,\"header\":[\"规则ID\",\"违禁词/话术\",\"类别\",\"严重级别\",\"匹配方式\",\"别名/变体\",\"豁免短语\",\"说明\",\"启用\",\"来源\"]}"
+    },
+    {
+      "id": "B5.26b",
+      "desc": "XLSX 规则库带豁免短语的行 8 条；抽查 官方 / 首选 / 新国标 三行豁免列正确，无豁免为空串",
+      "status": "PASS",
+      "detail": "{\"ruleSheetExc\":8,\"官方\":\"官方正品 | 官方店铺 | 官方旗舰店 | 官方立减 | 官方PD认证\",\"首选\":\"图拉斯*首选\",\"新国标\":\"满足新国标测试要求 | 满足新国标测试要求电芯\",\"plain\":\"\"}"
+    },
+    {
+      "id": "B5.27",
+      "desc": "XLSX 报告信息含导出时间/图片总数/最终违规/命中总数 + 5 项 AI 统计（未开启 AI 时全 0）与说明",
+      "status": "PASS",
+      "detail": "{\"工具\":\"图审哨兵 · 电商上新图审台\",\"导出时间\":\"2026-12-18 11:15:21\",\"规则库（启用/总数）\":\"141/141\",\"图片总数\":5,\"违规（机器）\":4,\"疑似（机器）\":0,\"通过（机器）\":1,\"识别失败\":0,\"待复核\":2,\"人工确认违规\":1,\"人工标记误报\":1,\"最终违规\":3,\"命中总数\":13,\"AI 识图图片数\":0,\"AI 识图失败\":0,\"AI 识图命中\":0,\"AI 直接识别命中\":0,\"AI 灰度提醒\":0,\"说明\":\"人工复核结论优先于机器判定；低置信度（词平均置信度 < 55）命中按疑似处理。AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规；AI 仅提供疑似线索与证据（灰度提醒项不生成命中、不影响图片状态），最终由人工复核确认。\"}"
+    },
+    {
+      "id": "B5.28",
+      "desc": "XLSX 审核总览内容与 JSON 一致（机器结论/复核/最终结论/命中数）",
+      "status": "PASS",
+      "detail": "[[\"演示-01-全网最低价.png\",\"违规\",\"已标记误报\",\"通过\",3],[\"演示-02-根治痘痘.png\",\"违规\",\"已确认违规\",\"违规\",3],[\"演示-03-加微信领券.png\",\"违规\",\"未复核\",\"违规\",3],[\"演示-04-纯棉T恤.png\",\"通过\",\"未复核\",\"通过\",0],[\"演示-05-顶级面料.png\",\"违规\",\"未复核\",\"违规\",4]]"
+    },
+    {
+      "id": "B5.29",
+      "desc": "XLSX 命中明细的规则词/原文/坐标与 JSON 完全一致",
+      "status": "PASS",
+      "detail": "[[\"演示-01-全网最低价.png\",\"通过\",1,\"全网最*\"],[\"演示-01-全网最低价.png\",\"通过\",2,\"错过*等一年\"],[\"演示-01-全网最低价.png\",\"通过\",3,\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\"],[\"演示-02-根治痘痘.png\",\"违规\",1,\"根治\"],[\"演示-02-根治痘痘.png\",\"违规\",2,\"无效退款\"],[\"演示-02-根治痘痘.png\",\"违规\",3,\"无副作用\"],[\"演示-03-加微信领券.png\",\"违规\",1,\"加*微信\"],[\"演示-03-加微信领券.png\",\"违规\",2,\"内部优惠\"],[\"演示-03-加微信领券.png\",\"违规\",3,\"扫码*领取\"],[\"演示-05-顶级面料.png\",\"违规\",1,\"顶级\"],[\"演示-05-顶级面料.png\",\"违规\",2,\"100%\"],[\"演示-05-顶级面料.png\",\"违规\",3,\"绝对\"],[\"演示-05-顶级面料.png\",\"违规\",4,\"国家级\"]]"
+    },
+    {
+      "id": "B6.1",
+      "desc": "规则库内置 141 条且全部启用",
+      "status": "PASS",
+      "detail": "{\"rows0\":141,\"sum0\":\"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\"}"
+    },
+    {
+      "id": "B6.2",
+      "desc": "类别下拉含全部 14 个内置类别（含 V1.2 新增 8 类）",
+      "status": "PASS",
+      "detail": "{\"count\":14,\"missing\":[],\"catOptions\":[\"全部类别\",\"极限夸大\",\"绝对承诺\",\"产品功效\",\"数据举证\",\"比较贬低\",\"资质荣誉\",\"品牌混淆\",\"新国标专项\",\"促销合规\",\"医疗功效\",\"虚假承诺\",\"诱导交易\",\"低俗敏感\",\"联系方式\"]}"
+    },
+    {
+      "id": "B6.3",
+      "desc": "按类别筛选（医疗功效 = 8 条，且筛选结果全部为该类别）",
+      "status": "PASS",
+      "detail": "{\"medRows\":8,\"sample\":[\"根治\",\"治愈\"]}"
+    },
+    {
+      "id": "B6.4",
+      "desc": "规则库内搜索（根治 → 1 条，命中行均与「根治」相关）",
+      "status": "PASS",
+      "detail": "{\"searchRows\":1,\"terms\":[\"根治\"]}"
+    },
+    {
+      "id": "B6.5",
+      "desc": "停用 1 条规则：启用数 141→140，顶栏同步，再启用恢复 141",
+      "status": "PASS",
+      "detail": "{\"sumDisabled\":\"共 141 条 · 启用 140 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"topAfterDisable\":\"140/141\",\"sumEnabled\":\"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\"}"
+    },
+    {
+      "id": "B6.6",
+      "desc": "删除 1 条 → 140 条；恢复默认 → 141 条且全部启用",
+      "status": "PASS",
+      "detail": "{\"rowsAfterDelete\":140,\"sumAfterDelete\":\"共 140 条 · 启用 140 条 · 当前显示 140 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"rowsAfterReset\":141,\"sumAfterReset\":\"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"topAfterReset\":\"141/141\"}"
+    },
+    {
+      "id": "B6.7",
+      "desc": "CSV 模板：BOM + 7 列表头（第 7 列「豁免短语」）+ 7 行示例",
+      "status": "PASS",
+      "detail": "{\"rows\":8,\"header\":[\"违禁词/话术\",\"类别\",\"严重级别\",\"匹配方式\",\"别名/变体\",\"说明\",\"豁免短语\"],\"sample\":[\"全网最低\",\"极限夸大\",\"高\",\"词\",\"\",\"绝对化用语，示例：全网最低价\",\"\"],\"bom\":[\"ef\",\"bb\",\"bf\"]}"
+    },
+    {
+      "id": "B6.8",
+      "desc": "XLSX 模板：sheet「规则模板」+ 7 列表头（含「豁免短语」）+ 7 行示例",
+      "status": "PASS",
+      "detail": "{\"sheets\":[\"规则模板\"],\"rows\":8,\"header\":[\"违禁词/话术\",\"类别\",\"严重级别\",\"匹配方式\",\"别名/变体\",\"说明\",\"豁免短语\"]}"
+    },
+    {
+      "id": "B6.9",
+      "desc": "XLSX 导入预览：可导入 2 / 错误 0 / 数据行 2，预览显示词与通配话术",
+      "status": "PASS",
+      "detail": "{\"xlsxStats\":[2,0,2],\"xlsxPreviewRows\":2,\"preview\":\"导入规则预览 rules-upload.xlsx · 格式 XLSX · 编码 xlsx 2 可导入规则 0 错误 / 跳过行 2 数据行 规则预览（前 8 条，共 2 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 纯棉T恤 QA自定义-服饰 高 精确词 — — QA 夹具：命中演示图4「纯棉T恤 舒适透气」 纯棉*舒适 QA自定义-服饰 中 话术通配 — — QA 夹具：* 通配话术，命中「纯棉T恤 舒适透气」 追加\"}"
+    },
+    {
+      "id": "B6.10",
+      "desc": "选择「覆盖导入」后规则库仅剩 2 条自定义规则",
+      "status": "PASS",
+      "detail": "{\"modeActive\":\"覆盖导入 清空现有全部规则（含内置），仅保留本次导入的 2 条\",\"sumAfterReplace\":\"共 2 条 · 启用 2 条 · 当前显示 2 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"rowsAfterReplace\":2,\"topAfterReplace\":\"2/2\"}"
+    },
+    {
+      "id": "B6.11",
+      "desc": "覆盖导入后整批重跑：演示图4（原通过）变违规，命中纯棉T恤 + 纯棉*舒适（合并 1 处 / 2 条规则）",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item status-violation\",\"badge\":\"违规\",\"cards\":[{\"term\":\"纯棉T恤\",\"quote\":\"“纯棉T屈舒适”\",\"certainty\":\"确定\",\"severity\":\"高\",\"related\":\"同时命中 2 条规则：纯棉T恤、纯棉*舒适\",\"meta\":[\"x 91 · y 249 · w 459 · h 75\",\"11.4%, 31.1% · 57.4% × 9.4%\"]}],\"boxes\":1}"
+    },
+    {
+      "id": "B6.12",
+      "desc": "重跑后仅自定义规则生效：01/04/05 违规、02/03 通过；演示-05 由通配话术「纯棉*舒适」命中",
+      "status": "PASS",
+      "detail": "{\"statsAfterXlsx\":{\"图片总数\":5,\"违规\":3,\"疑似\":0,\"通过\":2,\"识别失败\":0,\"待复核\":3},\"statusAfterXlsx\":{\"演示-01-全网最低价.png\":\"queue-item status-violation\",\"演示-02-根治痘痘.png\":\"queue-item selected status-passed\",\"演示-03-加微信领券.png\":\"queue-item status-passed\",\"演示-04-纯棉T恤.png\":\"queue-item status-violation\",\"演示-05-顶级面料.png\":\"queue-item status-violation\"},\"demo5Terms\":[\"纯棉*舒适\"]}"
+    },
+    {
+      "id": "B6.13",
+      "desc": "恢复默认后回到 141 条",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "id": "B6.14",
+      "desc": "TXT 导入预览：可导入 2 / 错误 0 / 数据行 2（注释行忽略），含正则规则",
+      "status": "PASS",
+      "detail": "{\"txtStats\":[2,0,2],\"preview\":\"导入规则预览 rules-upload.txt · 格式 TXT · 编码 utf-8 2 可导入规则 0 错误 / 跳过行 2 数据行 规则预览（前 8 条，共 2 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 亲肤面料 QA自定义-面料 中 精确词 — — 命中演示图4副文案「亲肤面料 柔软耐穿」 /不[起变]球/ QA自定义-正则 高 正则 — — 正则命中演示图4「不起球 不变形 不缩水」 追加导入 保留现有 141 条规则，追加本次 2 条 覆盖导\"}"
+    },
+    {
+      "id": "B6.15",
+      "desc": "TXT 追加导入后 141 → 143 条（顶栏 启用/总数 = 143/143）",
+      "status": "PASS",
+      "detail": "{\"sumAfterAppend\":\"共 143 条 · 启用 143 条 · 当前显示 143 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"topAfterAppend\":\"143/143\"}"
+    },
+    {
+      "id": "B6.16",
+      "desc": "TXT 自定义规则生效：演示图4 违规，命中「亲肤面料」与正则「/不[起变]球/」",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item status-violation\",\"cards\":[{\"term\":\"亲肤面料\",\"quote\":\"“亲肤面料”\",\"certainty\":\"确定\",\"severity\":\"中\",\"related\":\"\",\"meta\":[\"x 92 · y 350 · w 310 · h 72\",\"11.5%, 43.8% · 38.8% × 9.0%\"]},{\"term\":\"/不[起变]球/\",\"quote\":\"“不起球”\",\"certainty\":\"确定\",\"severity\":\"高\",\"related\":\"\",\"meta\":[\"x 53 · y 585 · w 110 · h 35\",\"6.6%, 73.1% · 13.8% × 4.4%\"]}],\"boxes\":2}"
+    },
+    {
+      "id": "B6.17",
+      "desc": "追加 TXT 规则后整批 5 张均违规（内置 141 + 自定义 2 同时生效）",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":5,\"疑似\":0,\"通过\":0,\"识别失败\":0,\"待复核\":5}"
+    },
+    {
+      "id": "B6.18",
+      "desc": "CSV 错误行：可导入 2 / 错误 2 / 数据行 4，错误行提示含行号与中文原因",
+      "status": "PASS",
+      "detail": "{\"csvStats\":[2,2,4],\"csvErrors\":[\"第 3 行：缺少违禁词/话术，已跳过\",\"第 4 行：正则表达式无效，已跳过：/[unclosed\"],\"csvPreviewRows\":2}"
+    },
+    {
+      "id": "B6.19",
+      "desc": "取消导入不改变规则库（仍 143 条）",
+      "status": "PASS",
+      "detail": "{\"importClosed\":true,\"sumAfterCancel\":\"共 143 条 · 启用 143 条 · 当前显示 143 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\"}"
+    },
+    {
+      "id": "B6.20",
+      "desc": "测试后恢复内置规则：141 条 / 启用 141 / 顶栏 141/141",
+      "status": "PASS",
+      "detail": "{\"finalRows\":141,\"finalSum\":\"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"finalTop\":\"141/141\"}"
+    },
+    {
+      "id": "B6.21",
+      "desc": "带「豁免短语」列的 XLSX 导入预览：可导入 3 / 错误 0，预览行展示豁免短语（含 | 分隔的多条）",
+      "status": "PASS",
+      "detail": "{\"excStats\":[3,0,3],\"excPreviewRows\":3,\"preview\":\"导入规则预览 rules-exceptions.xlsx · 格式 XLSX · 编码 xlsx 3 可导入规则 0 错误 / 跳过行 3 数据行 规则预览（前 8 条，共 3 条） 违禁词 / 话术 类别 级别 方式 别名 豁免短语 说明 官方* 绝对承诺 高 话术通配 — 官方正品、官方店铺 QA豁免夹具：官方推荐/官方认证报，官方正品/官方店铺不报 加微信 诱导交易 高 精确词 — 加微信领取 QA豁免夹具：整句「加微信领取」豁免，演示-03 不应报 内部优惠 诱导交易 中 精确词 — — QA豁免夹具：无豁免的阳性对照，演示-03 仍应报 追加导入 保留现有 141 条规则，追加本次 \"}"
+    },
+    {
+      "id": "B6.22",
+      "desc": "覆盖导入后规则库为 3 条，且规则行展示豁免短语（含多条豁免）",
+      "status": "PASS",
+      "detail": "{\"sumAfterExc\":\"共 3 条 · 启用 3 条 · 当前显示 3 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"rowsAfterExc\":3,\"topAfterExc\":\"3/3\",\"headers\":[\"启用\",\"违禁词/话术\",\"类别\",\"级别\",\"方式\",\"别名/变体\",\"说明\",\"来源\",\"\"],\"excShown\":[\" 官方* 绝对承诺 高 话术通配 —豁免：官方正品、官方店铺 QA豁免夹具：官方推荐/官方认证报，官方正品/官方店铺不报 导入 \",\" 加微信 诱导交易 高 精确词 —豁免：加微信领取 QA豁免夹具：整句「加微信领取」豁免，演示-03 不应报 导入 \"]}"
+    },
+    {
+      "id": "B6.23",
+      "desc": "豁免短语真实生效：演示-03 仅命中「内部优惠」，「加微信」因豁免「加微信领取」不报",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item status-violation\",\"cards\":[\"内部优惠\"]}"
+    },
+    {
+      "id": "B6.24",
+      "desc": "豁免规则覆盖导入后：违规 1 / 通过 4 / 失败 0（其余 4 张不命中这 3 条规则）",
+      "status": "PASS",
+      "detail": "{\"图片总数\":5,\"违规\":1,\"疑似\":0,\"通过\":4,\"识别失败\":0,\"待复核\":1}"
+    },
+    {
+      "id": "B6.25",
+      "desc": "豁免测试后恢复内置 141 条（顶栏 141/141）",
+      "status": "PASS",
+      "detail": "{\"backRows\":141,\"backTop\":\"141/141\"}"
+    },
+    {
+      "id": "B7.1",
+      "desc": "空文件/损坏图/非图片/超大文件均入队为「识别失败」且中文原因明确",
+      "status": "PASS",
+      "detail": "[{\"n\":\"empty.png\",\"cls\":\"queue-item status-failed\",\"err\":\"文件为空（0 字节）\"},{\"n\":\"broken.png\",\"cls\":\"queue-item status-failed\",\"err\":\"图片解码失败，文件可能已损坏\"},{\"n\":\"note.txt\",\"cls\":\"queue-item status-failed\",\"err\":\"不支持的格式（txt），仅支持 JPG / JPEG / PNG / WEBP / BMP / GIF\"},{\"n\":\"large.png\",\"cls\":\"queue-item status-failed\",\"err\":\"文件过大（21.00 MB，超过 20 MB 上限）\"}]"
+    },
+    {
+      "id": "B7.2",
+      "desc": "合法 PNG 正常入队为待审核（未被异常文件阻断）",
+      "status": "PASS",
+      "detail": "{\"name\":\"valid.png\",\"status\":\"待审核\",\"hits\":\"\",\"review\":\"\",\"err\":\"\",\"cls\":\"queue-item status-pending\"}"
+    },
+    {
+      "id": "B7.3",
+      "desc": "合法 PNG 可预览（600×300）且状态为待审核",
+      "status": "PASS",
+      "detail": "{\"sub\":\"600×300 · 1.6 KB\",\"badge\":\"待审核\",\"canvasW\":600}"
+    },
+    {
+      "id": "B7.4",
+      "desc": "异常文件不阻断批次：valid.png 完成 OCR 判为通过，失败数保持 4，总数 10",
+      "status": "PASS",
+      "detail": "{\"validAfter\":{\"name\":\"valid.png\",\"status\":\"通过\",\"hits\":\"\",\"review\":\"\",\"err\":\"\",\"cls\":\"queue-item selected status-passed\"},\"statsAfterValid\":{\"图片总数\":10,\"违规\":1,\"疑似\":0,\"通过\":5,\"识别失败\":4,\"待复核\":1}}"
+    },
+    {
+      "id": "B7.5",
+      "desc": "无法解码的失败项详情给出中文原因，且不提供无意义的「重试识别」",
+      "status": "PASS",
+      "detail": "{\"desc\":\"图片解码失败，文件可能已损坏\",\"errorBlock\":\"识别失败图片解码失败，文件可能已损坏\",\"retryButtons\":0}"
+    },
+    {
+      "id": "B7.6",
+      "desc": "移除单张失败项生效（10 → 9）",
+      "status": "PASS",
+      "detail": "{\"count\":9}"
+    },
+    {
+      "id": "B7.7",
+      "desc": "清空队列：队列与统计消失，回到空状态",
+      "status": "PASS",
+      "detail": "{\"queueItems\":0,\"emptyState\":true,\"statsbar\":0}"
+    },
+    {
+      "id": "B8.1",
+      "desc": "在线全流程零外部网络请求（仅 127.0.0.1 同源 + blob/data）",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B8.2",
+      "desc": "全部 http(s) 请求 URL 均为本机同源（blob:/data: 为页面内对象 URL）",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B8.3",
+      "desc": "在线阶段无失败请求、无 4xx/5xx 响应",
+      "status": "PASS",
+      "detail": "{\"failed\":[],\"bad\":[]}"
+    },
+    {
+      "id": "B8.4",
+      "desc": "OCR 引擎/模型资源均从本机 200 加载（中英文模型 + worker + 至少一个 core wasm 变体）",
+      "status": "PASS",
+      "detail": "{\"resFetched\":[{\"rel\":\"tessdata/chi_sim.traineddata.gz\",\"status\":200},{\"rel\":\"tessdata/eng.traineddata.gz\",\"status\":200},{\"rel\":\"tesseract/worker.min.js\",\"status\":200},{\"rel\":\"tesseract-core/tesseract-core-simd-lstm.wasm.js\",\"status\":200},{\"rel\":\"tesseract-core/tesseract-core-lstm.wasm.js\",\"status\":\"not-requested\"},{\"rel\":\"tesseract-core/tesseract-core-simd-lstm.wasm\",\"status\":\"not-requested\"},{\"rel\":\"tesseract-core/tesseract-core-lstm.wasm\",\"status\":\"not-requested\"}],\"coreRequested\":[\"tesseract-core/tesseract-core-simd-lstm.wasm.js\"]}"
+    },
+    {
+      "id": "B8.5",
+      "desc": "离线 reload 结果（仅记录，不强行判错）",
+      "status": "INFO",
+      "detail": "{\"reloadError\":\"page.reload: net::ERR_INTERNET_DISCONNECTED\",\"reloadState\":{\"hasRoot\":false,\"hasApp\":false}}"
+    },
+    {
+      "id": "B8.6",
+      "desc": "离线（断网）状态下生成演示图并 OCR 的结果",
+      "status": "INFO",
+      "detail": "{\"worked\":false,\"elapsedMs\":1417,\"stats\":{\"图片总数\":5,\"违规\":0,\"疑似\":0,\"通过\":0,\"识别失败\":5,\"待复核\":0},\"statuses\":[\"演示-01-全网最低价.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-02-根治痘痘.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-03-加微信领券.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-04-纯棉T恤.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\",\"演示-05-顶级面料.png:识别失败(OCR 模型加载失败，请检查本地资源或刷新重试)\"],\"reason\":\"Vite preview 返回 Cache-Control: no-cache，断网后无法重新加载 worker/wasm/模型；需联网首次加载或使用带缓存/Service Worker 的部署方式\"}"
+    },
+    {
+      "id": "B9.1",
+      "desc": "1440×900 主工作台无横向溢出",
+      "status": "PASS",
+      "detail": "{\"innerWidth\":1440,\"innerHeight\":900,\"docScrollWidth\":1440,\"bodyScrollWidth\":1440,\"docScrollHeight\":900,\"topbarScrollWidth\":1440,\"topbarClientWidth\":1440,\"offenders\":[]}"
+    },
+    {
+      "id": "B9.2",
+      "desc": "关键文本对比度 ≥ 3:1（正文建议 ≥4.5）",
+      "status": "PASS",
+      "detail": "{\"contrast\":[\".queue-name:16.48\",\".queue-meta:4.97\",\".verdict-desc:8.98\",\".hit-card .hit-context:9.48\",\".brand-sub:6.56\",\".privacy-badge:8.03\",\".hit-card .hit-meta:4.97\",\".preview-sub:4.97\"],\"softContrast\":[]}"
+    },
+    {
+      "id": "B9.3",
+      "desc": "1440×900 规则库弹窗完整在视口内",
+      "status": "PASS",
+      "detail": "{\"x\":120,\"y\":54,\"width\":1200,\"height\":792}"
+    },
+    {
+      "id": "B9.4",
+      "desc": "规则库弹窗文本截断与表格滚动（记录）",
+      "status": "INFO",
+      "detail": "{\"names\":[{\"text\":\"绝对化用语，广告法禁用的「最」字类表述\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"通配话术：最便宜 / 最最便宜 / 最划\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"通配话术：全网最低 / 全网最低价 / \",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"通配话术：史上最低价 / 史上最便宜 等\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"「第一」类绝对化用语（如：销量第一、排名\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"绝对化等级用语\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"绝对化等级用语，无权威证明不得使用\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"绝对化等级用语\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"绝对化百分比承诺\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496},{\"text\":\"绝对化用语（如：绝对有效、绝对舒适）\",\"hasTitle\":false,\"scrollW\":496,\"clientW\":496}],\"tableWrapScroll\":1200,\"tableWrapClient\":1200}"
+    },
+    {
+      "id": "B9.5",
+      "desc": "1280×800 主工作台无横向溢出/顶栏不溢出",
+      "status": "PASS",
+      "detail": "{\"innerWidth\":1280,\"innerHeight\":800,\"docScrollWidth\":1280,\"bodyScrollWidth\":1280,\"docScrollHeight\":800,\"topbarScrollWidth\":1280,\"topbarClientWidth\":1280,\"offenders\":[]}"
+    },
+    {
+      "id": "B9.6",
+      "desc": "1280 队列文件名截断（记录）",
+      "status": "INFO",
+      "detail": "[{\"hasTitle\":true,\"overflow\":true,\"textOverflow\":\"ellipsis\"},{\"hasTitle\":true,\"overflow\":true,\"textOverflow\":\"ellipsis\"},{\"hasTitle\":true,\"overflow\":true,\"textOverflow\":\"ellipsis\"}]"
+    },
+    {
+      "id": "B9.7",
+      "desc": "1280×800 规则库弹窗不溢出视口",
+      "status": "PASS",
+      "detail": "{\"x\":40,\"y\":48,\"width\":1200,\"height\":704}"
+    },
+    {
+      "id": "B10.1",
+      "desc": "引擎加载阶段取消审核：停止识别、项回退为待审核、顶栏恢复「开始审核」",
+      "status": "PASS",
+      "detail": "{\"topbar\":\"规则库141/141|AI兜底未开启|队列|导出|开始审核\",\"startVisible\":true,\"cancelVisible\":false,\"processing\":0,\"pending\":5,\"toast\":\"已取消审核，已完成 0/5 张\"}"
+    },
+    {
+      "id": "B10.4",
+      "desc": "识别进行中取消：已完成的保留结论、在途项回退待审核、顶栏恢复「开始审核」",
+      "status": "PASS",
+      "detail": "{\"topbar\":\"规则库141/141|AI兜底未开启|队列|导出|开始审核\",\"startVisible\":true,\"cancelVisible\":false,\"done\":1,\"pending\":4,\"processing\":0}"
+    },
+    {
+      "id": "B10.5",
+      "desc": "取消后重新开始审核可补完剩余图片（违规 4 / 通过 1 / 失败 0，无待审残留）",
+      "status": "PASS",
+      "detail": "{\"statsAfterRestart\":{\"图片总数\":5,\"违规\":4,\"疑似\":0,\"通过\":1,\"识别失败\":0,\"待复核\":4},\"statuses\":[\"演示-01-全网最低价.png:违规\",\"演示-02-根治痘痘.png:违规\",\"演示-03-加微信领券.png:违规\",\"演示-04-纯棉T恤.png:通过\",\"演示-05-顶级面料.png:违规\"]}"
+    },
+    {
+      "id": "B11.1",
+      "desc": "语言模型请求被阻断 6s 的中间态（初始化超时 30s 尚未到期，停留「识别中」属预期）",
+      "status": "INFO",
+      "detail": "{\"stuck\":{\"cls\":\"queue-item selected status-processing\",\"status\":\"识别中\",\"running\":true,\"toast\":\"\"},\"consoleErrors\":[]}"
+    },
+    {
+      "id": "B11.2",
+      "desc": "资源被阻断后引擎初始化在超时兜底内自行结束（实测 36s），给出中文原因且不无限挂起",
+      "status": "PASS",
+      "detail": "{\"waitedSec\":36,\"afterTimeout\":{\"cls\":\"queue-item selected status-failed\",\"status\":\"识别失败\",\"err\":\"OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试\",\"toast\":\"审核完成：共 1/1 张\",\"running\":false}}"
+    },
+    {
+      "id": "B11.3",
+      "desc": "恢复资源后可重新开始审核并识别成功（失败项可重试）",
+      "status": "PASS",
+      "detail": "{\"recovered\":{\"cls\":\"queue-item selected status-passed\",\"status\":\"通过\",\"err\":\"\",\"toast\":\"审核完成：共 1/1 张\"}}"
+    },
+    {
+      "id": "B12.1",
+      "desc": "规则库弹窗显示 141 条 / 启用 141 条",
+      "status": "PASS",
+      "detail": "{\"rows12\":141,\"sum12\":\"共 141 条 · 启用 141 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\"}"
+    },
+    {
+      "id": "B12.2",
+      "desc": "规则库弹窗展示内置词库标签「监管风险--补充标准 V1.2」",
+      "status": "PASS",
+      "detail": "{\"found\":\"监管风险--补充标准\"}"
+    },
+    {
+      "id": "B12.3",
+      "desc": "类别下拉为 14 类（含 V1.2 新增 8 类）",
+      "status": "PASS",
+      "detail": "{\"count\":14,\"missing\":[]}"
+    },
+    {
+      "id": "B12.4",
+      "desc": "规则行展示豁免短语（8 条规则带豁免），含多条豁免与通配豁免",
+      "status": "PASS",
+      "detail": "{\"headers\":[\"启用\",\"违禁词/话术\",\"类别\",\"级别\",\"方式\",\"别名/变体\",\"说明\",\"来源\",\"\"],\"sample\":[\" 首选 极限夸大 中 精确词 —豁免：图拉斯*首选 依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防摔首选 / 图拉斯17首选）可豁免；「17首选」「行业首选」仍命中 内置 \",\" 不伤机 产品功效 高 精确词 不伤手机豁免：不易伤机 依据【争议·功效承诺】「不伤机 / 不伤手机」为绝对化功效承诺；「不易伤机」属合规表述不命中 内置 \",\" 不发黄 产品功效 高 精确词 —豁免：不易发黄 依据【争议·功效承诺】「不发黄」为绝对化承诺；「不易发黄」属合规表述不命中 内置 \"]}"
+    },
+    {
+      "id": "B12.5",
+      "desc": "搜索豁免词「图拉斯」可检索到带该豁免的规则（1 条，命中行均含「图拉斯」）",
+      "status": "PASS",
+      "detail": "{\"excSearchRows\":1,\"rows\":[\" 首选 极限夸大 中 精确词 —豁免：图拉斯*首选 依据【争议·首选类表述】「首选」为排他性推荐；例外：图拉斯自身产品/型号宣传「图拉斯xx首选」（如 图拉斯防摔首选 / 图拉斯17首选）可豁免；「17首选」「行业首选」仍命中 内置 \"]}"
+    },
+    {
+      "id": "B12.6",
+      "desc": "新类别「新国标专项」筛选有结果且全部为该类（2 条）",
+      "status": "PASS",
+      "detail": "{\"rows\":2,\"terms\":[\"新国标\",\"GB 47372\"]}"
+    },
+    {
+      "id": "B12.7",
+      "desc": "新增规则表单含「豁免短语」：保存后 141 → 142 条，行内展示两条豁免",
+      "status": "PASS",
+      "detail": "{\"rowsAfterAdd\":142,\"sumAfterAdd\":\"共 142 条 · 启用 142 条 · 当前显示 142 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\",\"addedRow\":\" QA新增豁免词 QA新增-品牌 中 精确词 —豁免：QA新增豁免词 正品、QA新增豁免词 旗舰 — 自建 \"}"
+    },
+    {
+      "id": "B12.8",
+      "desc": "删除新增规则后恢复 141 条",
+      "status": "PASS",
+      "detail": "{\"rowsAfterDelAdd\":141}"
+    },
+    {
+      "id": "B13.1",
+      "desc": "旧版 v1（43 内置 + 1 custom，其中 1 条旧内置停用）刷新后迁移为 140 内置 + 1 custom = 141 条，启用 140 条",
+      "status": "PASS",
+      "detail": "{\"top3\":\"140/141\",\"rows3\":141,\"sum3\":\"共 141 条 · 启用 140 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错\"}"
+    },
+    {
+      "id": "B13.2",
+      "desc": "旧内置「根治」（builtin-15）保留且停用状态被继承",
+      "status": "PASS",
+      "detail": "{\"found\":{\"term\":\"根治\",\"enabled\":false}}"
+    },
+    {
+      "id": "B13.3",
+      "desc": "旧版自定义规则（custom）保留并启用",
+      "status": "PASS",
+      "detail": "{\"found\":[\"\",\"QA旧版自定义词\",\"QA自定义\",\"中\",\"精确词\",\"—\",\"旧版 v1 自定义规则\",\"自建\"]}"
+    },
+    {
+      "id": "B13.4",
+      "desc": "V1.2 新增内置规则（如「军工级」）已补齐",
+      "status": "PASS",
+      "detail": "{\"found\":[\"\",\"军工级\",\"资质荣誉\",\"高\"]}"
+    },
+    {
+      "id": "B13.5",
+      "desc": "迁移结果落盘为 version=2：被删的旧内置 builtin-44 不恢复，builtin-15 保留，custom 保留，builtin-141 存在",
+      "status": "PASS",
+      "detail": "{\"version\":2,\"count\":141,\"has15\":true,\"has44\":false,\"hasCustom\":true,\"hasLast\":true}"
+    },
+    {
+      "id": "B13.6",
+      "desc": "迁移过程无 pageerror / console error",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B14.1",
+      "desc": "AI 兜底默认关闭：顶栏显示「未开启」，隐私徽标为「本地处理 · 图片不上传」",
+      "status": "PASS",
+      "detail": "{\"aiBtn0\":\"AI 兜底 未开启\",\"privacy0\":\"本地处理 · 图片不上传\",\"privacyCls0\":\"privacy-badge\"}"
+    },
+    {
+      "id": "B14.2",
+      "desc": "AI 设置弹窗：标题/须知为合规顾问框架（两级口径 / 三类风险 / 灰度不生成命中 / thinking disabled），测试连接成功（mock /models），启用并保存后顶栏「已开启」、隐私徽标提示发送 DeepSeek，配置载荷不含 Key",
+      "status": "PASS",
+      "detail": "{\"dialogTitle\":\"AI 识图兜底（DeepSeek）\",\"testResult\":\"连接成功：返回 2 个模型 · 当前模型 deepseek-flash 可用\",\"switchOn\":true,\"aiBtn1\":\"AI 兜底 已开启\",\"privacy1\":\"本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别\",\"keyStored\":\"sk-test-xxx\",\"settingsHasKey\":false}"
+    },
+    {
+      "id": "B14.3a",
+      "desc": "无文字图片触发 AI 兜底：POST api.deepseek.com/chat/completions（Bearer 假 Key、thinking disabled、max_tokens 12288、json_object、temperature 0）；system=合规顾问原文+JSON 约束、user=规则库块；JPEG base64、detail original",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"url\":\"https://api.deepseek.com/chat/completions\",\"method\":\"POST\",\"model\":\"deepseek-flash\",\"maxTokens\":12288,\"thinking\":{\"type\":\"disabled\"},\"responseFormat\":{\"type\":\"json_object\"},\"systemHasFindings\":true,\"userHasRules\":true,\"detail\":\"original\",\"imagePrefix\":\"data:image/jpeg;base64,/9j/4AA\"}"
+    },
+    {
+      "id": "B14.3b",
+      "desc": "AI 命中一律按「疑似」：图片状态为疑似；命中卡片标「疑似（AI 转写）」/「疑似（AI 直接识别）」并展示 AI 风险等级、判定理由、改写建议、待核事项；命中框带 [AI转写] / [AI直接识别]；结论区追加 AI 审核意见（不改机器判定）",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-suspected\",\"badge\":\"疑似\",\"desc\":\"3 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核）\",\"verdictAi\":\"AI 审核意见：有风险（高） · 发现 1 项绝对化用语风险，另有 1 项灰度提醒（AI 仅提供疑似线索，不改变机器判定，仍需人工复核）\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"AI 风险 高\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"极限夸大·话术通配·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：本店热销待核事项：第三方销量数据\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"疑似（AI 转写）\",\"risk\":\"\",\"quote\":\"“全网最低价 限时特惠”\",\"sub\":\"促销合规·正则·AI 转写·相似度 100%·AI 置信度 88\",\"advice\":\"\",\"meta\":\"x 80 · y 560 · w 640 · h 8010.0%, 70.0% · 80.0% × 10.0%位置由 AI 估算\",\"cls\":\"hit-card sev-medium origin-ai\"},{\"term\":\"AI 语义识别\",\"certainty\":\"疑似（AI 直接识别）\",\"risk\":\"AI 风险 高\",\"quote\":\"“好评返现”\",\"sub\":\"诱导交易·AI 语义判定·AI 直接识别·相似度 80%·AI 置信度 86\",\"advice\":\"判定理由：以返现诱导好评，属平台禁止的诱导交易行为改写建议：删除「好评返现」表述待核事项：活动规则截图\",\"meta\":\"x 80 · y 80 · w 640 · h 9610.0%, 10.0% · 80.0% × 12.0%位置由 AI 估算\",\"cls\":\"hit-card sev-high origin-ai origin-ai-direct\"}],\"boxes\":[{\"title\":\"[AI转写] #1 全网最* · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-high suspected\"},{\"title\":\"[AI转写] #2 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 全网最低价 限时特惠\",\"cls\":\"hit-box sev-medium suspected\"},{\"title\":\"[AI直接识别] #3 AI 语义识别 · 好评返现\",\"cls\":\"hit-box sev-high suspected\"}],\"sub\":\"800×800 · 15.4 KB · OCR 637 ms · 页面置信度 0 · AI 识图\"}"
+    },
+    {
+      "id": "B14.3c",
+      "desc": "AI 识图 Tab：总览卡（AI 审核意见：有风险 / 等级 高 / 结论说明 / 模型 / 转写 1 行 / 直接识别 2 处 / 灰度 1 项 / 可读性 / 触发）→ 问题清单 3 项（含灰度提醒）→ 待核事项 3 项 → 术语解释 1 条 → 逐行转写（证据）1 行",
+      "status": "PASS",
+      "detail": "AI 审核意见：有风险 等级 高 发现 1 项绝对化用语风险，另有 1 项灰度提醒 deepseek-flash · 17ms · 转写 1 行 · 直接识别 2 处 · 灰度 1 项 · 可读性：部分可读 · 触发：未识别到文字 说明：底部促销条 问题清单 · 3 项 1 高 法律强制要求 绝对化用语 “全网最低价” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：本店热销 待核事项：第三方销量数据 规则 builtin-03 · 置信度 90 · 位置 x 80 · y 560 · w 640 · h 80 沉淀为规则 2 高 平台审核风险 诱导交易 “好评返现” 依据或原因：以返现诱导好评，属平台禁止的诱导交易行为 改写建议：删除「好评返现」表述 待核事项：活动规则截图 规则 AI 语义判定 · 置信度 86 · 位置 x 80 · y 80 · w 640 · h 96 沉淀为规则 3 灰度 商业建议 绝对化用语 “高端品质” 灰度提醒 · 可保留（需补备注/举证） 依据或原因：主观感受词，无具体可验证事实 改写建议：可保留（建议补备注说明主观感受） 规则 AI 语义判定 · 置信度 62 · 位置 x 160 · y 240 · w 320 · h 48 灰度提醒不生成规则 待核事项 · 3 项 营业执照 第三方销量数据 活动规则截图 术语解释 · 1 条 AVS 新一代快充协议，支持更高电压 逐行转写（证据）· 1 行 1 全网最低价 限时特惠 置信度 88 · 位置 x 80 · y 560 · w 640 · h 80 AI 直接识别与转写命中一"
+    },
+    {
+      "id": "B14.3d",
+      "desc": "导出含 AI 审核意见：JSON ai.overall / findings（含灰度）/ pending / terms / attempts / truncated 与 hits 的 ai* 字段；CSV 总览末列「AI 识图」= 有风险（直接识别 2 处 · 灰度 1 项 · 转写 1 行）；命中明细 28 列（25 命中来源 / 26 AI 判定理由 / 27 AI 风险等级 / 28 AI 改写建议）",
+      "status": "PASS",
+      "detail": "{\"aiStatus\":\"ok\",\"aiTrigger\":\"no-text\",\"overall\":{\"conclusion\":\"risky\",\"conclusionLabel\":\"有风险\",\"level\":\"high\",\"levelLabel\":\"高\",\"summary\":\"发现 1 项绝对化用语风险，另有 1 项灰度提醒\"},\"findings\":[\"高|法律强制要求|全网最低价\",\"高|平台审核风险|好评返现\",\"灰度|商业建议|高端品质\"],\"quotes\":1,\"jsonHits\":[\"全网最*:ai:false:high\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销):ai:false:\",\"AI 语义识别:ai-direct:false:high\"],\"ovCol\":\"有风险（直接识别 2 处 · 灰度 1 项 · 转写 1 行）\",\"csvHitHeaderLen\":28,\"csvHits\":[\"全网最*|疑似（AI 转写）|AI 转写（位置为 AI 估算）|高|改为：本店热销\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 转写）|AI 转写（位置为 AI 估算）||\",\"AI 语义识别|疑似（AI 直接识别）|AI 直接识别（位置为 AI 估算）|高|删除「好评返现」表述\"]}"
+    },
+    {
+      "id": "B14.3e",
+      "desc": "XLSX 含第 5 个 sheet「AI 审核意见」（18 列：overall 逐行重复 + 每条 finding 一行，灰度项也列出）；报告信息含 AI 识图图片数 / AI 识图失败 / AI 识图命中 / AI 直接识别命中 / AI 灰度提醒",
+      "status": "PASS",
+      "detail": "{\"sheets\":[\"审核总览\",\"命中明细\",\"规则库\",\"AI 审核意见\",\"报告信息\"],\"opinionRows\":4,\"opinionHeader\":[\"图片序号\",\"文件名\",\"AI 结论\",\"结论等级\",\"结论说明\",\"页面表述\",\"问题定性\",\"风险类型\",\"风险等级\",\"依据或原因\",\"改写建议\",\"待核事项\",\"规则ID\",\"置信度\",\"x\",\"y\",\"宽\",\"高\"],\"aiInfo\":{\"图片数\":1,\"失败\":0,\"命中\":3,\"直接识别命中\":1,\"灰度提醒\":1}}"
+    },
+    {
+      "id": "B14.4",
+      "desc": "AI 返回 401：不自动重试（仅 1 次请求），AI Tab 显示「AI 识图失败」+ 中文鉴权失败提示（含 401）+ 触发原因；本地 OCR 命中保留（仍为违规、命中卡片为确定），且未新增 AI 命中",
+      "status": "PASS",
+      "detail": "{\"requests\":1,\"status\":\"queue-item status-violation\",\"badge\":\"违规\",\"cards\":[{\"term\":\"全网最*\",\"certainty\":\"确定\",\"risk\":\"\",\"quote\":\"“全网最低”\",\"sub\":\"极限夸大·话术通配·相似度 100%·OCR 置信度 94\",\"advice\":\"\",\"meta\":\"x 91 · y 227 · w 324 · h 7311.4%, 28.4% · 40.5% × 9.1%\",\"cls\":\"hit-card sev-high\"},{\"term\":\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)\",\"certainty\":\"确定\",\"risk\":\"\",\"quote\":\"“限时特惠”\",\"sub\":\"促销合规·正则·相似度 100%·OCR 置信度 90\",\"advice\":\"\",\"meta\":\"x 94 · y 356 · w 299 · h 7411.8%, 44.5% · 37.4% × 9.3%\",\"cls\":\"hit-card sev-medium\"}],\"aiTab\":\"AI 识图失败 AI 服务鉴权失败（401）：API Key 无效或已过期，请在 AI 设置中检查 触发原因：全部图片识图 重试 AI 识别\"}"
+    },
+    {
+      "id": "B14.5",
+      "desc": "手动「AI 复核此图」：已通过图片（OCR 未触发 AI）点击后识图并变为疑似，命中为 AI 转写 + AI 直接识别（含灰度提醒不生成命中）",
+      "status": "PASS",
+      "detail": "{\"beforeStatus\":\"queue-item status-passed\",\"autoAiRequests\":0,\"beforeTab\":\"本图未触发 AI 识图 OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 识图这张图片：AI 直接看图识别 + 转写证据，命中一律按疑似处理。 AI 复核此图\",\"afterStatus\":\"queue-item selected status-suspected\",\"cards\":[\"全网最*|疑似（AI 转写）|true\",\"限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)|疑似（AI 转写）|true\",\"AI 语义识别|疑似（AI 直接识别）|true\"],\"requests\":1}"
+    },
+    {
+      "id": "B14.6",
+      "desc": "清除 Key 并关闭 AI 兜底：不再发起任何 AI 请求、不报错，图片按本地 OCR 结果通过，AI Tab 提示未开启",
+      "status": "PASS",
+      "detail": "{\"requests\":0,\"aiBtn6\":\"AI 兜底 未开启\",\"privacy6\":\"本地处理 · 图片不上传\",\"keyStored\":null,\"status\":\"queue-item status-passed\",\"tab\":\"AI 兜底未开启 AI 识图未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek 直接看图识别（合规审核意见 + 转写证据）；AI 命中一律按疑似处理，灰度提醒不生成命中。 配置 AI 兜底\",\"errors\":[],\"ignored401Logs\":1}"
+    },
+    {
+      "id": "B15.1",
+      "desc": "空状态含「粘贴图片（Ctrl+V）」按钮（title 提示 Ctrl+V）且拖拽提示文案含「Ctrl+V 粘贴截图」",
+      "status": "PASS",
+      "detail": "{\"hint\":\"支持拖拽、点击选择，或直接按 Ctrl+V 粘贴截图 · JPG / JPEG / PNG / WEBP / BMP / GIF · 单张 ≤ 20 MB\",\"pasteBtn\":{\"text\":\"粘贴图片（Ctrl+V）\",\"title\":\"粘贴剪贴板中的图片（也可直接按 Ctrl+V）\",\"disabled\":false},\"buttons\":[\"选择图片\",\"选择文件夹\",\"粘贴图片（Ctrl+V）\",\"生成演示图片并一键体验\",\"查看 / 维护规则库\",\"CSV 模板\",\"XLSX 模板\"]}"
+    },
+    {
+      "id": "B15.2",
+      "desc": "空状态区域 Ctrl+V（合成 ClipboardEvent 带真实 PNG 字节）→ 队列 +1、名称 `粘贴图片-<MMDD-HHmmss>-1.png`、自动选中新图、toast「已粘贴添加 1 张图片」",
+      "status": "PASS",
+      "detail": "{\"names5\":[\"粘贴图片-1218-111720-1.png\"],\"selected5\":\"粘贴图片-1218-111720-1.png\",\"toast\":\"已粘贴添加 1 张图片\"}"
+    },
+    {
+      "id": "B15.3",
+      "desc": "有队列时左侧队列底部有「粘贴」按钮（.queue-paste-btn，文案含「粘贴」、title 含 Ctrl+V、非审核中可用）",
+      "status": "PASS",
+      "detail": "{\"found\":true,\"text\":\"粘贴\",\"title\":\"粘贴剪贴板图片（Ctrl+V）\",\"disabled\":false}"
+    },
+    {
+      "id": "B15.4",
+      "desc": "在可编辑搜索框粘贴纯文本不被劫持：事件未被 preventDefault、队列不新增图片（粘贴内容由浏览器写入输入框）",
+      "status": "PASS",
+      "detail": "{\"notPrevented\":true,\"before\":1,\"after\":1,\"searchValue\":\"\"}"
+    },
+    {
+      "id": "B15.5",
+      "desc": "AI 设置弹窗打开时 Ctrl+V 不新增图片（弹窗打开期间不劫持粘贴）",
+      "status": "PASS",
+      "detail": "{\"before\":1,\"after\":1}"
+    },
+    {
+      "id": "B15.6",
+      "desc": "粘贴上传过程无 pageerror / console error",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "id": "B16.1",
+      "desc": "自造文案图（「航天级钛合金 终身换新」）本地 OCR 通过：状态 passed、未命中任何内置规则、未发起任何 AI 请求（AI 已启用但「全部触发」关闭）",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-passed\",\"aiRequests\":0,\"always\":false,\"ocrLines\":[\"航天 级 钛 合金\",\"终身 换 新\"],\"quote\":\"航天级钛合金终身换新\"}"
+    },
+    {
+      "id": "B16.2",
+      "desc": "手动 AI 复核：图片由通过变为疑似；AI 页签问题清单 2 项中仅非灰度项有「沉淀为规则」按钮（ai-finding-sink-0，灰度项显示「灰度提醒不生成规则」）；AI 直接识别命中卡片底部有「沉淀为规则」按钮",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item selected status-suspected\",\"aiTab\":{\"count\":2,\"sinkIds\":[\"ai-finding-sink-0\",\"\"],\"sinkTexts\":[\"沉淀为规则\",\"\"],\"sinkTitles\":[\"把这条 AI 发现加入规则库，后续 OCR 可直接命中，无需 AI\",\"\"],\"grayNotes\":[\"\",\"灰度提醒不生成规则\"]},\"cards\":[\"AI 语义识别|疑似（AI 直接识别）|沉淀为规则\"]}"
+    },
+    {
+      "id": "B16.3",
+      "desc": "点击命中卡片「沉淀为规则」→ 弹窗新建模式：term=AI 原文、category=极限夸大、severity=high、说明含「依据【AI 识图补充 · 红线 · 法律强制要求】」、确认按钮「加入规则库」、无目标选择；取消后不落盘（规则仍 141 条）",
+      "status": "PASS",
+      "detail": "{\"dialog\":{\"open\":true,\"quote\":\"“航天级钛合金终身换新”\",\"term\":\"航天级钛合金终身换新\",\"mode\":\"word\",\"category\":\"极限夸大\",\"severity\":\"high\",\"description\":\"依据【AI 识图补充 · 红线 · 法律强制要求】绝对化用语：《广告法》第九条禁止使用绝对化用语\",\"aliases\":\"\",\"error\":\"\",\"confirmText\":\"加入规则库\",\"cancelText\":\"取消\",\"hasTargetExisting\":false,\"hasTargetNew\":false,\"existingChecked\":false,\"newChecked\":false,\"dupText\":\"\",\"bodyText\":\"AI 发现 红线 法律强制要求 绝对化用语 “航天级钛合金终身换新” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：高强度合金 规则词 / 话术 / 正则（必填） 匹配方式 精确词 话术通配 正则 类别 严重级别 高 中 低 别名 / 变体（逗号或 | 分隔，可选） 豁免短语（可选，支持 * 通配） 说明 / 依据 取消 加入规则库 新规则来源记为「自建」并写入本机规则库（tushan.rules.v1）；规则匹配依赖 OCR 真实读出的文字， 纯视觉问题或艺术字读不出时规则不会命中，仍需 AI / 人工复核。\"},\"countBefore\":\"141/141\",\"countAfterCancel\":\"141/141\",\"stored\":141}"
+    },
+    {
+      "id": "B16.4",
+      "desc": "确认沉淀：规则库 141 → 142（来源 custom、enabled true、id rule- 前缀、类别极限夸大 / 级别 high）、写入 localStorage tushan.rules.v1；当前图片用已有 OCR 文本立即复验 → 新 OCR 命中吸收 ai-direct，状态由疑似升为违规；命中卡片来源 OCR（非 AI）+ 保留 AI 判定理由 / 改写建议；toast 含「OCR 文本已命中」",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"storedCount\":142,\"newRule\":\"rule-mxsf3szq-2-d8c9xn|custom|true|极限夸大|high\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定|false|判定理由：《广告法》第九条禁止使用绝对化用语改写建议：改为：高强度合金\"],\"toast\":\"已加入规则库「航天级钛合金终身换新」；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
+    },
+    {
+      "id": "B16.5",
+      "desc": "重复沉淀同一 finding：弹窗识别为「补充到现有规则」（targetRuleId=新规则，默认补充模式），确认后 unchanged —— toast「规则库已包含该表述（「…」），无需重复添加」，规则数仍 142 且不重复、图片状态不变",
+      "status": "PASS",
+      "detail": "{\"dialog\":{\"existing\":true,\"term\":\"航天级钛合金终身换新\",\"confirm\":\"补充到规则库\",\"body\":\"AI 发现 红线 法律强制要求 绝对化用语 “航天级钛合金终身换新” 依据或原因：《广告法》第九条禁止使用绝对化用语 改写建议：改为：高强度合金 补充到现有规则「航天级钛合金终身换新」（添加为别名，默认） 新建一条独立规则 新增别名 / 变体（来自 AI 原文） 现有规则 航天级钛合金终身换新 类别 极限夸大 · 级别\"},\"toast\":\"规则库已包含该表述（「航天级钛合金终身换新」），无需重复添加\",\"count\":\"142/142\",\"stored\":142}"
+    },
+    {
+      "id": "B16.6",
+      "desc": "关闭 AI 开关后再审同一文案图：0 次 AI 请求，本地 OCR 直接命中新规则 → 状态违规、命中卡片为确定命中（无需 AI 识图）",
+      "status": "PASS",
+      "detail": "{\"aiBtn\":\"AI 兜底 未开启\",\"aiRequests\":0,\"status\":\"queue-item status-violation\",\"cards\":[\"航天级钛合金终身换新|确定\"]}"
+    },
+    {
+      "id": "B16.7a",
+      "desc": "「抢疯了 / 手慢无」文案图本地 OCR 通过（不命中内置「疯抢」）；AI 复核返回 ruleIds=[builtin-13] 的变体发现 → 命中卡片底部按钮为「完善规则（加别名）」",
+      "status": "PASS",
+      "detail": "{\"status\":\"queue-item status-passed\",\"ocrLines\":[\"抢 病 了\",\"手 慢 无\"],\"quote\":\"抢病了手慢无\",\"cards\":[\"疯抢|完善规则（加别名）\"]}"
+    },
+    {
+      "id": "B16.7b",
+      "desc": "命中现有规则的发现：弹窗默认「补充到现有规则「疯抢」（添加为别名，默认）」，只显示别名输入 + 现有规则只读信息（当前别名 0 个 / 已启用），确认按钮「补充到规则库」；切到「新建一条独立规则」显示完整表单，空 term 确认报错「请填写规则词 / 话术」且弹窗不关闭；切回补充模式恢复预填",
+      "status": "PASS",
+      "detail": "{\"existing\":{\"checked\":true,\"term\":\"抢病了手慢无\",\"confirm\":\"补充到规则库\",\"mode\":null},\"body\":\"AI 发现 高 平台审核风险 极限夸大 “抢病了手慢无” 依据或原因：「抢疯了」制造虚假抢购氛围，属夸大用语 改写建议：改为：热销中 补充到现有规则「疯抢」（添加为别名，默认） 新建一条独立规则 新增别名 / 变体（来自 AI 原文） 现有规则 疯抢 类别 极限夸大 · 级别 中 · 方式 精确词 · 当前别名 0 个 · 已启用 别名与规则词一样参与精确 / 容错匹配；若现有规则已禁用，保存时会同时启用。 取消 补充到规则库 新规则来\",\"newMode\":{\"mode\":\"word\",\"category\":\"极限夸大\",\"severity\":\"high\",\"confirm\":\"加入规则库\"},\"err\":{\"open\":true,\"error\":\"请填写规则词 / 话术\"},\"back\":{\"checked\":true,\"term\":\"抢病了手慢无\"}}"
+    },
+    {
+      "id": "B16.7c",
+      "desc": "确认补充：规则总数不变（142），内置规则 builtin-13「疯抢」aliases 增加该变体、说明追加 AI 依据、仍为启用；当前图片 OCR 重匹配命中（origin OCR / 确定，命中词为新增别名）→ 状态违规；toast 含「已补充为规则「疯抢」的别名」与「OCR 文本已命中」",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"stored\":142,\"aliases\":[\"抢病了手慢无\"],\"desc\":\"制造虚假抢购氛围的夸大用语；依据【AI 识图补充 · 高 · 平台审核风险】极限夸大：「抢疯了」制造虚假抢购氛围，属夸大用语\",\"status\":\"queue-item selected status-violation\",\"cards\":[\"抢病了手慢无|确定\"],\"toast\":\"已补充为规则「疯抢」的别名；当前图片 OCR 文本已命中 +1 处，判定更新为「违规」\"}"
+    },
+    {
+      "id": "B16.8",
+      "desc": "刷新页面后：规则库仍 142 条（新增规则 source custom + builtin-13 的别名均持久化在 tushan.rules.v1）；关闭 AI 后再审同一文案图 → 0 次 AI 请求、OCR 直接命中违规",
+      "status": "PASS",
+      "detail": "{\"count\":\"142/142\",\"stored\":142,\"hasNew\":true,\"aliases13\":[\"抢病了手慢无\"],\"aiBtn\":\"AI 兜底 未开启\",\"aiRequests\":0,\"status\":\"queue-item selected status-violation\",\"cards\":[\"航天级钛合金终身换新|确定\"],\"newRuleTerm\":\"航天级钛合金终身换新\"}"
+    },
+    {
+      "id": "B16.9",
+      "desc": "沉淀为规则全流程无 pageerror / console error",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "details": {
+    "statsAfterDemo": {
+      "图片总数": 5,
+      "违规": 4,
+      "疑似": 0,
+      "通过": 1,
+      "识别失败": 0,
+      "待复核": 4
+    },
+    "queueAfterDemo": [
+      {
+        "name": "演示-01-全网最低价.png",
+        "status": "违规",
+        "hits": "3 处",
+        "review": "",
+        "err": "",
+        "cls": "queue-item selected status-violation"
+      },
+      {
+        "name": "演示-02-根治痘痘.png",
+        "status": "违规",
+        "hits": "3 处",
+        "review": "",
+        "err": "",
+        "cls": "queue-item status-violation"
+      },
+      {
+        "name": "演示-03-加微信领券.png",
+        "status": "违规",
+        "hits": "3 处",
+        "review": "",
+        "err": "",
+        "cls": "queue-item status-violation"
+      },
+      {
+        "name": "演示-04-纯棉T恤.png",
+        "status": "通过",
+        "hits": "",
+        "review": "",
+        "err": "",
+        "cls": "queue-item status-passed"
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "status": "违规",
+        "hits": "4 处",
+        "review": "",
+        "err": "",
+        "cls": "queue-item status-violation"
+      }
+    ],
+    "chipsAfterDemo": [
+      {
+        "label": "全部",
+        "count": 5
+      },
+      {
+        "label": "违规",
+        "count": 4
+      },
+      {
+        "label": "疑似",
+        "count": 0
+      },
+      {
+        "label": "通过",
+        "count": 1
+      },
+      {
+        "label": "失败",
+        "count": 0
+      },
+      {
+        "label": "待审",
+        "count": 0
+      },
+      {
+        "label": "待复核",
+        "count": 4
+      }
+    ],
+    "demoDetails": {
+      "演示-01-全网最低价.png": {
+        "name": "演示-01-全网最低价.png",
+        "badge": "违规",
+        "finalText": "最终结论 违规",
+        "desc": "3 处命中 · 最高级别「高」· 确定 3 处",
+        "cards": [
+          {
+            "term": "全网最*",
+            "quote": "“全网最低”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "同时命中 2 条规则：全网最*、最(低|好|强|快|安全|专业|先进|高|大|小|轻|薄|耐用|划算|推荐|优惠|实惠|便宜)",
+            "meta": [
+              "x 91 · y 247 · w 333 · h 76",
+              "11.4%, 30.9% · 41.6% × 9.5%"
+            ]
+          },
+          {
+            "term": "错过*等一年",
+            "quote": "“错过等一年”",
+            "certainty": "确定",
+            "severity": "中",
+            "related": "",
+            "meta": [
+              "x 91 · y 348 · w 387 · h 75",
+              "11.4%, 43.5% · 48.4% × 9.4%"
+            ]
+          },
+          {
+            "term": "限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)",
+            "quote": "“限时特惠”",
+            "certainty": "确定",
+            "severity": "中",
+            "related": "",
+            "meta": [
+              "x 285 · y 585 · w 124 · h 35",
+              "35.6%, 73.1% · 15.5% × 4.4%"
+            ]
+          }
+        ],
+        "boxes": [
+          {
+            "left": 0.1137321964017991,
+            "top": 0.30872844827586204,
+            "w": 0.4162293853073463,
+            "h": 0.09499156671664168,
+            "cls": "hit-box sev-high definite",
+            "title": "#1 全网最* · 全网最低"
+          },
+          {
+            "left": 0.1137321964017991,
+            "top": 0.4349934407796102,
+            "w": 0.48374250374812594,
+            "h": 0.09375,
+            "cls": "hit-box sev-medium definite",
+            "title": "#2 错过*等一年 · 错过等一年"
+          },
+          {
+            "left": 0.35623594452773616,
+            "top": 0.7312359445277361,
+            "w": 0.15498500749625188,
+            "h": 0.04373594452773613,
+            "cls": "hit-box sev-medium definite",
+            "title": "#3 限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销) · 限时特惠"
+          }
+        ],
+        "sub": "800×800 · 253.9 KB · OCR 1.5 s · 页面置信度 88",
+        "ocrText": "新 品 首发\n全 网 最 低 价\n错过 等 一 年\n爆 款 纯 棉 T 恤 限时 特惠",
+        "ocrHl": 10
+      },
+      "演示-02-根治痘痘.png": {
+        "name": "演示-02-根治痘痘.png",
+        "badge": "违规",
+        "finalText": "最终结论 违规",
+        "desc": "3 处命中 · 最高级别「高」· 确定 3 处",
+        "cards": [
+          {
+            "term": "根治",
+            "quote": "“根治”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 217 · y 247 · w 190 · h 76",
+              "27.1%, 30.9% · 23.8% × 9.5%"
+            ]
+          },
+          {
+            "term": "无效退款",
+            "quote": "“无效退款”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 92 · y 348 · w 309 · h 75",
+              "11.5%, 43.5% · 38.6% × 9.4%"
+            ]
+          },
+          {
+            "term": "无副作用",
+            "quote": "“无副作用”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 334 · y 585 · w 122 · h 35",
+              "41.8%, 73.1% · 15.3% × 4.4%"
+            ]
+          }
+        ],
+        "boxes": [
+          {
+            "left": 0.2712471889055472,
+            "top": 0.30872844827586204,
+            "w": 0.2374906296851574,
+            "h": 0.09499156671664168,
+            "cls": "hit-box sev-high definite",
+            "title": "#1 根治 · 根治"
+          },
+          {
+            "left": 0.11499718890554722,
+            "top": 0.4349934407796102,
+            "w": 0.38624437781109444,
+            "h": 0.09375,
+            "cls": "hit-box sev-high definite",
+            "title": "#2 无效退款 · 无效退款"
+          },
+          {
+            "left": 0.41749437781109444,
+            "top": 0.7312359445277361,
+            "w": 0.15247844827586207,
+            "h": 0.04373594452773613,
+            "cls": "hit-box sev-high definite",
+            "title": "#3 无副作用 · 无副作用"
+          }
+        ],
+        "sub": "800×800 · 226.1 KB · OCR 439 ms · 页面置信度 75",
+        "ocrText": "7 天 根治 辣 症\n无 效 退 款\n皮肤 科 医 生 推荐 无 副作用\n0 28",
+        "ocrHl": 7
+      },
+      "演示-03-加微信领券.png": {
+        "name": "演示-03-加微信领券.png",
+        "badge": "违规",
+        "finalText": "最终结论 违规",
+        "desc": "3 处命中 · 最高级别「高」· 确定 3 处",
+        "cards": [
+          {
+            "term": "加*微信",
+            "quote": "“加微信”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "同时命中 2 条规则：加*微信、加v信",
+            "meta": [
+              "x 91 · y 256 · w 190 · h 64",
+              "11.4%, 32.0% · 23.8% × 8.0%"
+            ]
+          },
+          {
+            "term": "内部优惠",
+            "quote": "“内部优惠”",
+            "certainty": "确定",
+            "severity": "中",
+            "related": "",
+            "meta": [
+              "x 457 · y 256 · w 246 · h 64",
+              "57.1%, 32.0% · 30.8% × 8.0%"
+            ]
+          },
+          {
+            "term": "扫码*领取",
+            "quote": "“扫码领取”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 91 · y 342 · w 290 · h 73",
+              "11.4%, 42.8% · 36.3% × 9.1%"
+            ]
+          }
+        ],
+        "boxes": [
+          {
+            "left": 0.1137321964017991,
+            "top": 0.31999625187406294,
+            "w": 0.2374906296851574,
+            "h": 0.07999906296851574,
+            "cls": "hit-box sev-high definite",
+            "title": "#1 加*微信 · 加微信"
+          },
+          {
+            "left": 0.5712378185907047,
+            "top": 0.31999625187406294,
+            "w": 0.3074868815592204,
+            "h": 0.07999906296851574,
+            "cls": "hit-box sev-medium definite",
+            "title": "#2 内部优惠 · 内部优惠"
+          },
+          {
+            "left": 0.1137321964017991,
+            "top": 0.4274971889055472,
+            "w": 0.36249062968515744,
+            "h": 0.09124344077961019,
+            "cls": "hit-box sev-high definite",
+            "title": "#3 扫码*领取 · 扫码领取"
+          }
+        ],
+        "sub": "800×800 · 304.8 KB · OCR 370 ms · 页面置信度 92",
+        "ocrText": "加 微 信 领取 内 部 优惠\n扫 码 领取 专属 福利\n客服 一 对 一 专属 折扣",
+        "ocrHl": 9
+      },
+      "演示-04-纯棉T恤.png": {
+        "name": "演示-04-纯棉T恤.png",
+        "badge": "通过",
+        "finalText": "最终结论 通过",
+        "desc": "未命中任何违禁词 / 违禁话术 · 页面置信度 77",
+        "cards": [],
+        "boxes": [],
+        "sub": "800×800 · 286.1 KB · OCR 369 ms · 页面置信度 77",
+        "ocrText": "纯 棉 T 屈 舒适 透气\n亲 肤 面料 柔软 而 穿\n不 起 球 不 变形 不 缩水\n性",
+        "ocrHl": 0
+      },
+      "演示-05-顶级面料.png": {
+        "name": "演示-05-顶级面料.png",
+        "badge": "违规",
+        "finalText": "最终结论 违规",
+        "desc": "4 处命中 · 最高级别「高」· 确定 4 处",
+        "cards": [
+          {
+            "term": "顶级",
+            "quote": "“顶级”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 91 · y 260 · w 134 · h 66",
+              "11.4%, 32.5% · 16.8% × 8.3%"
+            ]
+          },
+          {
+            "term": "100%",
+            "quote": "“100%”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 389 · y 260 · w 198 · h 66",
+              "48.6%, 32.5% · 24.8% × 8.3%"
+            ]
+          },
+          {
+            "term": "绝对",
+            "quote": "“绝对”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 91 · y 348 · w 130 · h 64",
+              "11.4%, 43.5% · 16.3% × 8.0%"
+            ]
+          },
+          {
+            "term": "国家级",
+            "quote": "“国家级”",
+            "certainty": "确定",
+            "severity": "高",
+            "related": "",
+            "meta": [
+              "x 378 · y 348 · w 220 · h 64",
+              "47.3%, 43.5% · 27.5% × 8.0%"
+            ]
+          }
+        ],
+        "boxes": [
+          {
+            "left": 0.1137321964017991,
+            "top": 0.32498594452773616,
+            "w": 0.16749437781109444,
+            "h": 0.0824821964017991,
+            "cls": "hit-box sev-high definite",
+            "title": "#1 顶级 · 顶级"
+          },
+          {
+            "left": 0.4862490629685157,
+            "top": 0.32498594452773616,
+            "w": 0.2474934407796102,
+            "h": 0.0824821964017991,
+            "cls": "hit-box sev-high definite",
+            "title": "#2 100% · 100%"
+          },
+          {
+            "left": 0.1137321964017991,
+            "top": 0.4349934407796102,
+            "w": 0.16248125937031485,
+            "h": 0.07999906296851574,
+            "cls": "hit-box sev-high definite",
+            "title": "#3 绝对 · 绝对"
+          },
+          {
+            "left": 0.4724981259370315,
+            "top": 0.4349934407796102,
+            "w": 0.2749953148425787,
+            "h": 0.07999906296851574,
+            "cls": "hit-box sev-high definite",
+            "title": "#4 国家级 · 国家级"
+          }
+        ],
+        "sub": "800×800 · 235.5 KB · OCR 468 ms · 页面置信度 79",
+        "ocrText": "顶级 面料 100% 纯 棉\n绝对 舒适 国家 级 品质\n匠心 工艺 值得 信赖\n4 ao9",
+        "ocrHl": 5
+      }
+    },
+    "reviewFinalStats": {
+      "图片总数": 5,
+      "违规": 4,
+      "疑似": 0,
+      "通过": 1,
+      "识别失败": 0,
+      "待复核": 2
+    },
+    "jsonHitChecks": [
+      {
+        "name": "演示-01-全网最低价.png",
+        "term": "全网最*",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "全网最低",
+        "bbox": {
+          "x": 91,
+          "y": 247,
+          "w": 333,
+          "h": 76
+        },
+        "rules": 2
+      },
+      {
+        "name": "演示-01-全网最低价.png",
+        "term": "错过*等一年",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "错过等一年",
+        "bbox": {
+          "x": 91,
+          "y": 348,
+          "w": 387,
+          "h": 75
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-01-全网最低价.png",
+        "term": "限时(优惠|特惠|折扣|秒杀|抢购|赠送|立减|活动|福利|促销)",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "限时特惠",
+        "bbox": {
+          "x": 285,
+          "y": 585,
+          "w": 124,
+          "h": 35
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-02-根治痘痘.png",
+        "term": "根治",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "根治",
+        "bbox": {
+          "x": 217,
+          "y": 247,
+          "w": 190,
+          "h": 76
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-02-根治痘痘.png",
+        "term": "无效退款",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "无效退款",
+        "bbox": {
+          "x": 92,
+          "y": 348,
+          "w": 309,
+          "h": 75
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-02-根治痘痘.png",
+        "term": "无副作用",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "无副作用",
+        "bbox": {
+          "x": 334,
+          "y": 585,
+          "w": 122,
+          "h": 35
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-03-加微信领券.png",
+        "term": "加*微信",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "加微信",
+        "bbox": {
+          "x": 91,
+          "y": 256,
+          "w": 190,
+          "h": 64
+        },
+        "rules": 2
+      },
+      {
+        "name": "演示-03-加微信领券.png",
+        "term": "内部优惠",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "内部优惠",
+        "bbox": {
+          "x": 457,
+          "y": 256,
+          "w": 246,
+          "h": 64
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-03-加微信领券.png",
+        "term": "扫码*领取",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "扫码领取",
+        "bbox": {
+          "x": 91,
+          "y": 342,
+          "w": 290,
+          "h": 73
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "term": "顶级",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "顶级",
+        "bbox": {
+          "x": 91,
+          "y": 260,
+          "w": 134,
+          "h": 66
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "term": "100%",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "100%",
+        "bbox": {
+          "x": 389,
+          "y": 260,
+          "w": 198,
+          "h": 66
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "term": "绝对",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "绝对",
+        "bbox": {
+          "x": 91,
+          "y": 348,
+          "w": 130,
+          "h": 64
+        },
+        "rules": 1
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "term": "国家级",
+        "boundsOk": true,
+        "pctOk": true,
+        "inOcr": true,
+        "matchedText": "国家级",
+        "bbox": {
+          "x": 378,
+          "y": 348,
+          "w": 220,
+          "h": 64
+        },
+        "rules": 1
+      }
+    ]
+  },
+  "exports": {
+    "json": {
+      "suggested": "图审报告-20261218-1115.json",
+      "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report.json",
+      "size": 97420,
+      "items": 5,
+      "summary": {
+        "total": 5,
+        "pending": 0,
+        "processing": 0,
+        "violation": 4,
+        "suspected": 0,
+        "passed": 1,
+        "failed": 0,
+        "unreviewed": 2,
+        "confirmed": 1,
+        "falsePositive": 1,
+        "finalViolation": 3,
+        "finalPassed": 2,
+        "finalSuspected": 0,
+        "totalHits": 13,
+        "highHits": 10,
+        "mediumHits": 3,
+        "lowHits": 0,
+        "fuzzyHits": 0,
+        "aiAssisted": 0,
+        "aiFailed": 0,
+        "aiHits": 0,
+        "aiDirectHits": 0,
+        "aiGrayFindings": 0
+      }
+    },
+    "csvOverview": {
+      "suggested": "图审报告-总览-20261218-1115.csv",
+      "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report-overview.csv",
+      "size": 2483,
+      "bom": true,
+      "rows": 6,
+      "header": [
+        "序号",
+        "文件名",
+        "机器结论",
+        "人工复核",
+        "最终结论",
+        "命中数",
+        "最高级别",
+        "命中词摘要",
+        "尺寸(px)",
+        "文件大小(KB)",
+        "识别耗时(ms)",
+        "命中明细",
+        "OCR全文",
+        "错误信息",
+        "导出时间",
+        "规则库(启用/总数)",
+        "AI 识图"
+      ]
+    },
+    "csvHits": {
+      "suggested": "图审报告-命中明细-20261218-1115.csv",
+      "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report-hits.csv",
+      "size": 3362,
+      "bom": true,
+      "rows": 14,
+      "header": [
+        "图片序号",
+        "文件名",
+        "最终结论",
+        "命中序号",
+        "规则词/话术",
+        "类别",
+        "严重级别",
+        "匹配方式",
+        "确定/疑似",
+        "低置信度",
+        "相似度",
+        "命中原文",
+        "OCR上下文",
+        "x",
+        "y",
+        "宽",
+        "高",
+        "相对x%",
+        "相对y%",
+        "相对宽%",
+        "相对高%",
+        "关联规则",
+        "词平均置信度",
+        "导出时间",
+        "命中来源",
+        "AI 判定理由",
+        "AI 风险等级",
+        "AI 改写建议"
+      ]
+    },
+    "xlsx": {
+      "suggested": "图审报告-20261218-1115.xlsx",
+      "path": "C:\\Users\\Admin\\WorkBuddy AI\\2026-12-17-17-48-41\\qa\\downloads\\report.xlsx",
+      "size": 112480,
+      "sheets": [
+        "审核总览",
+        "命中明细",
+        "规则库",
+        "AI 审核意见",
+        "报告信息"
+      ]
+    }
+  },
+  "rules": {
+    "xlsxReplace": {
+      "statsAfterXlsx": {
+        "图片总数": 5,
+        "违规": 3,
+        "疑似": 0,
+        "通过": 2,
+        "识别失败": 0,
+        "待复核": 3
+      },
+      "demo4": [
+        {
+          "term": "纯棉T恤",
+          "quote": "“纯棉T屈舒适”",
+          "certainty": "确定",
+          "severity": "高",
+          "related": "同时命中 2 条规则：纯棉T恤、纯棉*舒适",
+          "meta": [
+            "x 91 · y 249 · w 459 · h 75",
+            "11.4%, 31.1% · 57.4% × 9.4%"
+          ]
+        }
+      ],
+      "demo5": [
+        {
+          "term": "纯棉*舒适",
+          "quote": "“纯棉绝对舒适”",
+          "certainty": "确定",
+          "severity": "中",
+          "related": "",
+          "meta": [
+            "x 91 · y 260 · w 613 · h 152",
+            "11.4%, 32.5% · 76.6% × 19.0%"
+          ]
+        }
+      ]
+    },
+    "txtAppend": {
+      "statsAfterTxt": {
+        "图片总数": 5,
+        "违规": 5,
+        "疑似": 0,
+        "通过": 0,
+        "识别失败": 0,
+        "待复核": 5
+      },
+      "demo4": [
+        {
+          "term": "亲肤面料",
+          "quote": "“亲肤面料”",
+          "certainty": "确定",
+          "severity": "中",
+          "related": "",
+          "meta": [
+            "x 92 · y 350 · w 310 · h 72",
+            "11.5%, 43.8% · 38.8% × 9.0%"
+          ]
+        },
+        {
+          "term": "/不[起变]球/",
+          "quote": "“不起球”",
+          "certainty": "确定",
+          "severity": "高",
+          "related": "",
+          "meta": [
+            "x 53 · y 585 · w 110 · h 35",
+            "6.6%, 73.1% · 13.8% × 4.4%"
+          ]
+        }
+      ]
+    },
+    "csvErrors": {
+      "csvStats": [
+        2,
+        2,
+        4
+      ],
+      "csvErrors": [
+        "第 3 行：缺少违禁词/话术，已跳过",
+        "第 4 行：正则表达式无效，已跳过：/[unclosed"
+      ]
+    },
+    "exceptions": {
+      "excStats": [
+        3,
+        0,
+        3
+      ],
+      "excHeaders": [
+        "启用",
+        "违禁词/话术",
+        "类别",
+        "级别",
+        "方式",
+        "别名/变体",
+        "说明",
+        "来源",
+        ""
+      ],
+      "statsAfterExc": {
+        "图片总数": 5,
+        "违规": 1,
+        "疑似": 0,
+        "通过": 4,
+        "识别失败": 0,
+        "待复核": 1
+      },
+      "demo3": [
+        {
+          "term": "内部优惠",
+          "quote": "“内部优惠”",
+          "certainty": "确定",
+          "severity": "中",
+          "related": "",
+          "meta": [
+            "x 457 · y 256 · w 246 · h 64",
+            "57.1%, 32.0% · 30.8% × 8.0%"
+          ]
+        }
+      ]
+    },
+    "v12Dialog": {
+      "headers": [
+        "启用",
+        "违禁词/话术",
+        "类别",
+        "级别",
+        "方式",
+        "别名/变体",
+        "说明",
+        "来源",
+        ""
+      ],
+      "excRows": 8,
+      "excSearchRows": 1,
+      "gbRows": 2
+    }
+  },
+  "requests": {
+    "online": {
+      "total": 20,
+      "distinctHosts": [
+        "127.0.0.1:4173",
+        ""
+      ],
+      "resources": [
+        {
+          "rel": "tessdata/chi_sim.traineddata.gz",
+          "status": 200
+        },
+        {
+          "rel": "tessdata/eng.traineddata.gz",
+          "status": 200
+        },
+        {
+          "rel": "tesseract/worker.min.js",
+          "status": 200
+        },
+        {
+          "rel": "tesseract-core/tesseract-core-simd-lstm.wasm.js",
+          "status": 200
+        },
+        {
+          "rel": "tesseract-core/tesseract-core-lstm.wasm.js",
+          "status": "not-requested"
+        },
+        {
+          "rel": "tesseract-core/tesseract-core-simd-lstm.wasm",
+          "status": "not-requested"
+        },
+        {
+          "rel": "tesseract-core/tesseract-core-lstm.wasm",
+          "status": "not-requested"
+        }
+      ],
+      "coreRequested": [
+        "tesseract-core/tesseract-core-simd-lstm.wasm.js"
+      ]
+    }
+  },
+  "visual": {
+    "empty": {
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "docScrollHeight": 900,
+      "topbarScrollWidth": 1440,
+      "topbarClientWidth": 1440,
+      "offenders": []
+    },
+    "contrast": [
+      {
+        "sel": ".queue-name",
+        "fg": "rgb(22, 32, 42)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 16.48,
+        "fontSize": "12px",
+        "fontWeight": "600"
+      },
+      {
+        "sel": ".queue-meta",
+        "fg": "rgb(101, 113, 128)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 4.97,
+        "fontSize": "10.5px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".verdict-desc",
+        "fg": "rgb(58, 71, 86)",
+        "bg": "rgb(255, 247, 246)",
+        "ratio": 8.98,
+        "fontSize": "12px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".hit-card .hit-context",
+        "fg": "rgb(58, 71, 86)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 9.48,
+        "fontSize": "11.5px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".brand-sub",
+        "fg": "rgb(143, 163, 181)",
+        "bg": "rgb(17, 29, 40)",
+        "ratio": 6.56,
+        "fontSize": "10px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".privacy-badge",
+        "fg": "rgb(125, 211, 199)",
+        "bg": "rgb(17, 48, 55)",
+        "ratio": 8.03,
+        "fontSize": "11.5px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".hit-card .hit-meta",
+        "fg": "rgb(101, 113, 128)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 4.97,
+        "fontSize": "10.5px",
+        "fontWeight": "400"
+      },
+      {
+        "sel": ".preview-sub",
+        "fg": "rgb(101, 113, 128)",
+        "bg": "rgb(255, 255, 255)",
+        "ratio": 4.97,
+        "fontSize": "10.5px",
+        "fontWeight": "400"
+      }
+    ],
+    "overflow1440": {
+      "innerWidth": 1440,
+      "innerHeight": 900,
+      "docScrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "docScrollHeight": 900,
+      "topbarScrollWidth": 1440,
+      "topbarClientWidth": 1440,
+      "offenders": []
+    },
+    "overflow1280": {
+      "innerWidth": 1280,
+      "innerHeight": 800,
+      "docScrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "docScrollHeight": 800,
+      "topbarScrollWidth": 1280,
+      "topbarClientWidth": 1280,
+      "offenders": []
+    },
+    "dialogs": {
+      "dialogBox1440": {
+        "x": 120,
+        "y": 54,
+        "width": 1200,
+        "height": 792
+      },
+      "dialogBox1280": {
+        "x": 40,
+        "y": 48,
+        "width": 1200,
+        "height": 704
+      }
+    }
+  },
+  "timings": {
+    "demoTotalMs": 4453,
+    "zoom": {
+      "zoomStart": {
+        "label": "适应",
+        "w": 667
+      },
+      "zoom100": {
+        "label": "100%",
+        "w": 800
+      },
+      "zoom125": {
+        "label": "125%",
+        "w": 1000
+      },
+      "zoomFit": {
+        "label": "适应",
+        "w": 667
+      }
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "mockAiRequests": [
+    {
+      "phase": "ai",
+      "url": "https://api.deepseek.com/models",
+      "method": "GET"
+    },
+    {
+      "phase": "ai",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "phase": "ai",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "phase": "ai",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "phase": "sink",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    },
+    {
+      "phase": "sink",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST"
+    }
+  ],
+  "failedRequests": [],
+  "badResponses": [],
+  "resources": [
+    {
+      "rel": "tessdata/chi_sim.traineddata.gz",
+      "status": 200,
+      "contentLength": 1718768,
+      "decodedBytes": 2471033,
+      "distSize": 1718768
+    },
+    {
+      "rel": "tessdata/eng.traineddata.gz",
+      "status": 200,
+      "contentLength": 2952873,
+      "decodedBytes": 5199098,
+      "distSize": 2952873
+    },
+    {
+      "rel": "tesseract/worker.min.js",
+      "status": 200,
+      "contentLength": 0,
+      "decodedBytes": 111162,
+      "distSize": 111162
+    },
+    {
+      "rel": "tesseract-core/tesseract-core-simd-lstm.wasm.js",
+      "status": 200,
+      "contentLength": 0,
+      "decodedBytes": 3954569,
+      "distSize": 3954569
+    },
+    {
+      "rel": "tesseract-core/tesseract-core-lstm.wasm.js",
+      "status": 200,
+      "contentLength": 0,
+      "decodedBytes": 3954181,
+      "distSize": 3954181
+    },
+    {
+      "rel": "tesseract-core/tesseract-core-simd-lstm.wasm",
+      "status": 200,
+      "contentLength": 2871377,
+      "decodedBytes": 2871377,
+      "distSize": 2871377
+    },
+    {
+      "rel": "tesseract-core/tesseract-core-lstm.wasm",
+      "status": 200,
+      "contentLength": 2871085,
+      "decodedBytes": 2871085,
+      "distSize": 2871085
+    }
+  ],
+  "offline": {
+    "reloadError": "page.reload: net::ERR_INTERNET_DISCONNECTED",
+    "reloadState": {
+      "hasRoot": false,
+      "hasApp": false
+    },
+    "offlineStats": {
+      "图片总数": 5,
+      "违规": 0,
+      "疑似": 0,
+      "通过": 0,
+      "识别失败": 5,
+      "待复核": 0
+    },
+    "offlineWorked": false,
+    "elapsedMs": 1417,
+    "queue": [
+      {
+        "name": "演示-01-全网最低价.png",
+        "status": "识别失败",
+        "hits": "",
+        "review": "",
+        "err": "OCR 模型加载失败，请检查本地资源或刷新重试",
+        "cls": "queue-item selected status-failed"
+      },
+      {
+        "name": "演示-02-根治痘痘.png",
+        "status": "识别失败",
+        "hits": "",
+        "review": "",
+        "err": "OCR 模型加载失败，请检查本地资源或刷新重试",
+        "cls": "queue-item status-failed"
+      },
+      {
+        "name": "演示-03-加微信领券.png",
+        "status": "识别失败",
+        "hits": "",
+        "review": "",
+        "err": "OCR 模型加载失败，请检查本地资源或刷新重试",
+        "cls": "queue-item status-failed"
+      },
+      {
+        "name": "演示-04-纯棉T恤.png",
+        "status": "识别失败",
+        "hits": "",
+        "review": "",
+        "err": "OCR 模型加载失败，请检查本地资源或刷新重试",
+        "cls": "queue-item status-failed"
+      },
+      {
+        "name": "演示-05-顶级面料.png",
+        "status": "识别失败",
+        "hits": "",
+        "review": "",
+        "err": "OCR 模型加载失败，请检查本地资源或刷新重试",
+        "cls": "queue-item status-failed"
+      }
+    ]
+  },
+  "cancel": {
+    "afterCancelBoot": {
+      "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+      "startVisible": true,
+      "cancelVisible": false,
+      "processing": 0,
+      "pending": 5,
+      "toast": "已取消审核，已完成 0/5 张"
+    },
+    "afterCancelRecog": {
+      "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+      "startVisible": true,
+      "cancelVisible": false,
+      "done": 1,
+      "pending": 4,
+      "processing": 0
+    },
+    "statsAfterRestart": {
+      "图片总数": 5,
+      "违规": 4,
+      "疑似": 0,
+      "通过": 1,
+      "识别失败": 0,
+      "待复核": 4
+    }
+  },
+  "faultInjection": {
+    "stuck": {
+      "cls": "queue-item selected status-processing",
+      "status": "识别中",
+      "running": true,
+      "toast": ""
+    },
+    "afterTimeout": {
+      "cls": "queue-item selected status-failed",
+      "status": "识别失败",
+      "err": "OCR 引擎初始化超时（30 秒），请检查本地 OCR 资源或刷新重试",
+      "toast": "审核完成：共 1/1 张",
+      "running": false
+    },
+    "waitedSec": 36,
+    "recovered": {
+      "cls": "queue-item selected status-passed",
+      "status": "通过",
+      "err": "",
+      "toast": "审核完成：共 1/1 张"
+    },
+    "consoleErrors": []
+  },
+  "migration": {
+    "top3": "140/141",
+    "rows3": 141,
+    "sum3": "共 141 条 · 启用 140 条 · 当前显示 141 条 豁免短语：命中片段落在其中时不报（支持 * 通配）；导入格式：TXT（每行一条，可用 | 分隔：词|类别|级别|说明）、CSV、XLSX / XLS；表头自动识别，UTF-8 / GBK 自动容错",
+    "storedVersion": 2,
+    "storedCount": 141,
+    "errors3": []
+  },
+  "ai": {
+    "mockAiRequests": 4,
+    "chatCompletions": 3,
+    "models": 1,
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  },
+  "paste": {
+    "queueNames": [
+      "粘贴图片-1218-111720-1.png"
+    ],
+    "errors": []
+  },
+  "ruleSink": {
+    "chatCompletions": 2,
+    "quoteA": "航天级钛合金终身换新",
+    "quoteB": "抢病了手慢无",
+    "ruleCount": "142/142",
+    "errors": []
+  },
+  "consoleErrorsAll": [],
+  "endedAt": "2026-12-18T03:17:51.902Z",
+  "summary": {
+    "pass": 188,
+    "fail": 0,
+    "info": 6
+  }
+}

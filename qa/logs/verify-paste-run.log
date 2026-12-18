@@ -1,0 +1,41 @@
+PASS [P1.1] 空状态 .empty-drop 有「粘贴图片（Ctrl+V）」按钮（可用、title 含 Ctrl+V），提示文案含 Ctrl+V :: {"hint":"支持拖拽、点击选择，或直接按 Ctrl+V 粘贴截图 · JPG / JPEG / PNG / WEBP / BMP / GIF · 单张 ≤ 20 MB","buttons":[{"text":"选择图片","title":"","disabled":false},{"text":"选择文件夹","title":"","disabled":false},{"text":"粘贴图片（Ctrl+V）","title":"粘贴剪贴板中的图片（也可直接按 Ctrl+V）","disabled":false}]}
+PASS [P1.2] 点击「粘贴图片（Ctrl+V）」且剪贴板无图 → toast「剪贴板中没有图片：请先截图或复制图片，再按 Ctrl+V 粘贴」，队列不新增 :: {"toast":"剪贴板中没有图片：请先截图或复制图片，再按 Ctrl+V 粘贴","queue":0}
+PASS [P1.3] 按钮粘贴（stub 剪贴板有图）→ 队列 +1、名称匹配 粘贴图片-<MMDD-HHmmss>-1.png、自动选中、预览区显示该图、toast「已粘贴添加 1 张图片」 :: {"stub":{"installed":true,"hasRead":true},"toast":"已粘贴添加 1 张图片","queue":[{"name":"粘贴图片-1218-102511-1.png","status":"待审核","hits":"","err":"","selected":true,"cls":"queue-item selected status-pending"}],"preview":"粘贴图片-1218-102511-1.png"}
+PASS [P1.4] 空状态区域 Ctrl+V（合成 ClipboardEvent 带真实 PNG 字节）→ 队列 +1、名称 粘贴图片-<stamp>-1.png、自动选中、toast「已粘贴添加 1 张图片」、空状态消失 :: {"backEmpty":true,"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 1 张图片","queue":[{"name":"粘贴图片-1218-102515-1.png","status":"待审核","hits":"","err":"","selected":true,"cls":"queue-item selected status-pending"}]}
+PASS [P1.5] 粘贴的 PNG 可直接「开始审核」并出结果：OCR 命中违规（status-violation + 命中处数），OCR 页签可读「全网最低价」，未触发 AI 请求 :: {"queue":[{"name":"粘贴图片-1218-102515-1.png","status":"违规","hits":"2 处","err":"","selected":true,"cls":"queue-item selected status-violation"}],"ocr":"页面置信度 92 · 7 个词框 复制全文 全 网 最 低 价 限时 特惠 高 中 低 低置信度词（<55）","aiRequests":0}
+PASS [P1.6] 一次粘贴多图 → 全部添加（+2），命名为 粘贴图片-<stamp>-1.png / -2.png，toast「已粘贴添加 2 张图片」，第一张新图自动选中 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":2},"toast":"已粘贴添加 2 张图片","added":["粘贴图片-1218-102521-1.png","粘贴图片-1218-102521-2.png"],"selected":"粘贴图片-1218-102521-1.png","total":3}
+PASS [P1.7] 剪贴板只有文本（无图片）→ 不新增图片、不 preventDefault、不弹 toast、无报错 :: {"ev":{"ok":true,"prevented":false,"notPrevented":true,"files":0},"before":3,"after":3,"toast":"","errors":[]}
+PASS [P1.8] 粘贴 WebP 图片 → 命名 粘贴图片-<stamp>-1.webp、解码成功（非失败态）、自动选中 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 1 张图片","item":{"name":"粘贴图片-1218-102526-1.webp","status":"待审核","hits":"","err":"","selected":true,"cls":"queue-item selected status-pending"}}
+PASS [P1.9] P1 会话无 pageerror / 真实 console 错误 :: []
+PASS [P2.1] 有队列时左侧队列底部有「粘贴」按钮（.queue-paste-btn，文案含「粘贴」、title 含 Ctrl+V、非审核中可用） :: {"queue":[{"name":"base.png","status":"违规","hits":"2 处","err":"","selected":true,"cls":"queue-item selected status-violation"}],"btn":{"found":true,"text":"粘贴","title":"粘贴剪贴板图片（Ctrl+V）","disabled":false}}
+PASS [P2.2] 审核结果页（详情区，非可编辑）Ctrl+V → 队列 +1、新图自动选中（预览区显示新图）、筛选重置为「全部」、搜索框清空、已选中的命中卡高亮清空、toast「已粘贴添加 1 张图片」 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 1 张图片","before":{"filter":"违规1","query":"base","visible":1,"active":1},"after":{"filter":"全部2","query":"","active":0,"total":2},"queue":[{"name":"base.png","status":"违规","selected":false},{"name":"粘贴
+PASS [P2.3] 粘贴的新图可继续「开始审核」并出结果（无违规文字 → 通过），不因粘贴而卡住/失败 :: {"startDisabled":false,"audited":{"name":"粘贴图片-1218-102534-1.png","status":"通过","hits":"","err":"","selected":true,"cls":"queue-item selected status-passed"},"queue":[{"name":"base.png","cls":"queue-item status-violation"},{"name":"粘贴图片-1218-102534-1.png","cls":"queue-item select
+PASS [P2.4] 队列底部「粘贴」按钮（stub 剪贴板有图）→ 队列 +1、新图自动选中、预览区显示尺寸信息、toast「已粘贴添加 1 张图片」 :: {"stub":{"installed":true,"hasRead":true},"toast":"已粘贴添加 1 张图片","added":{"name":"粘贴图片-1218-102540-1.png","status":"待审核","hits":"","err":"","selected":true,"cls":"queue-item selected status-pending"},"total":3,"sub":"800×800 · 47.6 KB"}
+PASS [P2.6] P2 会话无 pageerror / 真实 console 错误 :: []
+PASS [P3.1] 搜索框聚焦：键盘输入正常过滤（输入 keep → 命中 1 条）；纯文本粘贴不被劫持（defaultPrevented=false）且不新增图片 :: {"typed":"keep","filtered":1,"ev":{"ok":true,"prevented":false,"notPrevented":true,"files":0},"count0":1,"countAfterText":1}
+PASS [P3.2] 搜索框聚焦且剪贴板同时含文本与图片 → 让用户正常粘贴文本，不新增图片（defaultPrevented=false） :: {"ev":{"ok":true,"prevented":false,"notPrevented":true,"files":1},"count0":1,"countAfterMixed":1}
+PASS [P3.3] AI 设置弹窗打开时 Ctrl+V 图片 → 不新增图片、弹窗保持打开（不劫持弹窗内的粘贴） :: {"ev":{"ok":true,"prevented":false,"notPrevented":true,"files":1},"count0":1,"countDuringAi":1,"aiDialogOpen":true}
+PASS [P3.4] 规则库弹窗打开时 Ctrl+V 图片 → 不新增图片（弹窗打开期间不劫持粘贴） :: {"rulesOpen":true,"ev":{"ok":true,"prevented":false,"notPrevented":true,"files":1},"count0":1,"countDuringRules":1}
+PASS [P3.5] 关闭弹窗后 Ctrl+V 恢复可用 → 队列 +1、toast「已粘贴添加 1 张图片」 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 1 张图片","count0":1,"countAfterRestore":2}
+PASS [P3.6] P3 会话无 pageerror / 真实 console 错误 :: []
+PASS [P4.1] 审核进行中：队列底部「粘贴」按钮 disabled（title 提示等待完成或取消审核） :: {"runningNow":true,"btn":{"found":true,"disabled":true,"title":"审核进行中，请等待完成或取消审核后再粘贴","cls":"btn btn-soft btn-sm queue-paste-btn"}}
+PASS [P4.2] 审核进行中 Ctrl+V → 被阻止并 toast「正在审核中，请等待完成或取消审核后再粘贴添加」，队列不新增 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"正在审核中，请等待完成或取消审核后再粘贴添加","countBeforeRun":1,"countDuringRun":1}
+PASS [P4.3] 审核进行中程序化点击「粘贴」按钮不新增图片（disabled 生效） :: {"countBeforeRun":1,"countAfterForceClick":1}
+PASS [P4.4] 审核完成后恢复：队列状态为终态（非 processing/pending）、可再次 Ctrl+V 追加 +1、toast「已粘贴添加 1 张图片」 :: {"done":[{"name":"slow.png","status":"通过","hits":"","err":"","selected":true,"cls":"queue-item selected status-passed"}],"toastLeft":0,"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 1 张图片","total":2}
+PASS [P4.5] 拖拽遮罩（.drop-overlay）文案含「也可直接 Ctrl+V 粘贴截图」，dragleave 后遮罩消失 :: {"overlay":"松开鼠标，导入图片 支持多文件与文件夹 · JPG / JPEG / PNG / WEBP / BMP / GIF · 单张 ≤ 20MB · 也可直接 Ctrl+V 粘贴截图","overlayGone":true}
+PASS [P4.6] P4 会话无 pageerror / 真实 console 错误 :: []
+PASS [P5.1] 粘贴损坏 PNG（无法解码）→ 仍进入队列但标记失败（status-failed + 原因「图片解码失败」），toast「已粘贴添加 0 张图片，1 个文件校验未通过…」 :: {"ev":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast":"已粘贴添加 0 张图片，1 个文件校验未通过（已标记为识别失败，可查看原因）","queue":[{"name":"粘贴图片-1218-102604-1.png","status":"识别失败","hits":"","err":"图片解码失败，文件可能已损坏","selected":true,"cls":"queue-item selected status-failed"}]}
+PASS [P5.2] 清空队列（无确认框）→ 队列 0 条并回到空状态（粘贴入口仍可用） :: {"cleared":true}
+INFO [P5.3] 同一秒内两次粘贴命名不冲突 :: {"names":["粘贴图片-1218-102608-1.png","粘贴图片-1218-102612-1.png"],"ev1":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"ev2":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast2":"已粘贴添加 1 张图片"}
+PASS [P5.3b] 两次粘贴后队列 2 条且各有独立 id（可分别选中/移除），选中态唯一 :: {"ev1":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"ev2":{"ok":true,"prevented":true,"notPrevented":false,"files":1},"toast2":"已粘贴添加 1 张图片","queue":[{"name":"粘贴图片-1218-102608-1.png","selected":false},{"name":"粘贴图片-1218-102612-1.png","selected":true}]}
+PASS [P5.4] P5 会话无 pageerror / 真实 console 错误 :: []
+PASS [G1] 零外网：除被 mock 拦截的 api.deepseek.com 外无任何外部请求 :: []
+PASS [G2] 全程无 pageerror :: []
+
+================ QA-PASTE SUMMARY ================
+{"pass":32,"fail":0,"info":1}
+mockAiRequests（已拦截，不出网）: 1
+externalRequests: 0
+pageErrors: 0
+consoleErrors: 0
+g1=true g2=true

@@ -1,0 +1,309 @@
+{
+  "summary": {
+    "A_bootPhase": {
+      "rounds": 4,
+      "stuck": 0,
+      "details": [
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        },
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        },
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        },
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        }
+      ]
+    },
+    "B_recognizingPhase": {
+      "rounds": 3,
+      "stuck": 0,
+      "details": [
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        },
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        },
+        {
+          "stuck": false,
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "clickNoop": null,
+          "errs": []
+        }
+      ]
+    }
+  },
+  "raw": {
+    "A": [
+      {
+        "scenario": "A",
+        "before": {
+          "statuses": [
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": ""
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      },
+      {
+        "scenario": "A",
+        "before": {
+          "statuses": [
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": ""
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      },
+      {
+        "scenario": "A",
+        "before": {
+          "statuses": [
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": ""
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      },
+      {
+        "scenario": "A",
+        "before": {
+          "statuses": [
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": ""
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      }
+    ],
+    "B": [
+      {
+        "scenario": "B",
+        "before": {
+          "statuses": [
+            "违规",
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": "已取消审核，已完成 1/5 张"
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      },
+      {
+        "scenario": "B",
+        "before": {
+          "statuses": [
+            "违规",
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": "已取消审核，已完成 1/5 张"
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      },
+      {
+        "scenario": "B",
+        "before": {
+          "statuses": [
+            "违规",
+            "识别中",
+            "待审核",
+            "待审核",
+            "待审核"
+          ]
+        },
+        "after": {
+          "topbar": "规则库141/141|AI兜底未开启|队列|导出|开始审核",
+          "startVisible": true,
+          "cancelVisible": false,
+          "statuses": [
+            "违规",
+            "待审核",
+            "待审核",
+            "待审核",
+            "待审核"
+          ],
+          "toast": "已取消审核，已完成 1/5 张"
+        },
+        "clickNoop": null,
+        "stuck": false,
+        "errs": []
+      }
+    ]
+  }
+}

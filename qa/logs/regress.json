@@ -1,0 +1,39 @@
+{
+  "startedAt": "2026-12-18T03:14:06.023Z",
+  "steps": {
+    "freshness": {
+      "ok": true,
+      "distAt": "2026-12-18T02:48:52.769Z",
+      "srcAt": "2026-12-18T02:47:51.360Z"
+    },
+    "vitest": {
+      "status": 0,
+      "summary": "Tests \u001b[22m \u001b[1m\u001b[32m437 passed\u001b[39m\u001b[22m\u001b[90m (437)\u001b[39m",
+      "failed": 0
+    },
+    "repro": {
+      "status": 0,
+      "A_stuck": 0,
+      "A_rounds": 4,
+      "B_stuck": 0,
+      "B_rounds": 3,
+      "pageErrors": 0,
+      "errSample": []
+    },
+    "verify": {
+      "exit": 0,
+      "pass": 188,
+      "fail": 0,
+      "info": 6,
+      "pageErrors": 0,
+      "consoleErrors": 0,
+      "externalRequests": 0,
+      "durationSec": 185,
+      "failIds": [],
+      "failDesc": []
+    }
+  },
+  "verdict": "PASS",
+  "blockers": [],
+  "finishedAt": "2026-12-18T03:17:52.371Z"
+}
