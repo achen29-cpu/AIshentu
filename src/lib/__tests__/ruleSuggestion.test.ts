@@ -14,15 +14,7 @@ import {
   validateRuleDraft,
 } from '../ruleSuggestion';
 import type { RuleDraftFromAi } from '../ruleSuggestion';
-import type {
-  AiAssistResult,
-  AiFinding,
-  ImageItem,
-  MatchHit,
-  OcrResult,
-  OcrWord,
-  Rule,
-} from '../types';
+import type { AiAssistResult, AiFinding, AiQuote, ImageItem, MatchHit, Rule } from '../types';
 
 /* ------------------------------- 夹具 ------------------------------------ */
 
@@ -108,16 +100,9 @@ function makeHit(partial: Partial<MatchHit> = {}): MatchHit {
   };
 }
 
-function makeOcr(text: string, confidence = 92): OcrResult {
-  const words: OcrWord[] = [{ text, bbox: { x: 10, y: 10, w: 400, h: 60 }, confidence }];
-  return {
-    text,
-    words,
-    lines: [{ text, bbox: { x: 10, y: 10, w: 400, h: 60 }, wordIndexes: [0], confidence }],
-    width: 800,
-    height: 800,
-    confidence,
-  };
+/** 构造一条 AI 转写（quotes）——v17 复验的文本来源 */
+function makeQuote(text: string, confidence = 92): AiQuote {
+  return { text, bbox: { x: 10, y: 10, w: 400, h: 60 }, confidence, stylized: false };
 }
 
 function makeItem(partial: Partial<ImageItem> = {}): ImageItem {
@@ -623,28 +608,26 @@ describe('upsertRuleFromDraft（写入规则库）', () => {
 
 /* ------------------------------ rematchItemWithRules ---------------------- */
 
-describe('rematchItemWithRules（用当前图片 OCR 文本 + 新规则立即复验）', () => {
+describe('rematchItemWithRules（用当前图片 AI 转写文本 + 新规则立即复验）', () => {
   const NEW_RULE = makeRule({ id: 'rule-new', term: '航天级钛合金', severity: 'high', category: '极限夸大', source: 'custom' });
 
-  it('OCR 文本含新规则词：新 OCR 命中吸收 ai-direct → violation / origin=ocr / definite / 保留 AI 理由与建议', () => {
+  it('转写文本含新规则词：新转写命中吸收 ai-direct → violation / origin=ai / exact / 保留 AI 理由与建议', () => {
     const item = makeItem({
       status: 'suspected',
-      ocr: makeOcr('航天级钛合金 终身换新'),
       matches: [makeHit({ id: 'hit-1' })],
       humanReview: 'confirmed',
-      ai: { status: 'ok', findings: [makeFinding()] },
-      ocrMs: 1234,
+      ai: { status: 'ok', quotes: [makeQuote('航天级钛合金 终身换新')], findings: [makeFinding()] },
     });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
     expect(result.changed).toBe(true);
-    expect(result.ocrHitsBefore).toBe(0);
-    expect(result.ocrHitsAfter).toBe(1);
+    expect(result.transcriptHitsBefore).toBe(0);
+    expect(result.transcriptHitsAfter).toBe(1);
     expect(result.absorbedDirect).toBe(1);
     expect(result.item.status).toBe('violation');
     expect(result.item.matches.length).toBe(1);
     const hit = result.item.matches[0];
     expect(hit.id).toBe('hit-1');
-    expect(hit.origin).toBeUndefined();
+    expect(hit.origin).toBe('ai');
     expect(hit.certainty).toBe('exact');
     expect(hit.lowConfidence).toBe(false);
     expect(hit.term).toBe('航天级钛合金');
@@ -654,87 +637,84 @@ describe('rematchItemWithRules（用当前图片 OCR 文本 + 新规则立即复
     // 其他字段保留
     expect(result.item.humanReview).toBe('confirmed');
     expect(result.item.ai?.status).toBe('ok');
-    expect(result.item.ocr?.text).toBe('航天级钛合金 终身换新');
-    expect(result.item.ocrMs).toBe(1234);
+    expect(result.item.ai?.quotes?.[0].text).toBe('航天级钛合金 终身换新');
+    expect(result.item.error).toBeUndefined();
     expect(result.item.id).toBe('img-1');
     // 原 item 未被修改
     expect(item.matches.length).toBe(1);
     expect(item.status).toBe('suspected');
   });
 
-  it('OCR 文本不含新规则词：ai-direct 保留、状态仍为 suspected、changed=false', () => {
+  it('转写文本不含新规则词：ai-direct 保留、状态不变、changed=false', () => {
     const item = makeItem({
-      status: 'suspected',
-      ocr: makeOcr('纯棉T恤 舒适透气'),
+      status: 'violation',
       matches: [makeHit({ id: 'hit-1' })],
+      ai: { status: 'ok', quotes: [makeQuote('纯棉T恤 舒适透气')], findings: [makeFinding()] },
     });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
     expect(result.changed).toBe(false);
-    expect(result.ocrHitsBefore).toBe(0);
-    expect(result.ocrHitsAfter).toBe(0);
+    expect(result.transcriptHitsBefore).toBe(0);
+    expect(result.transcriptHitsAfter).toBe(0);
     expect(result.absorbedDirect).toBe(0);
-    expect(result.item.status).toBe('suspected');
+    expect(result.item.status).toBe('violation');
     expect(result.item.matches.length).toBe(1);
     expect(result.item.matches[0].origin).toBe('ai-direct');
   });
 
-  it('无 OCR 文本：原样返回（changed=false，item 引用不变）', () => {
-    const item = makeItem({ status: 'failed', error: 'OCR 识别失败：超时', matches: [], ocr: undefined });
+  it('无 AI 结果 / 无转写文本：原样返回（changed=false，item 引用不变）', () => {
+    const item = makeItem({ status: 'failed', error: 'AI 审核失败：请求超时', matches: [] });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
     expect(result.changed).toBe(false);
     expect(result.item).toBe(item);
-    expect(result.ocrHitsBefore).toBe(0);
-    expect(result.ocrHitsAfter).toBe(0);
+    expect(result.transcriptHitsBefore).toBe(0);
+    expect(result.transcriptHitsAfter).toBe(0);
     expect(result.absorbedDirect).toBe(0);
-    expect(result.item.error).toBe('OCR 识别失败：超时');
+    expect(result.item.error).toBe('AI 审核失败：请求超时');
+
+    // 有 ai 但 quotes 为空：同样原样返回
+    const noQuotes = makeItem({ status: 'passed', matches: [], ai: { status: 'ok', quotes: [] } });
+    const second = rematchItemWithRules(noQuotes, [...RULES, NEW_RULE]);
+    expect(second.changed).toBe(false);
+    expect(second.item).toBe(noQuotes);
   });
 
-  it('原本 passed 且无 AI 命中 + 新规则命中 → violation（origin 缺省即 OCR 命中）', () => {
-    const item = makeItem({ status: 'passed', ocr: makeOcr('航天级钛合金 终身换新'), matches: [] });
+  it('原本 passed 且无命中 + 新规则命中转写文本 → violation（命中 origin=ai）', () => {
+    const item = makeItem({
+      status: 'passed',
+      matches: [],
+      ai: { status: 'ok', quotes: [makeQuote('航天级钛合金 终身换新')] },
+    });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
     expect(result.changed).toBe(true);
-    expect(result.ocrHitsAfter).toBe(1);
+    expect(result.transcriptHitsAfter).toBe(1);
     expect(result.item.status).toBe('violation');
-    expect(result.item.matches[0].origin).toBeUndefined();
+    expect(result.item.matches[0].origin).toBe('ai');
   });
 
   it('被禁用的新规则不参与匹配（不命中、状态保持 passed）', () => {
     const disabled = { ...NEW_RULE, enabled: false };
-    const item = makeItem({ status: 'passed', ocr: makeOcr('航天级钛合金 终身换新'), matches: [] });
+    const item = makeItem({
+      status: 'passed',
+      matches: [],
+      ai: { status: 'ok', quotes: [makeQuote('航天级钛合金 终身换新')] },
+    });
     const result = rematchItemWithRules(item, [...RULES, disabled]);
-    expect(result.ocrHitsAfter).toBe(0);
+    expect(result.transcriptHitsAfter).toBe(0);
     expect(result.changed).toBe(false);
     expect(result.item.status).toBe('passed');
     expect(result.item.matches).toEqual([]);
   });
 
-  it('保留 AI 转写命中（origin=ai）并重编 hit id', () => {
-    const aiQuoteHit = makeHit({
-      id: 'hit-9',
-      ruleId: 'r-fraud',
-      ruleIds: ['r-fraud'],
-      origin: 'ai',
-      matchedText: '虚假宣传',
-      normalizedText: '虚假宣传',
-      bbox: { x: 500, y: 500, w: 10, h: 10 },
-      aiReason: undefined,
-      aiRiskLevel: undefined,
-      aiRiskType: undefined,
-      aiIssue: undefined,
-      aiSuggestion: undefined,
-      aiPending: undefined,
-    });
+  it('转写文本命中多条规则：全部 origin=ai 并重编 hit id', () => {
     const item = makeItem({
-      status: 'suspected',
-      ocr: makeOcr('航天级钛合金 终身换新'),
-      matches: [aiQuoteHit],
+      status: 'passed',
+      matches: [],
+      ai: { status: 'ok', quotes: [makeQuote('虚假宣传 航天级钛合金')] },
     });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
     expect(result.item.matches.length).toBe(2);
     expect(result.item.matches.map((h) => h.id)).toEqual(['hit-1', 'hit-2']);
-    expect(result.item.matches[0].origin).toBeUndefined();
-    expect(result.item.matches[1].origin).toBe('ai');
-    // OCR 确定命中 → violation
+    expect(result.item.matches.every((h) => h.origin === 'ai')).toBe(true);
     expect(result.item.status).toBe('violation');
   });
 
@@ -746,27 +726,31 @@ describe('rematchItemWithRules（用当前图片 OCR 文本 + 新规则立即复
       normalizedText: '终身换新',
       bbox: { x: 600, y: 600, w: 20, h: 20 },
     });
-    const item = makeItem({ status: 'suspected', ocr: makeOcr('航天级钛合金 终身换新'), matches: [near, far] });
+    const item = makeItem({
+      status: 'suspected',
+      matches: [near, far],
+      ai: { status: 'ok', quotes: [makeQuote('航天级钛合金 终身换新')] },
+    });
     const result = rematchItemWithRules(item, [...RULES, NEW_RULE]);
-    expect(result.ocrHitsAfter).toBe(1);
+    expect(result.transcriptHitsAfter).toBe(1);
     expect(result.absorbedDirect).toBe(1);
     expect(result.item.matches.filter((h) => h.origin === 'ai-direct').length).toBe(1);
     expect(result.item.status).toBe('violation');
   });
 
-  it('新规则为禁用状态以外的启用规则时不影响既有 OCR 命中数（ocrHitsBefore 计入）', () => {
+  it('连续复验：既有转写命中计入 transcriptHitsBefore', () => {
     const item = makeItem({
       status: 'violation',
-      ocr: makeOcr('虚假宣传 航天级钛合金'),
       matches: [],
+      ai: { status: 'ok', quotes: [makeQuote('虚假宣传 航天级钛合金')] },
     });
     // 先跑一次「旧规则库」：命中 虚假宣传（1 处）
     const before = rematchItemWithRules(item, RULES);
-    expect(before.ocrHitsAfter).toBe(1);
+    expect(before.transcriptHitsAfter).toBe(1);
     // 再加入新规则：命中 2 处
     const after = rematchItemWithRules(before.item, [...RULES, NEW_RULE]);
-    expect(after.ocrHitsBefore).toBe(1);
-    expect(after.ocrHitsAfter).toBe(2);
+    expect(after.transcriptHitsBefore).toBe(1);
+    expect(after.transcriptHitsAfter).toBe(2);
     expect(after.changed).toBe(true);
     expect(after.item.status).toBe('violation');
   });

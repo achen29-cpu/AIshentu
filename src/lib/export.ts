@@ -11,6 +11,8 @@ import {
   finalConclusion,
   FINAL_LABEL,
   highestSeverity,
+  hitDisplaySeverity,
+  incompleteAudit,
   hitCertaintyLabel,
   hitIsDefinite,
   hitModeLabel,
@@ -36,6 +38,9 @@ export function createExportMeta(rules: Rule[]): ExportMeta {
   };
 }
 
+/** 总览「AI 转写文本」列的字符上限（超出截断并加 …） */
+export const OVERVIEW_TRANSCRIPT_MAX_CHARS = 2000;
+
 export const OVERVIEW_HEADERS = [
   '序号',
   '文件名',
@@ -47,13 +52,13 @@ export const OVERVIEW_HEADERS = [
   '命中词摘要',
   '尺寸(px)',
   '文件大小(KB)',
-  '识别耗时(ms)',
+  '审核耗时(ms)',
   '命中明细',
-  'OCR全文',
+  'AI 转写文本',
   '错误信息',
   '导出时间',
   '规则库(启用/总数)',
-  'AI 识图',
+  'AI 审核',
 ];
 
 export const HIT_HEADERS = [
@@ -69,7 +74,7 @@ export const HIT_HEADERS = [
   '低置信度',
   '相似度',
   '命中原文',
-  'OCR上下文',
+  '转写上下文',
   'x',
   'y',
   '宽',
@@ -87,15 +92,21 @@ export const HIT_HEADERS = [
   'AI 改写建议',
 ];
 
-/** 命中来源展示文案 */
+/** 命中来源展示文案（v17 起只有两种取值，位置均由 AI 估算） */
 function originLabel(hit: MatchHit): string {
   if (hit.origin === 'ai-direct') return 'AI 直接识别（位置为 AI 估算）';
-  if (hit.origin === 'ai') return 'AI 转写（位置为 AI 估算）';
-  return 'OCR';
+  return 'AI 转写（位置为 AI 估算）';
+}
+
+/** 总览「AI 转写文本」列的值：quotes[].text 以 ` / ` 连接，超长截断加 … */
+function transcriptText(ai: AiAssistResult | undefined): string {
+  const quotes = ai?.quotes ?? [];
+  if (!quotes.length) return '';
+  return truncate(quotes.map((quote) => quote.text).join(' / '), OVERVIEW_TRANSCRIPT_MAX_CHARS);
 }
 
 /**
- * 总览「AI 识图」列的值：
+ * 总览「AI 审核」列的值：
  * `红线必改（直接识别 1 处 · 灰度 1 项 · 转写 8 行）` / `合规（…）` / `有风险（…）`；
  * 失败 / 未执行 / 进行中 / 已取消沿用原文案。
  */
@@ -109,7 +120,7 @@ function aiSummary(ai: AiAssistResult | undefined): string {
   const gray = findings.filter((finding) => finding.riskLevel === 'gray').length;
   const direct = findings.length - gray;
   const conclusion = ai.overall?.conclusion ?? 'compliant';
-  const label = AI_CONCLUSION_LABEL[conclusion] ?? '合规';
+  const label = incompleteAudit(ai) && conclusion === 'compliant' ? '识别不完整，待复核' : AI_CONCLUSION_LABEL[conclusion] ?? '合规';
   const parts = [`直接识别 ${direct} 处`];
   if (gray > 0) parts.push(`灰度 ${gray} 项`);
   parts.push(`转写 ${(ai.quotes ?? []).length} 行`);
@@ -125,7 +136,7 @@ function hitBrief(hit: MatchHit): string {
   let prefix = '';
   if (hit.origin === 'ai-direct') prefix = '[AI直接识别] ';
   else if (hit.origin === 'ai') prefix = '[AI转写] ';
-  return `${prefix}#${hit.id.replace('hit-', '')} ${hit.term}［${SEVERITY_LABEL[hit.severity]}/${hitModeLabel(hit)}/${hitCertaintyLabel(hit)}］“${hit.matchedText}” @(${hit.bbox.x},${hit.bbox.y},${hit.bbox.w},${hit.bbox.h})`;
+  return `${prefix}#${hit.id.replace('hit-', '')} ${hit.term}［${SEVERITY_LABEL[hitDisplaySeverity(hit)]}/${hitModeLabel(hit)}/${hitCertaintyLabel(hit)}］“${hit.matchedText}” @(${hit.bbox.x},${hit.bbox.y},${hit.bbox.w},${hit.bbox.h})`;
 }
 
 /** 总览表（每张图片一行） */
@@ -144,9 +155,9 @@ export function buildOverviewRows(items: ImageItem[], meta: ExportMeta): unknown
       summarizeHitTerms(item.matches, 6),
       `${item.width}×${item.height}`,
       (item.size / 1024).toFixed(1),
-      item.ocrMs ?? '',
+      item.ai?.ms ?? '',
       item.matches.map(hitBrief).join(' | '),
-      item.ocr?.text ?? '',
+      transcriptText(item.ai),
       item.error ?? '',
       meta.exportedAt,
       `${meta.ruleEnabled}/${meta.ruleTotal}`,
@@ -169,7 +180,7 @@ export function buildHitRows(items: ImageItem[], meta: ExportMeta): unknown[][] 
         hitIndex + 1,
         hit.term,
         hit.category,
-        SEVERITY_LABEL[hit.severity],
+        SEVERITY_LABEL[hitDisplaySeverity(hit)],
         hitModeLabel(hit),
         hitCertaintyLabel(hit),
         hit.lowConfidence ? '是' : '否',
@@ -263,9 +274,9 @@ export function buildAiOpinionRows(items: ImageItem[]): unknown[][] {
     const ai = item.ai;
     if (!ai || ai.status !== 'ok') return;
     const overall = ai.overall;
-    const conclusionLabel = overall ? AI_CONCLUSION_LABEL[overall.conclusion] : '';
+    const conclusionLabel = incompleteAudit(ai) && overall?.conclusion === 'compliant' ? '识别不完整，待复核' : overall ? AI_CONCLUSION_LABEL[overall.conclusion] : '';
     const levelLabel = overall ? aiOverallLevelLabel(overall.level) : '';
-    const summary = overall?.summary ?? '';
+    const summary = incompleteAudit(ai) && overall?.conclusion === 'compliant' ? '请人工核对原图，或重新审核' : overall?.summary ?? '';
     const findings = ai.findings ?? [];
     if (!findings.length) {
       rows.push([index + 1, item.name, conclusionLabel, levelLabel, summary, '', '', '', '', '', '', '', '', '', '', '', '', '']);
@@ -300,8 +311,10 @@ export function buildAiOpinionRows(items: ImageItem[]): unknown[][] {
 /** 完整 JSON 报告对象 */
 export function buildReportJson(items: ImageItem[], rules: Rule[], meta: ExportMeta): Record<string, unknown> {
   return {
-    tool: '图审哨兵 · 电商上新图审台',
+    tool: 'AdCheck · 电商合规核查工具',
     version: '1.0.0',
+    /** JSON 报告 schema 版本：2 = v17（移除 v16 的本地 OCR 字段与 AI 触发原因字段） */
+    schemaVersion: 2,
     exportedAt: meta.exportedAt,
     ruleLibrary: {
       library: BUILTIN_LIBRARY_LABEL,
@@ -334,18 +347,9 @@ export function buildReportJson(items: ImageItem[], rules: Rule[], meta: ExportM
       humanReviewLabel: HUMAN_REVIEW_LABEL[item.humanReview],
       finalConclusion: finalConclusion(item),
       finalConclusionLabel: FINAL_LABEL[finalConclusion(item)],
-      ocrMs: item.ocrMs ?? null,
-      ocrConfidence: item.ocr?.confidence ?? null,
-      ocrText: item.ocr?.text ?? '',
-      ocrWords: (item.ocr?.words ?? []).map((word) => ({
-        text: word.text,
-        confidence: word.confidence,
-        bbox: word.bbox,
-      })),
       ai: item.ai
         ? {
             status: item.ai.status,
-            trigger: item.ai.trigger ?? null,
             model: item.ai.model ?? null,
             ms: item.ai.ms ?? null,
             readable: item.ai.readable ?? null,
@@ -398,12 +402,12 @@ export function buildReportJson(items: ImageItem[], rules: Rule[], meta: ExportM
         index: hitIndex + 1,
         ruleId: hit.ruleId,
         ruleIds: hit.ruleIds,
-        origin: hit.origin ?? 'ocr',
+        origin: hit.origin ?? 'ai',
         originLabel: originLabel(hit),
         term: hit.term,
         category: hit.category,
-        severity: hit.severity,
-        severityLabel: SEVERITY_LABEL[hit.severity],
+        severity: hitDisplaySeverity(hit),
+        severityLabel: SEVERITY_LABEL[hitDisplaySeverity(hit)],
         mode: hit.mode,
         modeLabel: hitModeLabel(hit),
         certainty: hit.certainty,
@@ -548,22 +552,22 @@ export function exportXlsx(items: ImageItem[], rules: Rule[], meta: ExportMeta):
   const summary = computeReviewSummary(items);
   const infoSheet = XLSX.utils.aoa_to_sheet([
     ['项目', '值'],
-    ['工具', '图审哨兵 · 电商上新图审台'],
+    ['工具', 'AdCheck · 电商合规核查工具'],
     ['导出时间', meta.exportedAt],
     ['规则库（启用/总数）', `${meta.ruleEnabled}/${meta.ruleTotal}`],
     ['图片总数', summary.total],
     ['违规（机器）', summary.violation],
     ['疑似（机器）', summary.suspected],
     ['通过（机器）', summary.passed],
-    ['识别失败', summary.failed],
+    ['审核失败', summary.failed],
     ['待复核', summary.unreviewed],
     ['人工确认违规', summary.confirmed],
     ['人工标记误报', summary.falsePositive],
     ['最终违规', summary.finalViolation],
     ['命中总数', summary.totalHits],
-    ['AI 识图图片数', summary.aiAssisted],
-    ['AI 识图失败', summary.aiFailed],
-    ['AI 识图命中', summary.aiHits],
+    ['AI 审核图片数', summary.aiAssisted],
+    ['AI 审核失败', summary.aiFailed],
+    ['AI 审核命中', summary.aiHits],
     ['AI 直接识别命中', summary.aiDirectHits],
     ['AI 灰度提醒', summary.aiGrayFindings],
     ['AI 输入 tokens', summary.aiPromptTokens],
@@ -571,7 +575,7 @@ export function exportXlsx(items: ImageItem[], rules: Rule[], meta: ExportMeta):
     ['AI 累计 tokens', summary.aiTotalTokens],
     [
       '说明',
-      '人工复核结论优先于机器判定；低置信度（词平均置信度 < 55）命中按疑似处理。AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规；AI 仅提供疑似线索与证据（灰度提醒项不生成命中、不影响图片状态），最终由人工复核确认。',
+      '人工复核结论优先于机器判定。AI 为唯一审核引擎：AI 判定风险等级为红线/高 → 违规，中/低 → 疑似，合规且无风险发现 → 通过；灰度提醒只提醒、不生成命中、不影响状态；转写文本经本地规则引擎复核，低置信度（< 55）命中按疑似处理。AI 结论可能存在误判与漏判，请人工复核确认。',
     ],
   ]);
   infoSheet['!cols'] = [{ wch: 24 }, { wch: 80 }];

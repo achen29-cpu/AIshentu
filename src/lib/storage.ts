@@ -8,9 +8,10 @@
  *   enabled 状态；旧数据中已被删除的旧内置 id 不恢复；旧数据中的 imported / custom 规则原样保留
  *   并追加；迁移完成后立即写回 version 2。
  * - 版本不符 / JSON 损坏 / rules 非数组 / 过滤后为空：回退内置 141 条。
+ * - 并发设置 `tushan.concurrency.v1`：1–4 的整数，默认 2（旧值 1 / 2 原样沿用，非法回退 2）。
  */
 import type { Rule } from './types';
-import { cloneBuiltinRules } from './rules';
+import { BUILTIN_RULES, cloneBuiltinRules } from './rules';
 
 export const RULES_STORAGE_KEY = 'tushan.rules.v1';
 export const RULES_STORAGE_VERSION = 2;
@@ -49,10 +50,15 @@ function normalizeStringList(value: unknown): string[] {
 function normalizeStoredRule(rule: Rule): Rule {
   const source: Rule['source'] =
     rule.source === 'builtin' || rule.source === 'imported' ? rule.source : 'custom';
+  const exceptions = normalizeStringList(rule.exceptions);
+  if (source === 'builtin' && (rule.id === 'builtin-05' || rule.id === 'builtin-77')) {
+    const base = BUILTIN_RULES.find(r => r.id === rule.id && r.term === rule.term);
+    for (const text of base?.exceptions ?? []) if (!exceptions.includes(text)) exceptions.push(text);
+  }
   return {
     ...rule,
     aliases: normalizeStringList(rule.aliases),
-    exceptions: normalizeStringList(rule.exceptions),
+    exceptions,
     description: typeof rule.description === 'string' ? rule.description : '',
     enabled: rule.enabled !== false,
     source,
@@ -144,21 +150,37 @@ export function clearStoredRules(): void {
   }
 }
 
-/** 读取并发设置（1 或 2，默认 1） */
+/** 并发通道数范围：1–4（默认 2；3–4 更快，配合 429 指数退避重试） */
+export const AI_CONCURRENCY_MIN = 1;
+export const AI_CONCURRENCY_MAX = 4;
+export const AI_CONCURRENCY_DEFAULT = 2;
+
+/** 归一化并发数：仅接受 1–4 的整数，其余回退默认 2 */
+export function normalizeConcurrency(value: unknown): number {
+  const n = typeof value === 'string' && value.trim() === '' ? Number.NaN : Number(value);
+  if (!Number.isInteger(n) || n < AI_CONCURRENCY_MIN || n > AI_CONCURRENCY_MAX) return AI_CONCURRENCY_DEFAULT;
+  return n;
+}
+
+/** 读取并发设置（1–4，默认 2；非法 / 损坏回退默认） */
 export function loadConcurrency(): number {
   try {
     const raw = window.localStorage.getItem(CONCURRENCY_STORAGE_KEY);
-    const value = Number(raw);
-    return value === 2 ? 2 : 1;
+    if (raw === null) return AI_CONCURRENCY_DEFAULT;
+    return normalizeConcurrency(raw);
   } catch {
-    return 1;
+    return AI_CONCURRENCY_DEFAULT;
   }
 }
 
-/** 保存并发设置 */
+/** 保存并发设置（写入前 clamp 到 1–4；非整数回退默认 2） */
 export function saveConcurrency(value: number): void {
   try {
-    window.localStorage.setItem(CONCURRENCY_STORAGE_KEY, String(value === 2 ? 2 : 1));
+    const n = Number(value);
+    const safe = Number.isInteger(n)
+      ? Math.min(AI_CONCURRENCY_MAX, Math.max(AI_CONCURRENCY_MIN, n))
+      : AI_CONCURRENCY_DEFAULT;
+    window.localStorage.setItem(CONCURRENCY_STORAGE_KEY, String(safe));
   } catch {
     /* 忽略 */
   }

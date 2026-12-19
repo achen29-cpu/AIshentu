@@ -17,13 +17,12 @@ export type MatchMode = 'word' | 'phrase' | 'regex';
 export type Certainty = 'exact' | 'fuzzy';
 
 /**
- * 命中来源：
- * - ocr=本地 OCR 文本命中；
+ * 命中来源（v17 起只剩两种）：
  * - ai=AI 转写文本经本地规则引擎复核命中；
- * - ai-direct=AI 直接看图识别给出的疑似违规线索（未对应到规则库时为虚拟规则 `ai-direct`）。
- * AI 相关命中（ai / ai-direct）一律按「疑似」处理，绝不升级为违规。
+ * - ai-direct=AI 直接看图识别给出的违规线索（未对应到规则库时为虚拟规则 `ai-direct`）。
+ * 命中是否升级为违规由风险档（audit.ts 的 hitRiskTier）决定，与来源无关。
  */
-export type HitOrigin = 'ocr' | 'ai' | 'ai-direct';
+export type HitOrigin = 'ai' | 'ai-direct';
 
 /** 规则来源 */
 export type RuleSource = 'builtin' | 'imported' | 'custom';
@@ -59,7 +58,7 @@ export interface BBox {
   h: number;
 }
 
-/** OCR 词框 */
+/** 文本证据模型的词（由 buildAiOcr 从 ai.quotes 构造） */
 export interface OcrWord {
   text: string;
   bbox: BBox;
@@ -67,7 +66,7 @@ export interface OcrWord {
   confidence: number;
 }
 
-/** OCR 行 */
+/** 文本证据模型的行（一行 = 一个词 = quotes 的一个下标） */
 export interface OcrLine {
   text: string;
   bbox: BBox;
@@ -76,9 +75,13 @@ export interface OcrLine {
   confidence: number;
 }
 
-/** 单张图片的 OCR 结果（坐标为原图像素） */
+/**
+ * 文本证据模型：由 `buildAiOcr(ai.quotes, w, h)` 从 AI 逐行转写构造，
+ * 仅作为本地规则引擎 `matchOcr` 的输入（字符流与坐标映射依赖该结构）。
+ * 坐标为原图像素（AI 估算框）。
+ */
 export interface OcrResult {
-  /** OCR 全文（行间以 \n 分隔） */
+  /** 转写文本全文（行间以 \n 分隔；AI 逐行转写拼接） */
   text: string;
   words: OcrWord[];
   lines: OcrLine[];
@@ -115,26 +118,26 @@ export interface MatchHit {
   certainty: Certainty;
   /** 0-1，精确命中为 1 */
   similarity: number;
-  /** 命中的 OCR 原文片段 */
+  /** 命中的原文片段（转写文本或 AI 直接识别的页面表述） */
   matchedText: string;
   /** 归一化后的命中片段 */
   normalizedText: string;
-  /** OCR 上下文（命中所处的行文本） */
+  /** 命中所处的行文本（转写上下文 / AI 直接识别理由） */
   context: string;
   /** 归一化文本流下标；原文回退命中为 -1 */
   start: number;
   end: number;
   bbox: BBox;
-  /** 涉及的 OCR 词下标 */
+  /** 涉及的词下标（转写命中的下标即 ai.quotes 的下标） */
   wordIndexes: number[];
   /** 涉及词的平均置信度；无词框时为 null */
   avgConfidence: number | null;
-  /** 是否低置信度（平均 < 55），低置信度命中在判定时按「疑似」处理 */
+  /** 是否低置信度（平均 < 55）：转写命中会被封顶为「中」档（见 audit.ts hitRiskTier） */
   lowConfidence: boolean;
   /**
-   * 命中来源：缺省 / undefined 视为 'ocr'（本地 OCR 命中），AI 转写经规则引擎命中写 'ai'，
-   * AI 直接看图识别给出的疑似线索写 'ai-direct'。
-   * AI 相关命中一律按「疑似」处理（hitIsDefinite 返回 false）。
+   * 命中来源：缺省 / undefined 视为 'ai'（AI 转写经规则引擎命中），
+   * AI 直接看图识别给出的线索写 'ai-direct'。
+   * v17 起不再有 'ocr' 来源，命中档位由 hitRiskTier 计算。
    */
   origin?: HitOrigin;
   /** AI 直接识别的判定理由（依据或原因） */
@@ -157,22 +160,11 @@ export type ImageStatus = 'pending' | 'processing' | 'violation' | 'suspected' |
 /** 人工复核动作 */
 export type HumanReview = 'none' | 'confirmed' | 'false_positive';
 
-/** AI 补识触发原因 */
-export type AiTrigger =
-  /** OCR 识别失败（引擎异常 / 超时） */
-  | 'ocr-failed'
-  /** OCR 未识别到任何文字 */
-  | 'no-text'
-  /** OCR 页面置信度偏低 */
-  | 'low-confidence'
-  /** OCR 仅有疑似命中（无确定命中） */
-  | 'fuzzy-only'
-  /** 配置为「对所有图片调用 AI 复核」 */
-  | 'always'
-  /** 用户在详情面板手动触发 */
-  | 'manual';
-
-/** AI 补识状态 */
+/**
+ * AI 审核状态：
+ * - running / ok / error / cancelled 是 v17 正常流程会产生的四种状态；
+ * - skipped 仅作历史数据兼容（v17 起未配置 API Key 时不会进入审核，不再产生）。
+ */
 export type AiAssistStatus = 'running' | 'ok' | 'error' | 'skipped' | 'cancelled';
 
 /** AI 转写的一行文字（bbox 为原图像素；未能定位时为全 0） */
@@ -245,12 +237,12 @@ export interface AiUsage {
 }
 
 /**
- * 单张图片的 AI 识图结果：合规审核意见（overall）+ 发现项（findings）+ 待核/术语 + 逐行转写证据（quotes）。
- * AI 命中一律按「疑似」处理，绝不升级为违规；灰度（riskLevel='gray'）发现项不生成命中、不影响图片状态。
+ * 单张图片的 AI 审核结果：合规审核意见（overall）+ 发现项（findings）+ 待核/术语 + 逐行转写证据（quotes）。
+ * v17 起 AI 是唯一审核引擎：结论等级直接决定图片状态（红线/高→违规，中/低→疑似，合规→通过）；
+ * 灰度（riskLevel='gray'）发现项不生成命中、不影响图片状态。
  */
 export interface AiAssistResult {
   status: AiAssistStatus;
-  trigger?: AiTrigger;
   model?: string;
   /** 请求耗时（毫秒） */
   ms?: number;
@@ -259,14 +251,16 @@ export interface AiAssistResult {
   quotes?: AiQuote[];
   /** 一句话结论 + 最高风险等级 + 结论说明 */
   overall?: AiOverall;
-  /** 所有发现项（红线/高/中/低 + 灰度，最多 20 条） */
+  /** 所有发现项（按红线/高/中/低/灰度排序，每段最多 20 条） */
   findings?: AiFinding[];
   /** 整张图需要补充的待核材料 */
   pending?: string[];
   /** 专业术语解释（最多 8 条） */
   terms?: AiTerm[];
-  /** 实际请求次数（1=首次成功，2=重试 / 兼容重试后成功） */
+  /** 实际请求次数（1=首次成功，2=重试 / 兼容重试后成功；429 退避时最多 4 次；缓存命中为 0） */
   attempts?: number;
+  /** 同图结果缓存命中（未发起网络请求、未消耗 token） */
+  cached?: boolean;
   /** token 用量（来自接口响应 usage；多次尝试为累加值；接口未返回 usage 时缺省） */
   usage?: AiUsage;
   /** AI 输出被截断，仅保留了已解析的完整部分 */
@@ -285,16 +279,15 @@ export interface ImageItem {
   type: string;
   /** 对象 URL；校验失败（格式/大小/空文件）时为空字符串 */
   url: string;
+  /** 图片内容 hash（同图结果缓存键的一部分；读取失败时缺省，不启用缓存） */
+  hash?: string;
   width: number;
   height: number;
   status: ImageStatus;
   /** 失败原因 */
   error?: string;
-  ocr?: OcrResult;
   matches: MatchHit[];
-  /** OCR 耗时（毫秒） */
-  ocrMs?: number;
-  /** AI 补识结果（未开启 / 未触发时缺省） */
+  /** AI 审核结果（v17 起是唯一的审核结果来源；未审核时缺省） */
   ai?: AiAssistResult;
   humanReview: HumanReview;
   addedAt: number;
@@ -337,13 +330,13 @@ export interface ReviewSummary {
   highHits: number;
   mediumHits: number;
   lowHits: number;
-  /** 疑似命中（fuzzy 或低置信度）数量 */
+  /** 非确定命中数量（!hitIsDefinite） */
   fuzzyHits: number;
-  /** AI 补识成功的图片数 */
+  /** AI 审核成功的图片数（ai.status === 'ok'） */
   aiAssisted: number;
-  /** AI 补识失败的图片数 */
+  /** AI 审核失败的图片数（ai.status === 'error'） */
   aiFailed: number;
-  /** 来源为 AI 的命中数（含 AI 转写与 AI 直接识别） */
+  /** 全部命中数（v17 起命中只有 ai / ai-direct 两种来源） */
   aiHits: number;
   /** 来源为 AI 直接识别（origin='ai-direct'）的命中数 */
   aiDirectHits: number;

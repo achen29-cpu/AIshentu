@@ -6,6 +6,7 @@ import {
   AI_OPINION_HEADERS,
   HIT_HEADERS,
   OVERVIEW_HEADERS,
+  OVERVIEW_TRANSCRIPT_MAX_CHARS,
   buildAiOpinionRows,
   buildHitRows,
   buildOverviewRows,
@@ -97,11 +98,14 @@ describe('规则库导出', () => {
 
 /* ---------------------- AI 识图 / 合规审核意见 导出夹具 ---------------------- */
 
-const ocrHit: MatchHit = {
+/* ------------------------- 命中夹具（v17 只有两种来源） --------------------- */
+
+const aiQuoteHit: MatchHit = {
   id: 'hit-1',
   ruleId: 'builtin-01',
   ruleIds: ['builtin-01'],
   rules: [],
+  origin: 'ai',
   term: '全网最*',
   category: '极限夸大',
   severity: 'high',
@@ -119,17 +123,19 @@ const ocrHit: MatchHit = {
   lowConfidence: false,
 };
 
-const aiQuoteHit: MatchHit = {
-  ...ocrHit,
+/** 第二条转写命中：容错（fuzzy）→ 展示为「疑似（AI 转写）」 */
+const aiQuoteFuzzyHit: MatchHit = {
+  ...aiQuoteHit,
   id: 'hit-2',
-  origin: 'ai',
+  certainty: 'fuzzy',
+  similarity: 0.75,
   matchedText: '限时特惠',
   normalizedText: '限时特惠',
   bbox: { x: 100, y: 700, w: 640, h: 80 },
 };
 
 const aiDirectHit: MatchHit = {
-  ...ocrHit,
+  ...aiQuoteHit,
   id: 'hit-3',
   origin: 'ai-direct',
   ruleId: 'ai-direct',
@@ -210,10 +216,9 @@ function makeExportItems(): ImageItem[] {
       id: 'img-1',
       name: 'ai-ok.png',
       status: 'suspected',
-      matches: [ocrHit, aiQuoteHit, aiDirectHit],
+      matches: [aiQuoteHit, aiQuoteFuzzyHit, aiDirectHit],
       ai: {
         status: 'ok',
-        trigger: 'no-text',
         model: 'deepseek-flash',
         ms: 1200,
         readable: 'partial',
@@ -236,7 +241,6 @@ function makeExportItems(): ImageItem[] {
       matches: [],
       ai: {
         status: 'error',
-        trigger: 'always',
         error: 'AI 服务限流（429）：请求过于频繁，请稍后重试',
         attempts: 2,
         usage: { promptTokens: 300, completionTokens: 110, totalTokens: 410 },
@@ -248,33 +252,38 @@ function makeExportItems(): ImageItem[] {
       name: 'ai-skip.png',
       status: 'passed',
       matches: [],
-      ai: { status: 'skipped', trigger: 'no-text', reason: '未配置 API Key' },
+      ai: { status: 'skipped', reason: '未配置 API Key' },
     },
     { ...base, id: 'img-4', name: 'no-ai.png', status: 'passed', matches: [] },
   ];
 }
 
 describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
-  it('总览 17 列（末列「AI 识图」）、命中明细 28 列（25 命中来源、26 AI 判定理由、27 AI 风险等级、28 AI 改写建议）', () => {
+  it('总览 17 列（含「审核耗时(ms)」「AI 转写文本」「AI 审核」）、命中明细 28 列（含「转写上下文」）', () => {
     expect(OVERVIEW_HEADERS).toHaveLength(17);
-    expect(OVERVIEW_HEADERS[16]).toBe('AI 识图');
+    expect(OVERVIEW_HEADERS[10]).toBe('审核耗时(ms)');
+    expect(OVERVIEW_HEADERS[12]).toBe('AI 转写文本');
+    expect(OVERVIEW_HEADERS[16]).toBe('AI 审核');
     expect(HIT_HEADERS).toHaveLength(28);
+    expect(HIT_HEADERS[12]).toBe('转写上下文');
     expect(HIT_HEADERS.slice(24)).toEqual(['命中来源', 'AI 判定理由', 'AI 风险等级', 'AI 改写建议']);
   });
 
-  it('总览「AI 识图」列：`结论（直接识别 N 处 · 灰度 G 项 · 转写 M 行）`；失败 / 未执行 / 无 AI 沿用原文案', () => {
+  it('总览「AI 审核」列：`结论（直接识别 N 处 · 灰度 G 项 · 转写 M 行）`；失败 / 未执行 / 无 AI 沿用原文案', () => {
     const items = makeExportItems();
     const meta = createExportMeta(cloneBuiltinRules());
     const overview = buildOverviewRows(items, meta);
     expect(overview).toHaveLength(5);
     for (const row of overview) expect(row).toHaveLength(17);
+    expect(overview[1][10]).toBe(1200);
+    expect(overview[1][12]).toBe('限时特惠');
     expect(overview[1][16]).toBe('有风险（直接识别 1 处 · 灰度 1 项 · 转写 1 行）');
     expect(overview[2][16]).toBe('失败：AI 服务限流（429）：请求过于频繁，请稍后重试');
     expect(overview[3][16]).toBe('未执行：未配置 API Key');
     expect(overview[4][16]).toBe('');
     // 总览命中明细：AI 转写 / AI 直接识别分别带前缀
     const brief = String(overview[1][11]);
-    expect(brief).toContain('#1 全网最*');
+    expect(brief).toContain('[AI转写] #1 全网最*');
     expect(brief).toContain('[AI转写] #2 全网最*');
     expect(brief).toContain('[AI直接识别] #3 AI 语义识别');
   });
@@ -323,29 +332,64 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     expect(overview[2][16]).toBe('红线必改（直接识别 1 处 · 转写 0 行）');
   });
 
-  it('命中明细：AI 直接识别行展示「AI 语义判定 / 疑似（AI 直接识别）/ AI 直接识别（位置为 AI 估算）」与 3 列 AI 字段', () => {
+  it('总览「AI 转写文本」列：多行 quotes 以 ` / ` 连接，超长按 OVERVIEW_TRANSCRIPT_MAX_CHARS 截断', () => {
+    const base = {
+      size: 100,
+      type: 'image/png',
+      url: 'blob:x',
+      width: 800,
+      height: 800,
+      humanReview: 'none' as const,
+      addedAt: 0,
+    };
+    const longText = '夸'.repeat(OVERVIEW_TRANSCRIPT_MAX_CHARS + 50);
+    const items: ImageItem[] = [
+      {
+        ...base,
+        id: 't',
+        name: 't.png',
+        status: 'passed',
+        matches: [],
+        ai: {
+          status: 'ok',
+          quotes: [
+            { text: '第一行', bbox: { x: 0, y: 0, w: 10, h: 10 }, confidence: 90, stylized: false },
+            { text: longText, bbox: { x: 0, y: 20, w: 10, h: 10 }, confidence: 90, stylized: false },
+          ],
+        },
+      },
+    ];
+    const rows = buildOverviewRows(items, createExportMeta([]));
+    const cell = String(rows[1][12]);
+    expect(OVERVIEW_TRANSCRIPT_MAX_CHARS).toBe(2000);
+    expect(cell.startsWith('第一行 / 夸')).toBe(true);
+    expect(cell.length).toBe(OVERVIEW_TRANSCRIPT_MAX_CHARS);
+    expect(cell.endsWith('…')).toBe(true);
+  });
+
+  it('命中明细：AI 转写命中展示「确定（AI 转写）/ 疑似（AI 转写）」，AI 直接识别展示「AI 语义判定 / AI 判定（中）」与 3 列 AI 字段', () => {
     const items = makeExportItems();
     const meta = createExportMeta(cloneBuiltinRules());
     const hits = buildHitRows(items, meta);
     expect(hits).toHaveLength(4); // 表头 + 3 条命中
     for (const row of hits) expect(row).toHaveLength(28);
 
-    // OCR 命中
+    // AI 转写命中（精确、高置信度）
     expect(hits[1][7]).toBe('话术通配');
-    expect(hits[1][8]).toBe('确定');
-    expect(hits[1][24]).toBe('OCR');
+    expect(hits[1][8]).toBe('确定（AI 转写）');
+    expect(hits[1][24]).toBe('AI 转写（位置为 AI 估算）');
     expect(hits[1][25]).toBe('');
     expect(hits[1][26]).toBe('');
     expect(hits[1][27]).toBe('');
 
-    // AI 转写命中
+    // AI 转写命中（容错）
     expect(hits[2][8]).toBe('疑似（AI 转写）');
     expect(hits[2][24]).toBe('AI 转写（位置为 AI 估算）');
 
     // AI 直接识别命中（虚拟规则）
     expect(hits[3][4]).toBe('AI 语义识别');
     expect(hits[3][7]).toBe('AI 语义判定');
-    expect(hits[3][8]).toBe('疑似（AI 直接识别）');
+    expect(hits[3][8]).toBe('AI 判定（中）');
     expect(hits[3][24]).toBe('AI 直接识别（位置为 AI 估算）');
     expect(hits[3][25]).toBe('引导添加微信，属站外导流');
     expect(hits[3][26]).toBe('中');
@@ -357,6 +401,14 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     const rules = cloneBuiltinRules();
     const meta = createExportMeta(rules);
     const report = buildReportJson(items, rules, meta);
+    // v17：schemaVersion=2，且不再输出任何 OCR 字段与 ai.trigger
+    expect(report.schemaVersion).toBe(2);
+    const serialized = JSON.stringify(report);
+    expect(serialized).not.toContain('ocrMs');
+    expect(serialized).not.toContain('ocrConfidence');
+    expect(serialized).not.toContain('ocrText');
+    expect(serialized).not.toContain('ocrWords');
+    expect(serialized).not.toContain('"trigger"');
     const summary = report.summary as {
       aiAssisted: number;
       aiFailed: number;
@@ -366,7 +418,7 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     };
     expect(summary.aiAssisted).toBe(1);
     expect(summary.aiFailed).toBe(1);
-    expect(summary.aiHits).toBe(2);
+    expect(summary.aiHits).toBe(3);
     expect(summary.aiDirectHits).toBe(1);
     expect(summary.aiGrayFindings).toBe(1);
 
@@ -441,10 +493,12 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     expect(jsonItems[2].ai?.usage).toBeNull();
     expect(jsonItems[3].ai).toBeNull();
 
-    // hits：OCR / AI 转写 / AI 直接识别
-    expect(jsonItems[0].hits[0].origin).toBe('ocr');
-    expect(jsonItems[0].hits[0].originLabel).toBe('OCR');
+    // hits：全部来自 AI（转写 / 直接识别）
+    expect(jsonItems[0].hits[0].origin).toBe('ai');
+    expect(jsonItems[0].hits[0].originLabel).toBe('AI 转写（位置为 AI 估算）');
     expect(jsonItems[0].hits[0].modeLabel).toBe('话术通配');
+    expect(jsonItems[0].hits[0].certaintyLabel).toBe('确定（AI 转写）');
+    expect(jsonItems[0].hits[0].definite).toBe(true);
     expect(jsonItems[0].hits[0].aiReason).toBeNull();
     expect(jsonItems[0].hits[1].origin).toBe('ai');
     expect(jsonItems[0].hits[1].originLabel).toBe('AI 转写（位置为 AI 估算）');
@@ -453,7 +507,7 @@ describe('CSV / JSON 导出：AI 识图（合规审核意见）字段', () => {
     expect(jsonItems[0].hits[2].origin).toBe('ai-direct');
     expect(jsonItems[0].hits[2].originLabel).toBe('AI 直接识别（位置为 AI 估算）');
     expect(jsonItems[0].hits[2].modeLabel).toBe('AI 语义判定');
-    expect(jsonItems[0].hits[2].certaintyLabel).toBe('疑似（AI 直接识别）');
+    expect(jsonItems[0].hits[2].certaintyLabel).toBe('AI 判定（中）');
     expect(jsonItems[0].hits[2].definite).toBe(false);
     expect(jsonItems[0].hits[2].aiReason).toBe('引导添加微信，属站外导流');
     expect(jsonItems[0].hits[2].aiRiskLevel).toBe('medium');
@@ -644,17 +698,20 @@ describe('exportXlsx（注入下载桩，回读工作表）', () => {
         defval: '',
       }) as unknown[][];
       const infoMap = new Map<string, unknown>(info.map((row) => [String(row[0]), row[1]]));
-      expect(infoMap.get('AI 识图图片数')).toBe(1);
-      expect(infoMap.get('AI 识图失败')).toBe(1);
-      expect(infoMap.get('AI 识图命中')).toBe(2);
+      expect(infoMap.get('AI 审核图片数')).toBe(1);
+      expect(infoMap.get('AI 审核失败')).toBe(1);
+      expect(infoMap.get('AI 审核命中')).toBe(3);
       expect(infoMap.get('AI 直接识别命中')).toBe(1);
       expect(infoMap.get('AI 灰度提醒')).toBe(1);
       // v16：报告信息追加 3 行 tokens 统计（img-1 1234/234/1468 + img-2 300/110/410，失败尝试也计入）
       expect(infoMap.get('AI 输入 tokens')).toBe(1534);
       expect(infoMap.get('AI 输出 tokens')).toBe(344);
       expect(infoMap.get('AI 累计 tokens')).toBe(1878);
-      expect(String(infoMap.get('说明'))).toContain('AI 直接识别与 AI 转写命中一律按疑似处理，不升级为违规');
-      expect(String(infoMap.get('说明'))).toContain('AI 仅提供疑似线索与证据');
+      expect(String(infoMap.get('说明'))).toContain('AI 为唯一审核引擎');
+      expect(String(infoMap.get('说明'))).toContain('AI 结论可能存在误判与漏判');
+      // 报告信息行名：failed 状态标签统一为「审核失败」（本夹具无 failed 图片）
+      expect(infoMap.has('审核失败')).toBe(true);
+      expect(infoMap.get('审核失败')).toBe(0);
     } finally {
       vi.unstubAllGlobals();
     }

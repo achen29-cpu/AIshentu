@@ -7,11 +7,11 @@ import {
   detectDelimiter,
   parseDelimited,
   parseMode,
-  parseRuleFile,
   parseSeverity,
   BUILTIN_RULES,
   RULE_TEMPLATE_HEADERS,
 } from '../rules';
+import { parseRuleFile } from '../ruleFiles';
 
 function toBuffer(text: string): ArrayBuffer {
   const bytes = new TextEncoder().encode(text);

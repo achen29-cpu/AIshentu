@@ -1,6 +1,6 @@
 /**
  * 演示图片生成：用 Canvas 绘制 5 张 800×800 的电商风格主图。
- * 文字使用大号加粗中文字体、深色字 + 白色卡片 + 充足留白，保证 tesseract 可稳定识别。
+ * 文字使用大号加粗中文字体、深色字 + 白色卡片 + 充足留白，保证 AI 转写可稳定识别。
  */
 
 const FONT_STACK =
@@ -234,7 +234,7 @@ function drawDemoScene(ctx: CanvasRenderingContext2D, spec: DemoSpec): void {
   ctx.textBaseline = 'middle';
   ctx.fillText(spec.badge, 70, 98);
 
-  // 白色文案卡片（高对比，利于 OCR）
+  // 白色文案卡片（高对比，利于 AI 转写）
   const cardX = 44;
   const cardY = 146;
   const cardW = W - 88;

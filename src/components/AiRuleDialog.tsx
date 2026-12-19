@@ -189,7 +189,7 @@ export default function AiRuleDialog({
       <div className="dialog-head">
         <div>
           <h2>沉淀为规则</h2>
-          <p>把 AI 发现加入规则库，后续 OCR 读到相同表述即可直接命中，无需再调用 AI 识图</p>
+          <p>把这条 AI 发现加入规则库，后续 AI 转写读到相同表述即可由规则库直接命中，无需再次判读</p>
         </div>
         <button type="button" className="icon-btn" onClick={onClose} title="关闭">
           <X size={18} />
@@ -400,8 +400,8 @@ export default function AiRuleDialog({
         <div className="ai-rule-foot-hint">
           <BookPlus size={12} />
           <span>
-            新规则来源记为「自建」并写入本机规则库（tushan.rules.v1）；规则匹配依赖 OCR 真实读出的文字，
-            纯视觉问题或艺术字读不出时规则不会命中，仍需 AI / 人工复核。
+            新规则来源记为「自建」并写入本机规则库（tushan.rules.v1）；规则匹配依赖 AI
+            转写的文字，可能因转写错字或漏字而漏命中，可改用 * 通配提高召回。
           </span>
         </div>
       </div>

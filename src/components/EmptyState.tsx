@@ -1,18 +1,11 @@
 import {
-  BookOpenText,
-  ClipboardPaste,
-  FileDown,
-  FolderOpen,
-  ImagePlus,
-  ScanText,
-  ShieldCheck,
-  Sparkles,
-  TextSearch,
-  Upload,
+  BookOpenText, ChevronRight, ClipboardPaste, FileDown, FolderOpen, ImagePlus,
+  CirclePlay, ShieldCheck, Gauge, Sparkles,
 } from 'lucide-react';
-import { DEMO_IMAGE_HINT } from '../lib/demoImages';
 
 interface EmptyStateProps {
+  concurrency: number;
+  onConcurrencyChange: (n: number) => void;
   ruleTotal: number;
   ruleEnabled: number;
   generating: boolean;
@@ -28,7 +21,7 @@ interface EmptyStateProps {
 
 /** 空状态：引导拖拽 / 粘贴上传、生成演示图片、下载规则模板 */
 export default function EmptyState({
-  ruleTotal,
+  concurrency, onConcurrencyChange, ruleTotal,
   ruleEnabled,
   generating,
   onPickFiles,
@@ -40,100 +33,56 @@ export default function EmptyState({
   onOpenRules,
 }: EmptyStateProps) {
   return (
-    <section className="empty-state">
-      <div className="empty-hero">
-        <div className="empty-eyebrow">
-          <ShieldCheck size={14} />
-          <span>电商上新 · 图片合规审核 · 全流程本地处理</span>
+    <section className="launchpad">
+      <div className="launch-heading">
+        <div>
+          <h1>图片合规审核 <Sparkles size={24} aria-hidden="true" /></h1>
+          <p>批量检查商品主图和详情图，定位风险文案并获取修改建议。</p>
         </div>
-        <h1 className="empty-title">上新前，先把违禁文案筛一遍</h1>
-        <p className="empty-desc">
-          批量拖入商品主图 / 详情图，在浏览器本地完成 OCR 文字识别与违禁词、违禁话术匹配，
-          逐张复核命中位置与原文，一键导出可追溯的审核报告。图片与文字不会离开这台电脑。
-        </p>
-      </div>
-
-      <div className="empty-drop">
-        <div className="empty-drop-icon">
-          <Upload size={26} strokeWidth={1.9} />
-        </div>
-        <div className="empty-drop-title">拖拽图片或文件夹到这里</div>
-        <div className="empty-drop-hint">
-          支持拖拽、点击选择，或直接按 Ctrl+V 粘贴截图 · JPG / JPEG / PNG / WEBP / BMP / GIF · 单张 ≤ 20 MB
-        </div>
-        <div className="empty-drop-actions">
-          <button type="button" className="btn btn-primary btn-lg" onClick={onPickFiles}>
-            <ImagePlus size={16} />
-            <span>选择图片</span>
-          </button>
-          <button type="button" className="btn btn-soft btn-lg" onClick={onPickFolder}>
-            <FolderOpen size={16} />
-            <span>选择文件夹</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-soft btn-lg"
-            onClick={onPaste}
-            title="粘贴剪贴板中的图片（也可直接按 Ctrl+V）"
-          >
-            <ClipboardPaste size={16} />
-            <span>粘贴图片（Ctrl+V）</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="empty-actions">
-        <button type="button" className="btn btn-accent btn-lg" onClick={onDemo} disabled={generating}>
-          <Sparkles size={16} />
-          <span>{generating ? '正在生成演示图片…' : '生成演示图片并一键体验'}</span>
+        <button type="button" className="sample-link" onClick={onDemo} disabled={generating} title="生成演示图片并调用 AI 审核，会产生用量费用">
+          <CirclePlay size={17}/>{generating ? '生成中…' : '体验示例'}
         </button>
-        <span className="empty-actions-hint">{DEMO_IMAGE_HINT}</span>
       </div>
-
-      <div className="empty-grid">
-        <div className="empty-feature">
-          <span className="empty-feature-icon">
-            <ScanText size={18} />
-          </span>
-          <div>
-            <div className="empty-feature-title">本地 OCR · 中英双语</div>
-            <div className="empty-feature-text">内置 chi_sim + eng 模型与 wasm 引擎，资源随站点分发、无需外部网络，词级坐标回填到原图。</div>
+      <div className="intake">
+        <div className="drop-field">
+          <button type="button" className="drop-target" aria-label="点击上传商品图片" onClick={onPickFiles} />
+          <img src={import.meta.env.BASE_URL + 'upload.svg'} alt="" className="upload-art" draggable={false} />
+          <h2>拖放图片或文件夹到这里</h2>
+          <p>支持 JPG、PNG、WEBP、BMP、GIF，单张不超过 20 MB</p>
+          <div className="launch-actions">
+            <button type="button" className="btn btn-primary" onClick={onPickFiles}>
+              <ImagePlus size={18} /> 选择图片
+            </button>
+            <button type="button" className="btn btn-soft" onClick={onPickFolder}>
+              <FolderOpen size={18} /> 选择文件夹
+            </button>
+            <button type="button" className="btn btn-soft paste" onClick={onPaste}>
+              <ClipboardPaste size={17} /> 粘贴图片 <kbd>Ctrl V</kbd>
+            </button>
           </div>
         </div>
-        <div className="empty-feature">
-          <span className="empty-feature-icon">
-            <TextSearch size={18} />
-          </span>
-          <div>
-            <div className="empty-feature-title">规则引擎 · 精确 / 通配 / 正则 / 容错</div>
-            <div className="empty-feature-text">支持别名、* 通配话术、正则与编辑距离容错，确定命中与疑似命中分级呈现。</div>
+        <div className="setup-strip">
+          <button type="button" className="setup-rules" onClick={onOpenRules}>
+            <span className="setup-icon"><BookOpenText size={18}/></span>
+            <span>审核规则 <small>已启用 <b>{ruleEnabled}</b> / {ruleTotal} 条</small></span>
+            <ChevronRight size={16}/>
+          </button>
+          <div className="setup-templates">
+            <span className="setup-icon"><FileDown size={18}/></span>
+            <span>规则模板 <small><button type="button" onClick={onDownloadTemplateXlsx}>XLSX</button><i/><button type="button" onClick={onDownloadTemplateCsv}>CSV</button></small></span>
           </div>
-        </div>
-        <div className="empty-feature">
-          <span className="empty-feature-icon">
-            <BookOpenText size={18} />
-          </span>
-          <div>
-            <div className="empty-feature-title">规则库 · {ruleEnabled}/{ruleTotal} 条已启用</div>
-            <div className="empty-feature-text">
-              上传 TXT / CSV / XLSX 规则文档，自动识别表头与编码；也可
-              <button type="button" className="link-btn" onClick={onOpenRules}>
-                查看 / 维护规则库
-              </button>
-              。
-            </div>
-          </div>
+          <label className="setup-speed">
+            <span className="setup-icon"><Gauge size={19}/></span>
+            <span>审核并发 <small>同时处理的图片数</small></span>
+            <select value={concurrency} onChange={event => onConcurrencyChange(Number(event.target.value))}>
+              {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} 张</option>)}
+            </select>
+          </label>
         </div>
       </div>
-
-      <div className="empty-templates">
-        <span className="empty-templates-label">规则文档模板：</span>
-        <button type="button" className="link-btn" onClick={onDownloadTemplateCsv}>
-          <FileDown size={14} /> CSV 模板
-        </button>
-        <button type="button" className="link-btn" onClick={onDownloadTemplateXlsx}>
-          <FileDown size={14} /> XLSX 模板
-        </button>
+      <div className="launch-notice">
+        <ShieldCheck size={15} />
+        <span>审核时，图片与启用的规则将发送至 AI 服务，可能涉及数据出境。长图自动分段，按实际用量计费。</span>
       </div>
     </section>
   );

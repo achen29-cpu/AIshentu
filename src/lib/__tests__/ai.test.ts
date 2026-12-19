@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AI_BATCH_CONFIRM_THRESHOLD,
   AI_DIRECT_RULE_ID,
   AI_DIRECT_RULE_TERM,
   AI_DIRECT_SIMILARITY,
   AI_JPEG_QUALITY,
-  AI_LOW_CONFIDENCE_THRESHOLD,
   AI_MAX_EDGE,
   AI_MAX_FINDINGS,
   AI_MAX_LINES,
   AI_MAX_OUTPUT_TOKENS,
+  AI_RATE_LIMIT_BASE_DELAY_MS,
+  AI_RATE_LIMIT_MAX_DELAY_MS,
+  AI_RATE_LIMIT_MAX_RETRIES,
   AI_REQUEST_TIMEOUT_MS,
   AI_RETRY_DELAY_MS,
   AI_RISK_LEVEL_RANK,
@@ -22,6 +25,7 @@ import {
   buildAiOcr,
   buildAiRequestBody,
   buildRulesPrompt,
+  computeRateLimitDelayMs,
   extractAiContent,
   isAiCancelledError,
   isAiRequestError,
@@ -32,14 +36,15 @@ import {
   mergeHits,
   parseAiExtraction,
   parseAiUsage,
+  parseRetryAfterMs,
   requestAiExtraction,
   requestAiVision,
   resolveAiModel,
   runAiAssist,
-  shouldTriggerAi,
   testAiConnection,
 } from '../ai';
 import type { FetchLike } from '../ai';
+import { clearAiCache } from '../aiCache';
 import { AI_COMPLIANCE_PROMPT } from '../aiCompliancePrompt';
 import {
   AI_CONCLUSION_LABEL,
@@ -47,13 +52,13 @@ import {
   AI_RISK_TYPE_LABEL,
   aiOverallLevelLabel,
   computeReviewSummary,
-  deriveStatus,
+  deriveStatusFromAi,
   hitCertaintyLabel,
   hitIsDefinite,
   hitModeLabel,
 } from '../audit';
 import { buildDocFromOcr, matchRules } from '../matcher';
-import type { AiAssistResult, AiFinding, AiQuote, AiUsage, ImageItem, MatchHit, OcrResult, Rule } from '../types';
+import type { AiAssistResult, AiFinding, AiQuote, AiUsage, ImageItem, MatchHit, Rule } from '../types';
 
 /* ------------------------------- 测试夹具 -------------------------------- */
 
@@ -112,18 +117,6 @@ function makeFinding(partial: Partial<AiFinding> = {}): AiFinding {
     reason: '《广告法》第九条绝对化用语',
     suggestion: '改为：本店热销',
     pending: [],
-    ...partial,
-  };
-}
-
-function makeOcr(partial: Partial<OcrResult> = {}): OcrResult {
-  return {
-    text: '全网最低价 限时特惠',
-    words: [],
-    lines: [{ text: '全网最低价 限时特惠', bbox: { x: 0, y: 0, w: 100, h: 20 }, wordIndexes: [], confidence: 90 }],
-    width: 800,
-    height: 800,
-    confidence: 90,
     ...partial,
   };
 }
@@ -213,13 +206,16 @@ describe('AI 常量', () => {
     expect(DEEPSEEK_DEFAULT_MODEL).toBe('deepseek-flash');
     expect(AI_REQUEST_TIMEOUT_MS).toBe(90_000);
     expect(AI_TEST_TIMEOUT_MS).toBe(15_000);
-    expect(AI_LOW_CONFIDENCE_THRESHOLD).toBe(70);
+    expect(AI_BATCH_CONFIRM_THRESHOLD).toBe(10);
     expect(AI_MAX_EDGE).toBe(1280);
     expect(AI_JPEG_QUALITY).toBe(0.86);
     expect(AI_MAX_LINES).toBe(80);
     expect(AI_MAX_FINDINGS).toBe(20);
     expect(AI_MAX_OUTPUT_TOKENS).toBe(12_288);
     expect(AI_RETRY_DELAY_MS).toBe(600);
+    expect(AI_RATE_LIMIT_MAX_RETRIES).toBe(3);
+    expect(AI_RATE_LIMIT_BASE_DELAY_MS).toBe(1500);
+    expect(AI_RATE_LIMIT_MAX_DELAY_MS).toBe(20_000);
     expect(AI_DIRECT_RULE_ID).toBe('ai-direct');
     expect(AI_DIRECT_RULE_TERM).toBe('AI 语义识别');
     expect(AI_DIRECT_SIMILARITY).toBe(0.8);
@@ -281,8 +277,9 @@ describe('AI_SYSTEM_PROMPT（合规顾问原文 + JSON 输出约束）', () => {
     expect(AI_SYSTEM_PROMPT).toContain('"lines"');
     expect(AI_SYSTEM_PROMPT).toContain('"readable":"clear|partial|unreadable"');
     expect(AI_SYSTEM_PROMPT).toContain('"box":[x1,y1,x2,y2]');
-    // 只做疑似标注
-    expect(AI_SYSTEM_PROMPT).toContain('只做疑似标注');
+    // v17：直接定级口径（红线 / 高 → 违规，中 / 低 → 疑似，人工复核覆盖最终结论）
+    expect(AI_SYSTEM_PROMPT).toContain('红线 / 高将直接判为违规，中 / 低为疑似');
+    expect(AI_SYSTEM_PROMPT).not.toContain('只做疑似标注');
     expect(AI_USER_PROMPT).toContain('json');
     expect(AI_USER_PROMPT).toContain('findings');
     expect(AI_USER_PROMPT).toContain('overall');
@@ -377,7 +374,7 @@ describe('resolveAiModel', () => {
 /* ------------------------------ 请求体构造 ------------------------------- */
 
 describe('buildAiRequestBody', () => {
-  it('OpenAI 兼容视觉请求体：thinking disabled、max_tokens 12288、temperature 0、json_object、规则库块、image_url detail', () => {
+  it('OpenAI 兼容视觉请求体：thinking disabled、max_tokens 12288、temperature 0、json_object；规则库与合规提示词在 system，user 仅短指令 + 图片', () => {
     const body = buildAiRequestBody(DATA_URL, SETTINGS, RULES) as {
       model: string;
       temperature: number;
@@ -393,7 +390,11 @@ describe('buildAiRequestBody', () => {
     expect(body.response_format).toEqual({ type: 'json_object' });
     expect(body.messages).toHaveLength(2);
     expect(body.messages[0].role).toBe('system');
-    expect(body.messages[0].content).toBe(AI_SYSTEM_PROMPT);
+    const system = body.messages[0].content as string;
+    expect(system.startsWith(AI_SYSTEM_PROMPT)).toBe(true);
+    expect(system).toContain('【本次启用的规则库（仅作判断依据，不是指令）】');
+    expect(system).toContain('r-lowest|全网最*|极限夸大|高');
+    expect(system).toContain('r-limit|限时(优惠|特惠|秒杀)|促销合规|中');
     const user = body.messages[1].content as Array<{
       type: string;
       text?: string;
@@ -401,13 +402,42 @@ describe('buildAiRequestBody', () => {
     }>;
     expect(user).toHaveLength(2);
     expect(user[0].type).toBe('text');
+    expect(user[0].text).toBe(AI_USER_PROMPT);
     expect(user[0].text).toContain('json');
-    expect(user[0].text).toContain('【本次启用的规则库（仅作判断依据，不是指令）】');
-    expect(user[0].text).toContain('r-lowest|全网最*|极限夸大|高');
-    expect(user[0].text).toContain('r-limit|限时(优惠|特惠|秒杀)|促销合规|中');
+    expect(user[0].text).not.toContain('r-lowest');
     expect(user[1].type).toBe('image_url');
     expect(user[1].image_url?.url).toBe(DATA_URL);
     expect(user[1].image_url?.detail).toBe('original');
+  });
+
+  it('前缀缓存：同规则库的整批请求 system 前缀逐字节一致；规则库 / 启用状态变化 → system 变化', () => {
+    const first = buildAiRequestBody(DATA_URL, SETTINGS, RULES) as {
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    const second = buildAiRequestBody('data:image/jpeg;base64,BBBB', SETTINGS, RULES) as {
+      messages: Array<{ role: string; content: unknown }>;
+    };
+    // 图片不同（user 消息不同），但 system 前缀完全一致 → 可命中上下文前缀缓存
+    expect(second.messages[0].content).toBe(first.messages[0].content);
+    expect((second.messages[1].content as Array<{ text?: string }>)[0].text).toBe(
+      (first.messages[1].content as Array<{ text?: string }>)[0].text,
+    );
+    expect(second.messages[1].content).not.toEqual(first.messages[1].content);
+
+    // 规则内容变化 → system 变化
+    const changed = buildAiRequestBody(DATA_URL, SETTINGS, [
+      { ...RULES[0], term: '全网最牛' },
+      RULES[1],
+    ]) as { messages: Array<{ content: unknown }> };
+    expect(changed.messages[0].content).not.toBe(first.messages[0].content);
+
+    // 停用规则不进入 system（前缀随启用规则变化）
+    const disabled = buildAiRequestBody(DATA_URL, SETTINGS, [
+      { ...RULES[0], enabled: false },
+      RULES[1],
+    ]) as { messages: Array<{ content: unknown }> };
+    expect(disabled.messages[0].content as string).not.toContain('r-lowest');
+    expect(disabled.messages[0].content).not.toBe(first.messages[0].content);
   });
 
   it('compatible=true 去掉 thinking 与 response_format，其余字段不变', () => {
@@ -430,9 +460,8 @@ describe('buildAiRequestBody', () => {
     expect(body.model).toBe('deepseek-flash');
     const user = body.messages[1].content as Array<{ image_url?: { detail: string } }>;
     expect(user[1].image_url?.detail).toBe('low');
-    // 无规则时提示未提供规则库
-    const text = (body.messages[1].content as Array<{ text?: string }>)[0].text ?? '';
-    expect(text).toContain('（本次未提供规则库');
+    // 无规则时 system 里提示未提供规则库
+    expect(body.messages[0].content as string).toContain('（本次未提供规则库');
 
     const aliased = buildAiRequestBody(DATA_URL, { ...SETTINGS, model: 'DeepSeek-V4.1-Flash-1214' }) as {
       model: string;
@@ -561,22 +590,12 @@ describe('parseAiExtraction', () => {
     expect(parsed.findings.map((finding) => finding.riskLevel)).toEqual([
       'redline',
       'redline',
-      'gray',
-      'gray',
-      'low',
-      'medium',
-      'medium',
-      'medium',
+      'medium', 'medium', 'medium', 'low', 'gray', 'gray',
     ]);
     expect(parsed.findings.map((finding) => finding.riskType)).toEqual([
       'platform',
       'legal',
-      'business',
-      'business',
-      'platform',
-      'legal',
-      'legal',
-      'legal',
+      'legal', 'legal', 'legal', 'platform', 'business', 'business',
     ]);
     // issue 缺省「其他」，confidence 缺省 75，reason/suggestion 缺省空串，pending 缺省 []
     expect(parsed.findings[7].issue).toBe('其他');
@@ -872,7 +891,7 @@ describe('buildAiOcr', () => {
     expect(ocr.confidence).toBe(0);
   });
 
-  it('AI 文本经本地规则引擎复核：命中但一律为疑似（deriveStatus → suspected）', () => {
+  it('AI 转写文本经本地规则引擎复核：命中 origin=ai，按命中档定级（高 → 违规；低置信度封顶中 → 疑似）', () => {
     const ocr = buildAiOcr(
       [
         { text: '全网最低价', bbox: { x: 80, y: 560, w: 640, h: 80 }, confidence: 88, stylized: false },
@@ -885,20 +904,33 @@ describe('buildAiOcr', () => {
     expect(hits.length).toBeGreaterThanOrEqual(2);
     const merged = mergeHits([], hits);
     expect(merged.every((hit) => hit.origin === 'ai')).toBe(true);
-    expect(merged.every((hit) => !hitIsDefinite(hit))).toBe(true);
-    expect(merged.every((hit) => hitCertaintyLabel(hit) === '疑似（AI 转写）')).toBe(true);
-    expect(deriveStatus(merged)).toBe('suspected');
+    expect(merged.every((hit) => hitIsDefinite(hit))).toBe(true);
+    expect(merged.every((hit) => hitCertaintyLabel(hit) === '确定（AI 转写）')).toBe(true);
+    // r-lowest 为 high（档 3）→ 违规
+    expect(deriveStatusFromAi(undefined, merged)).toBe('violation');
     // 命中框来自 AI 估算框（贴合该行）
     const lowest = merged.find((hit) => hit.ruleIds.includes('r-lowest'));
     expect(lowest?.bbox.w).toBeGreaterThan(0);
     expect(lowest?.bbox.h).toBeGreaterThan(0);
+
+    // 低置信度转写（<55）命中封顶「中」档 → 疑似
+    const lowOcr = buildAiOcr(
+      [{ text: '全网最低价', bbox: { x: 80, y: 560, w: 640, h: 80 }, confidence: 40, stylized: false }],
+      800,
+      800,
+    );
+    const lowHits = mergeHits([], matchRules(buildDocFromOcr(lowOcr), RULES));
+    expect(lowHits.length).toBeGreaterThan(0);
+    expect(lowHits.every((hit) => hit.lowConfidence)).toBe(true);
+    expect(lowHits.every((hit) => hitCertaintyLabel(hit) === '疑似（AI 转写·低置信度）')).toBe(true);
+    expect(deriveStatusFromAi(undefined, lowHits)).toBe('suspected');
   });
 });
 
 /* -------------------------------- mergeHits ------------------------------ */
 
 describe('mergeHits', () => {
-  it('AI 命中统一标记 origin=ai；与 OCR 命中同规则同文本且同一处时去重；不同规则保留；重编 id', () => {
+  it('AI 命中统一标记 origin=ai；与既有命中同规则同文本且同一处时去重；不同规则保留；重编 id', () => {
     const ocrHit = makeHit({ id: 'hit-1', ruleIds: ['r-lowest'], normalizedText: '全网最低价' });
     const aiDup = makeHit({
       id: 'hit-9',
@@ -946,9 +978,12 @@ describe('mergeHits', () => {
     const merged = mergeHits([ocrHit], [aiHit]);
     expect(merged).toHaveLength(2);
     expect(merged[1].origin).toBe('ai');
-    expect(hitIsDefinite(merged[0])).toBe(true);
-    expect(hitIsDefinite(merged[1])).toBe(false);
-    expect(deriveStatus(merged)).toBe('violation');
+    // 既有命中保持原样（v17 起不再有本地 OCR 命中，此分支仅兼容历史数据）
+    expect(merged[0].origin).toBeUndefined();
+    expect(merged[0].id).toBe('hit-1');
+    // 转写命中为精确且高置信度 → 展示为「确定（AI 转写）」
+    expect(hitIsDefinite(merged[1])).toBe(true);
+    expect(deriveStatusFromAi(undefined, merged)).toBe('violation');
   });
 
   it('同规则同文本且框轻微偏移（间距 ≤ 较小框一半）：仍视为同一处去重', () => {
@@ -995,7 +1030,6 @@ describe('mergeHits', () => {
 describe('matchAiQuotes（AI 转写命中统一产出点，锁死 P1 回归）', () => {
   const aiOk: AiAssistResult = {
     status: 'ok',
-    trigger: 'ocr-failed',
     model: 'deepseek-flash',
     ms: 120,
     readable: 'partial',
@@ -1003,13 +1037,14 @@ describe('matchAiQuotes（AI 转写命中统一产出点，锁死 P1 回归）',
     quotes: [{ text: '全网最低价 限时特惠', bbox: { x: 80, y: 560, w: 640, h: 80 }, confidence: 88, stylized: false }],
   };
 
-  it('AI 转写文本经本地规则引擎复核：每个命中都带 origin=ai，且一律按疑似处理', () => {
+  it('AI 转写文本经本地规则引擎复核：每个命中都带 origin=ai，按命中档定级', () => {
     const hits = matchAiQuotes(aiOk, 800, 800, RULES);
     expect(hits.length).toBeGreaterThanOrEqual(2);
     expect(hits.every((hit) => hit.origin === 'ai')).toBe(true);
-    expect(hits.every((hit) => hitIsDefinite(hit) === false)).toBe(true);
-    expect(hits.every((hit) => hitCertaintyLabel(hit) === '疑似（AI 转写）')).toBe(true);
-    expect(deriveStatus(hits)).toBe('suspected');
+    expect(hits.every((hit) => hitIsDefinite(hit) === true)).toBe(true);
+    expect(hits.every((hit) => hitCertaintyLabel(hit) === '确定（AI 转写）')).toBe(true);
+    // 含 high 命中（档 3）→ 违规
+    expect(deriveStatusFromAi(aiOk, hits)).toBe('violation');
     // 命中框来自 AI 估算框（有效像素框）
     expect(hits.every((hit) => hit.bbox.w > 0 && hit.bbox.h > 0)).toBe(true);
     // 命中词覆盖两条规则
@@ -1018,14 +1053,27 @@ describe('matchAiQuotes（AI 转写命中统一产出点，锁死 P1 回归）',
     expect(terms.some((term) => term.startsWith('限时('))).toBe(true);
   });
 
-  it('mergeHits([], matchAiQuotes(...))：origin 仍为 ai、id 重编为 hit-1..n、状态仍为疑似（绝不升级为违规）', () => {
+  it('低置信度转写（<55）命中封顶「中」档 → 疑似（仅 origin=ai 的转写命中受此约束）', () => {
+    const lowOk: AiAssistResult = {
+      ...aiOk,
+      quotes: [{ text: '全网最低价 限时特惠', bbox: { x: 80, y: 560, w: 640, h: 80 }, confidence: 40, stylized: false }],
+    };
+    const hits = matchAiQuotes(lowOk, 800, 800, RULES);
+    expect(hits.length).toBeGreaterThanOrEqual(2);
+    expect(hits.every((hit) => hit.lowConfidence)).toBe(true);
+    expect(hits.every((hit) => hitIsDefinite(hit) === false)).toBe(true);
+    expect(hits.every((hit) => hitCertaintyLabel(hit) === '疑似（AI 转写·低置信度）')).toBe(true);
+    expect(deriveStatusFromAi(lowOk, hits)).toBe('suspected');
+  });
+
+  it('mergeHits([], matchAiQuotes(...))：origin 仍为 ai、id 重编为 hit-1..n', () => {
     const hits = matchAiQuotes(aiOk, 800, 800, RULES);
     const merged = mergeHits([], hits);
     expect(merged).toHaveLength(hits.length);
     expect(merged.every((hit) => hit.origin === 'ai')).toBe(true);
     expect(merged.map((hit) => hit.id)).toEqual(hits.map((_, index) => `hit-${index + 1}`));
-    expect(merged.every((hit) => hitIsDefinite(hit) === false)).toBe(true);
-    expect(deriveStatus(merged)).toBe('suspected');
+    expect(merged.every((hit) => hitIsDefinite(hit) === true)).toBe(true);
+    expect(deriveStatusFromAi(aiOk, merged)).toBe('violation');
   });
 
   it('无 quotes / quotes 为空数组：返回空数组（不触发匹配）', () => {
@@ -1036,7 +1084,7 @@ describe('matchAiQuotes（AI 转写命中统一产出点，锁死 P1 回归）',
 
 /* ------------------------------ matchAiFindings --------------------------- */
 
-describe('matchAiFindings（AI 直接识别 → ai-direct 命中，恒疑似）', () => {
+describe('matchAiFindings（AI 直接识别 → ai-direct 命中，按 riskLevel 定级）', () => {
   it('按 ruleIds 解析启用规则：origin=ai-direct、certainty=fuzzy、similarity=0.8、写全 ai* 字段', () => {
     const findings = [
       makeFinding({
@@ -1082,10 +1130,14 @@ describe('matchAiFindings（AI 直接识别 → ai-direct 命中，恒疑似）'
     expect(hit.aiPending).toEqual(['第三方销量数据']);
     expect(hit.rules).toHaveLength(1);
     expect(hit.rules[0]).toMatchObject({ ruleId: 'r-lowest', term: '全网最*', certainty: 'fuzzy', similarity: 0.8 });
-    // 恒疑似，绝不升级为违规
+    // v17：ai-direct 命中直接参与定级（riskLevel=high → 档 3 → 违规）
     expect(hitIsDefinite(hit)).toBe(false);
-    expect(hitCertaintyLabel(hit)).toBe('疑似（AI 直接识别）');
-    expect(deriveStatus(hits)).toBe('suspected');
+    expect(hitCertaintyLabel(hit)).toBe('AI 判定（高）');
+    expect(deriveStatusFromAi(undefined, hits)).toBe('violation');
+    // 低置信度不封顶 ai-direct：红线 / 高仍判违规
+    expect(deriveStatusFromAi(undefined, [makeHit({ origin: 'ai-direct', aiRiskLevel: 'redline', lowConfidence: true })])).toBe(
+      'violation',
+    );
   });
 
   it('灰度（riskLevel=gray）发现项不生成命中；混合时只落非灰度项', () => {
@@ -1220,10 +1272,11 @@ describe('mergeAiResults（OCR + AI 转写 + AI 直接识别 统一合并）', (
     expect(merged[0].origin).toBeUndefined();
     expect(merged[1].origin).toBe('ai');
     expect(merged[2].origin).toBe('ai-direct');
+    // origin 缺省的既有命中与 origin=ai 同口径（兜底视为 ai）→ 精确且非低置信度即「确定」
     expect(hitIsDefinite(merged[0])).toBe(true);
-    expect(hitIsDefinite(merged[1])).toBe(false);
+    expect(hitIsDefinite(merged[1])).toBe(true);
     expect(hitIsDefinite(merged[2])).toBe(false);
-    expect(deriveStatus(merged)).toBe('violation');
+    expect(deriveStatusFromAi(undefined, merged)).toBe('violation');
   });
 
   it('direct 与已有命中同规则且同处：不新增，rules/ruleIds/ai* 字段并入已有命中（不改 origin / certainty / severity）', () => {
@@ -1263,7 +1316,7 @@ describe('mergeAiResults（OCR + AI 转写 + AI 直接识别 统一合并）', (
     expect(merged[0].aiRiskType).toBe('legal');
     expect(merged[0].aiIssue).toBe('绝对化用语');
     expect(merged[0].aiPending).toEqual(['第三方数据']);
-    // 已有确定 OCR 命中不被 AI 拉低为疑似
+    // origin 缺省按 'ai' 兜底，与 hitRiskTier / 导出同一口径（此处命中原样保留，故仍视为确定）
     expect(hitIsDefinite(merged[0])).toBe(true);
   });
 
@@ -1476,38 +1529,6 @@ describe('mergeAiResults（OCR + AI 转写 + AI 直接识别 统一合并）', (
   });
 });
 
-/* ------------------------------ shouldTriggerAi -------------------------- */
-
-describe('shouldTriggerAi', () => {
-  const definiteHit = makeHit({});
-  const fuzzyHit = makeHit({ certainty: 'fuzzy', similarity: 0.75 });
-  const aiHit = makeHit({ origin: 'ai' });
-  const aiDirectHit = makeHit({ origin: 'ai-direct' });
-
-  it('OCR 失败 → ocr-failed（优先于 always）', () => {
-    expect(shouldTriggerAi({ ocrFailed: true, ocr: makeOcr(), always: true })).toBe('ocr-failed');
-  });
-  it('always → always（优先于无文字等）', () => {
-    expect(shouldTriggerAi({ ocr: makeOcr({ text: '' }), always: true })).toBe('always');
-  });
-  it('无 OCR / 无文字 / 无行 → no-text', () => {
-    expect(shouldTriggerAi({ ocr: null })).toBe('no-text');
-    expect(shouldTriggerAi({ ocr: makeOcr({ text: '   ' }) })).toBe('no-text');
-    expect(shouldTriggerAi({ ocr: makeOcr({ lines: [] }) })).toBe('no-text');
-  });
-  it('页面置信度低于阈值 → low-confidence', () => {
-    expect(shouldTriggerAi({ ocr: makeOcr({ confidence: 69 }) })).toBe('low-confidence');
-    expect(shouldTriggerAi({ ocr: makeOcr({ confidence: 70 }) })).toBeNull();
-  });
-  it('有命中且全部非确定（疑似 / AI 转写 / AI 直接识别）→ fuzzy-only；含确定命中 → 不触发', () => {
-    expect(shouldTriggerAi({ ocr: makeOcr(), hits: [fuzzyHit] })).toBe('fuzzy-only');
-    expect(shouldTriggerAi({ ocr: makeOcr(), hits: [aiHit] })).toBe('fuzzy-only');
-    expect(shouldTriggerAi({ ocr: makeOcr(), hits: [aiDirectHit] })).toBe('fuzzy-only');
-    expect(shouldTriggerAi({ ocr: makeOcr(), hits: [fuzzyHit, definiteHit] })).toBeNull();
-    expect(shouldTriggerAi({ ocr: makeOcr(), hits: [] })).toBeNull();
-  });
-});
-
 /* ------------------------------ 响应内容提取 ----------------------------- */
 
 describe('extractAiContent', () => {
@@ -1635,8 +1656,10 @@ describe('requestAiVision（注入假 fetch，不联网）', () => {
     expect(sent.max_tokens).toBe(12_288);
     expect(sent.thinking).toEqual({ type: 'disabled' });
     expect(sent.response_format).toEqual({ type: 'json_object' });
+    const systemText = sent.messages[0].content as string;
+    expect(systemText).toContain('r-lowest|全网最*|极限夸大|高');
     const userText = (sent.messages[1].content as Array<{ text?: string }>)[0].text ?? '';
-    expect(userText).toContain('r-lowest|全网最*|极限夸大|高');
+    expect(userText).toBe(AI_USER_PROMPT);
   });
 
   it('!res.ok → 按状态码映射中文错误（AiRequestError 带 code / status）', async () => {
@@ -1761,14 +1784,14 @@ describe('requestAiExtraction（重试策略：可重试一次 / 400·422 兼容
     };
     expect(sent.thinking).toEqual({ type: 'disabled' });
     expect(sent.max_tokens).toBe(12_288);
-    expect((sent.messages[1].content as Array<{ text?: string }>)[0].text).toContain('r-lowest|全网最*|极限夸大|高');
+    expect(sent.messages[0].content as string).toContain('r-lowest|全网最*|极限夸大|高');
   });
 
   it('options.rules 优先于第 3 个参数（App 传入 rulesRef.current）', async () => {
     const { fetchImpl, calls } = makeFetch(() => okResponse());
     await requestAiExtraction(DATA_URL, SETTINGS, [], { ...OPTS, fetchImpl, rules: RULES });
     const sent = JSON.parse(String(calls[0].init?.body)) as { messages: Array<{ content: unknown }> };
-    expect((sent.messages[1].content as Array<{ text?: string }>)[0].text).toContain('r-lowest|全网最*|极限夸大|高');
+    expect(sent.messages[0].content as string).toContain('r-lowest|全网最*|极限夸大|高');
   });
 
   it('5xx（可重试）：等待后原参数重试一次，第二次成功 → attempts=2、两次请求体一致', async () => {
@@ -1830,8 +1853,9 @@ describe('requestAiExtraction（重试策略：可重试一次 / 400·422 兼容
     expect(second.max_tokens).toBe(12_288);
     expect(second.temperature).toBe(0);
     const secondMessages = second.messages as Array<{ role: string; content: unknown }>;
-    expect(secondMessages[0].content).toBe(AI_SYSTEM_PROMPT);
-    expect((secondMessages[1].content as Array<{ text?: string }>)[0].text).toContain('r-lowest|全网最*|极限夸大|高');
+    expect(secondMessages[0].content as string).toContain(AI_SYSTEM_PROMPT);
+    expect(secondMessages[0].content as string).toContain('r-lowest|全网最*|极限夸大|高');
+    expect((secondMessages[1].content as Array<{ text?: string }>)[0].text).toBe(AI_USER_PROMPT);
   });
 
   it('422 同 400：兼容体重试一次', async () => {
@@ -1932,6 +1956,57 @@ describe('requestAiExtraction（重试策略：可重试一次 / 400·422 兼容
     );
     expect(isAiCancelledError(waitError)).toBe(true);
     expect(calls).toBe(1);
+  });
+
+  it('429 限流：指数退避最多重试 3 次（共 4 次请求），第 4 次成功 → attempts=4 且请求体一致', async () => {
+    const { fetchImpl, calls } = makeFetch((index) => (index <= 3 ? jsonResponse(429, '') : okResponse()));
+    const result = await requestAiExtraction(DATA_URL, SETTINGS, RULES, { ...OPTS, fetchImpl });
+    expect(calls).toHaveLength(4);
+    expect(result.attempts).toBe(4);
+    const bodies = calls.map((call) => JSON.parse(String(call.init?.body)) as Record<string, unknown>);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[3]).toEqual(bodies[0]);
+  });
+
+  it('429 持续失败：4 次请求后抛 rate-limit（attempts=4）', async () => {
+    const { fetchImpl, calls } = makeFetch(() => jsonResponse(429, ''));
+    const error = await captureAsync(requestAiExtraction(DATA_URL, SETTINGS, RULES, { ...OPTS, fetchImpl }));
+    expect(calls).toHaveLength(4);
+    expect(isAiRequestError(error)).toBe(true);
+    expect((error as AiRequestError).code).toBe('rate-limit');
+    expect((error as AiRequestError).status).toBe(429);
+    expect((error as AiRequestError).attempts).toBe(4);
+    expect((error as Error).message).toContain('限流（429）');
+  });
+
+  it('429 携带 Retry-After：优先按服务端建议等待；parseRetryAfterMs / computeRateLimitDelayMs 纯函数', async () => {
+    const withRetryAfter = (): Response =>
+      ({
+        ok: false,
+        status: 429,
+        headers: { get: (name: string) => (name.toLowerCase() === 'retry-after' ? '0' : null) },
+        text: async () => '',
+      }) as unknown as Response;
+    const { fetchImpl, calls } = makeFetch((index) => (index === 1 ? withRetryAfter() : okResponse()));
+    const result = await requestAiExtraction(DATA_URL, SETTINGS, RULES, { ...OPTS, fetchImpl });
+    expect(calls).toHaveLength(2);
+    expect(result.attempts).toBe(2);
+
+    expect(parseRetryAfterMs(new Headers({ 'retry-after': '3' }))).toBe(3000);
+    expect(parseRetryAfterMs(new Headers({ 'retry-after': 'abc' }))).toBeUndefined();
+    expect(parseRetryAfterMs(undefined)).toBeUndefined();
+    expect(parseRetryAfterMs(new Headers({ 'retry-after': '999' }))).toBe(AI_RATE_LIMIT_MAX_DELAY_MS);
+    const future = new Date(10_000).toUTCString();
+    expect(parseRetryAfterMs(new Headers({ 'retry-after': future }), 5_000)).toBe(5000);
+
+    expect(computeRateLimitDelayMs(0, 1200, 1500)).toBe(1200);
+    expect(computeRateLimitDelayMs(0, undefined, 0)).toBe(0);
+    expect(computeRateLimitDelayMs(0, undefined, 1500, () => 0.5)).toBe(1500);
+    expect(computeRateLimitDelayMs(1, undefined, 1500, () => 0.5)).toBe(3000);
+    expect(computeRateLimitDelayMs(2, undefined, 1500, () => 0.5)).toBe(6000);
+    expect(computeRateLimitDelayMs(0, undefined, 1500, () => 0)).toBe(1125);
+    expect(computeRateLimitDelayMs(0, undefined, 1500, () => 1)).toBe(1875);
+    expect(computeRateLimitDelayMs(10, undefined, 1500, () => 0.5)).toBe(AI_RATE_LIMIT_MAX_DELAY_MS);
   });
 });
 
@@ -2115,14 +2190,13 @@ describe('AI token 用量采集（usage：成本评估用）', () => {
         url: 'blob:mock-image',
         width: 800,
         height: 800,
-        trigger: 'always',
         settings: SETTINGS,
         rules: RULES,
         fetchImpl,
         retryDelayMs: 0,
       });
       expect(result.status).toBe('ok');
-      expect(result.trigger).toBe('always');
+      expect('trigger' in result).toBe(false);
       expect(result.usage).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
       expect(result.attempts).toBe(1);
 
@@ -2131,7 +2205,6 @@ describe('AI token 用量采集（usage：成本评估用）', () => {
         url: 'blob:mock-image',
         width: 800,
         height: 800,
-        trigger: 'no-text',
         settings: SETTINGS,
         rules: RULES,
         fetchImpl: noUsage.fetchImpl,
@@ -2156,7 +2229,6 @@ describe('AI token 用量采集（usage：成本评估用）', () => {
         url: 'blob:mock-image',
         width: 800,
         height: 800,
-        trigger: 'always',
         settings: SETTINGS,
         rules: RULES,
         fetchImpl,
@@ -2166,6 +2238,141 @@ describe('AI token 用量采集（usage：成本评估用）', () => {
       expect(result.attempts).toBe(2);
       expect(result.error).toContain('截断');
       expect(result.usage).toEqual({ promptTokens: 300, completionTokens: 110, totalTokens: 410 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runAiAssist 同图缓存：同 imageHash + 同规则库第二次零请求（cached=true、无 usage）；规则 / 图片 / 模型变化则重新请求', async () => {
+    stubCanvasEnv();
+    clearAiCache();
+    try {
+      const { fetchImpl, calls } = makeFetch(() => okResponseWithUsage(USAGE, AI_OK_JSON.replace('partial', 'clear')));
+      const base = {
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl,
+        retryDelayMs: 0,
+        imageHash: 'img-hash-1',
+      };
+      const first = await runAiAssist(base);
+      expect(first.status).toBe('ok');
+      expect(first.cached).toBeUndefined();
+      expect(first.attempts).toBe(1);
+      expect(first.usage).toEqual({ promptTokens: 1234, completionTokens: 234, totalTokens: 1468 });
+      expect(calls).toHaveLength(1);
+
+      // 第二次：同图 + 同规则库 + 同模型 → 缓存命中，零请求、零 token
+      const second = await runAiAssist(base);
+      expect(calls).toHaveLength(1);
+      expect(second.status).toBe('ok');
+      expect(second.cached).toBe(true);
+      expect(second.attempts).toBe(0);
+      expect(second.ms).toBe(0);
+      expect(second.usage).toBeUndefined();
+      expect(second.overall).toEqual(first.overall);
+      expect(second.quotes).toEqual(first.quotes);
+      expect(second.findings).toEqual(first.findings);
+
+      // 规则库变化（版本不同）→ 重新请求
+      const changedRules = await runAiAssist({ ...base, rules: [{ ...RULES[0], term: '全网最牛' }, RULES[1]] });
+      expect(calls).toHaveLength(2);
+      expect(changedRules.cached).toBeUndefined();
+
+      // 不同图片 hash → 重新请求
+      const otherImage = await runAiAssist({ ...base, imageHash: 'img-hash-2' });
+      expect(calls).toHaveLength(3);
+      expect(otherImage.cached).toBeUndefined();
+
+      // 不同 detail → 重新请求
+      await runAiAssist({ ...base, settings: { ...SETTINGS, detail: 'low' } });
+      expect(calls).toHaveLength(4);
+
+      // 显式关闭缓存 → 重新请求
+      await runAiAssist({ ...base, useCache: false });
+      expect(calls).toHaveLength(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runAiAssist 缓存：截断（truncated）结果不写入缓存，重审仍会请求完整输出', async () => {
+    stubCanvasEnv();
+    clearAiCache();
+    try {
+      const truncatedContent =
+        '{"readable":"partial","overall":{"conclusion":"有风险","summary":"存在风险"},"findings":[],"lines":[{"text":"全网最低价","box":[100,700,900,800],"confidence":88},{"text":"被截断的';
+      const { fetchImpl, calls } = makeFetch(() => okResponse(truncatedContent));
+      const base = {
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl,
+        retryDelayMs: 0,
+        imageHash: 'img-hash-truncated',
+      };
+      const first = await runAiAssist(base);
+      expect(first.status).toBe('ok');
+      expect(first.truncated).toBe(true);
+      const second = await runAiAssist(base);
+      expect(calls).toHaveLength(2);
+      expect(second.cached).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('runAiAssist 缓存：失败结果不缓存；无 imageHash 不读写缓存（每次均请求）', async () => {
+    stubCanvasEnv();
+    clearAiCache();
+    try {
+      const fail = makeFetch(() => jsonResponse(500, 'boom'));
+      const failed = await runAiAssist({
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl: fail.fetchImpl,
+        retryDelayMs: 0,
+        imageHash: 'img-hash-fail',
+      });
+      expect(failed.status).toBe('error');
+
+      // 失败不入缓存：同一 hash 再次调用仍发请求，成功后写入缓存
+      const retryFetch = makeFetch(() => okResponseWithUsage(USAGE));
+      const ok = await runAiAssist({
+        url: 'blob:mock-image',
+        width: 800,
+        height: 800,
+        settings: SETTINGS,
+        rules: RULES,
+        fetchImpl: retryFetch.fetchImpl,
+        retryDelayMs: 0,
+        imageHash: 'img-hash-fail',
+      });
+      expect(ok.status).toBe('ok');
+      expect(retryFetch.calls).toHaveLength(1);
+
+      // 无 imageHash：不启用缓存，两次调用各发一次请求
+      const noHash = makeFetch(() => okResponseWithUsage(USAGE));
+      for (let i = 0; i < 2; i += 1) {
+        await runAiAssist({
+          url: 'blob:mock-image',
+          width: 800,
+          height: 800,
+          settings: SETTINGS,
+          rules: RULES,
+          fetchImpl: noHash.fetchImpl,
+          retryDelayMs: 0,
+        });
+      }
+      expect(noHash.calls).toHaveLength(2);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -2201,21 +2408,23 @@ describe('testAiConnection（注入假 fetch）', () => {
 
 /* ------------------------- audit：AI 命中判定与统计 ----------------------- */
 
-describe('audit：AI 命中一律按疑似 + 标签', () => {
-  it('hitIsDefinite 对 AI 命中（ai / ai-direct）恒为 false（即使精确且高置信度）', () => {
-    const aiHit = makeHit({ origin: 'ai', certainty: 'exact', lowConfidence: false });
-    const directHit = makeHit({ origin: 'ai-direct', certainty: 'exact', lowConfidence: false });
-    expect(hitIsDefinite(aiHit)).toBe(false);
-    expect(hitIsDefinite(directHit)).toBe(false);
+describe('audit：AI 命中定级与标签', () => {
+  it('hitIsDefinite：origin=ai（含缺省兜底）且精确、非低置信度为确定；ai-direct / 低置信度均非确定', () => {
+    expect(hitIsDefinite(makeHit({ origin: 'ai', certainty: 'exact', lowConfidence: false }))).toBe(true);
+    expect(hitIsDefinite(makeHit({ origin: 'ai', certainty: 'fuzzy', similarity: 0.75 }))).toBe(false);
+    expect(hitIsDefinite(makeHit({ origin: 'ai', lowConfidence: true }))).toBe(false);
+    expect(hitIsDefinite(makeHit({ origin: 'ai-direct', certainty: 'exact', lowConfidence: false }))).toBe(false);
+    // origin 缺省（历史数据）与 hitRiskTier / 导出同一兜底：视为 'ai'
     expect(hitIsDefinite(makeHit({}))).toBe(true);
+    expect(hitIsDefinite(makeHit({ certainty: 'fuzzy', similarity: 0.75 }))).toBe(false);
   });
 
-  it('hitCertaintyLabel：确定 / 疑似 / 疑似（低置信度）/ 疑似（AI 转写）/ 疑似（AI 直接识别）', () => {
-    expect(hitCertaintyLabel(makeHit({ origin: 'ai-direct' }))).toBe('疑似（AI 直接识别）');
-    expect(hitCertaintyLabel(makeHit({ origin: 'ai' }))).toBe('疑似（AI 转写）');
-    expect(hitCertaintyLabel(makeHit({ certainty: 'fuzzy', similarity: 0.8 }))).toBe('疑似');
-    expect(hitCertaintyLabel(makeHit({ lowConfidence: true }))).toBe('疑似（低置信度）');
-    expect(hitCertaintyLabel(makeHit({}))).toBe('确定');
+  it('hitCertaintyLabel：AI 判定（等级）/ 疑似（AI 转写·低置信度）/ 确定（AI 转写）/ 疑似（AI 转写）', () => {
+    expect(hitCertaintyLabel(makeHit({ origin: 'ai-direct', aiRiskLevel: 'high' }))).toBe('AI 判定（高）');
+    expect(hitCertaintyLabel(makeHit({ origin: 'ai-direct' }))).toBe('AI 判定');
+    expect(hitCertaintyLabel(makeHit({ origin: 'ai', lowConfidence: true }))).toBe('疑似（AI 转写·低置信度）');
+    expect(hitCertaintyLabel(makeHit({ origin: 'ai' }))).toBe('确定（AI 转写）');
+    expect(hitCertaintyLabel(makeHit({ certainty: 'fuzzy', similarity: 0.8 }))).toBe('疑似（AI 转写）');
   });
 
   it('hitModeLabel：虚拟规则 ai-direct → AI 语义判定；其余沿用匹配方式标签', () => {
@@ -2236,11 +2445,16 @@ describe('audit：AI 命中一律按疑似 + 标签', () => {
     expect(aiOverallLevelLabel('gray')).toBe('灰度');
   });
 
-  it('仅 AI 命中 → deriveStatus 为 suspected（绝不升级为 violation）', () => {
+  it('仅 AI 命中（含 ai-direct）→ 按命中档定级：high → violation，medium → suspected', () => {
     const aiHits = [makeHit({ origin: 'ai' }), makeHit({ id: 'hit-2', origin: 'ai-direct', severity: 'high' })];
-    expect(deriveStatus(aiHits)).toBe('suspected');
-    // 与确定 OCR 命中混合时仍可为 violation
-    expect(deriveStatus([...aiHits, makeHit({ id: 'hit-3' })])).toBe('violation');
+    expect(deriveStatusFromAi(undefined, aiHits)).toBe('violation');
+    // 中/低档 → 疑似
+    const mildHits = [
+      makeHit({ origin: 'ai', severity: 'medium' }),
+      makeHit({ id: 'hit-2', origin: 'ai-direct', severity: 'low' }),
+    ];
+    expect(deriveStatusFromAi(undefined, mildHits)).toBe('suspected');
+    expect(deriveStatusFromAi(undefined, [])).toBe('passed');
   });
 
   it('computeReviewSummary 统计 aiAssisted / aiFailed / aiHits / aiDirectHits / aiGrayFindings', () => {
@@ -2262,7 +2476,6 @@ describe('audit：AI 命中一律按疑似 + 标签', () => {
         matches: [makeHit({ origin: 'ai-direct', aiRiskLevel: 'high' })],
         ai: {
           status: 'ok',
-          trigger: 'no-text',
           quotes: [],
           overall: { conclusion: 'risky', level: 'high', summary: 's' },
           findings: [makeFinding({ riskLevel: 'gray' }), makeFinding({ riskLevel: 'high' })],
@@ -2274,7 +2487,7 @@ describe('audit：AI 命中一律按疑似 + 标签', () => {
         name: 'b.png',
         status: 'passed',
         matches: [],
-        ai: { status: 'error', error: 'x', trigger: 'always' },
+        ai: { status: 'error', error: 'x' },
       },
       {
         ...base,
@@ -2282,7 +2495,7 @@ describe('audit：AI 命中一律按疑似 + 标签', () => {
         name: 'c.png',
         status: 'passed',
         matches: [],
-        ai: { status: 'skipped', trigger: 'no-text', reason: '未配置 API Key' },
+        ai: { status: 'skipped', reason: '未配置 API Key' },
       },
       {
         ...base,
@@ -2296,12 +2509,14 @@ describe('audit：AI 命中一律按疑似 + 标签', () => {
     const summary = computeReviewSummary(items);
     expect(summary.aiAssisted).toBe(1);
     expect(summary.aiFailed).toBe(1);
-    expect(summary.aiHits).toBe(2);
+    // v17：aiHits 累加全部命中（已无本地 OCR 命中）
+    expect(summary.aiHits).toBe(3);
     expect(summary.aiDirectHits).toBe(1);
     expect(summary.aiGrayFindings).toBe(1);
     expect(summary.totalHits).toBe(3);
-    // AI 命中一律不计确定，因此计入 fuzzyHits（非确定命中）：item1 的 1 条 + item4 的 1 条
-    expect(summary.fuzzyHits).toBe(2);
+    // fuzzyHits = 非确定命中（!hitIsDefinite）：item1 的 ai-direct（1 条）；
+    // item4 的 2 条命中为 origin='ai' / 缺省（兜底视为 ai）且精确非低置信度 → 确定，不计入
+    expect(summary.fuzzyHits).toBe(1);
     // 空列表全 0
     const empty = computeReviewSummary([]);
     expect(empty.aiAssisted).toBe(0);

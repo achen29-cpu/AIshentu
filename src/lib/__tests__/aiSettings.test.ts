@@ -54,32 +54,56 @@ function readSettingsPayload(): Record<string, unknown> {
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
 }
 
-describe('AI 设置：默认值与清洗', () => {
-  it('空存储返回默认值（默认关闭、deepseek-flash、官方 Base URL、original、always=true、rememberKey=true）', () => {
+describe('AI 设置 v3：默认值与清洗', () => {
+  it('空存储返回默认值（无 enabled / always，版本 3）', () => {
     const settings = loadAiSettings();
     expect(settings).toEqual(DEFAULT_AI_SETTINGS);
-    expect(settings.enabled).toBe(false);
     expect(settings.apiKey).toBe('');
     expect(settings.model).toBe('deepseek-flash');
     expect(settings.baseUrl).toBe('https://api.deepseek.com');
     expect(settings.detail).toBe('original');
-    // v16：默认全量 AI 主审（always 缺省视为 true）
-    expect(settings.always).toBe(true);
     expect(settings.rememberKey).toBe(true);
-    expect(AI_SETTINGS_STORAGE_VERSION).toBe(2);
+    expect(AI_SETTINGS_STORAGE_VERSION).toBe(3);
+    // v17：enabled / always 两个开关已移除
+    expect(settings).not.toHaveProperty('enabled');
+    expect(settings).not.toHaveProperty('always');
+    expect(Object.keys(DEFAULT_AI_SETTINGS).sort()).toEqual(
+      ['apiKey', 'baseUrl', 'detail', 'model', 'rememberKey'].sort(),
+    );
   });
 
-  it('normalizeAiSettings：always 缺省视为 true，显式 false 保留；其余字段清洗规则不变', () => {
-    expect(normalizeAiSettings(undefined).always).toBe(true);
-    expect(normalizeAiSettings({}).always).toBe(true);
-    expect(normalizeAiSettings({ always: undefined }).always).toBe(true);
-    expect(normalizeAiSettings({ always: false }).always).toBe(false);
-    expect(normalizeAiSettings({ always: true }).always).toBe(true);
-    // 非布尔真值不当作 false：只有显式 false 才关闭全量
-    expect(normalizeAiSettings({ always: 0 as unknown as boolean }).always).toBe(true);
-    // enabled 仍默认 false（不因 always 变化而改变）
-    expect(normalizeAiSettings({}).enabled).toBe(false);
-    expect(normalizeAiSettings({ enabled: true, always: false })).toMatchObject({ enabled: true, always: false });
+  it('normalizeAiSettings：静默丢弃 enabled / always（旧调用点 / 旧脚本传入也不报错）', () => {
+    const legacyInput = {
+      enabled: true,
+      always: false,
+      apiKey: '  sk-x  ',
+      model: 'deepseek-flash',
+      baseUrl: 'https://api.deepseek.com/',
+      detail: 'low',
+      rememberKey: false,
+    } as unknown as Partial<AiSettings>;
+    const normalized = normalizeAiSettings(legacyInput);
+    expect(normalized).toEqual({
+      apiKey: 'sk-x',
+      model: 'deepseek-flash',
+      baseUrl: 'https://api.deepseek.com',
+      detail: 'low',
+      rememberKey: false,
+    });
+    expect(normalized).not.toHaveProperty('enabled');
+    expect(normalized).not.toHaveProperty('always');
+    // 空入参：只返回 5 个字段，rememberKey 默认 true
+    expect(normalizeAiSettings(undefined)).toEqual({
+      apiKey: '',
+      model: DEEPSEEK_DEFAULT_MODEL,
+      baseUrl: DEEPSEEK_DEFAULT_BASE_URL,
+      detail: 'original',
+      rememberKey: true,
+    });
+    expect(normalizeAiSettings(null)).toEqual(DEFAULT_AI_SETTINGS);
+    expect(normalizeAiSettings({})).toEqual(DEFAULT_AI_SETTINGS);
+    // rememberKey 只有显式 false 才为 false
+    expect(normalizeAiSettings({ rememberKey: 0 as unknown as boolean }).rememberKey).toBe(true);
   });
 
   it('normalize：model 空回退默认、baseUrl 仅 http/https 并去尾斜杠、detail 仅 low/original', () => {
@@ -114,16 +138,18 @@ describe('AI 设置：默认值与清洗', () => {
     expect(normalizeAiModel('my-gateway/qwen-vl-max')).toBe('my-gateway/qwen-vl-max');
   });
 
-  it('损坏的 JSON / 非对象载荷回退默认值', () => {
+  it('损坏的 JSON / 非对象载荷回退默认值（不抛错）', () => {
     local.setItem(AI_SETTINGS_STORAGE_KEY, '{broken json');
     expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
     local.setItem(AI_SETTINGS_STORAGE_KEY, '"just a string"');
     expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
     local.setItem(AI_SETTINGS_STORAGE_KEY, 'null');
     expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
+    local.setItem(AI_SETTINGS_STORAGE_KEY, '[1,2,3]');
+    expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
   });
 
-  it('加载时清洗非法字段（model/baseUrl/detail/布尔值）；旧版载荷（version 1）迁移为 always=true 并回写 version 2', () => {
+  it('加载时清洗非法字段（model/baseUrl/detail/布尔值）', () => {
     local.setItem(
       AI_SETTINGS_STORAGE_KEY,
       JSON.stringify({
@@ -137,24 +163,19 @@ describe('AI 设置：默认值与清洗', () => {
       }),
     );
     const settings = loadAiSettings();
-    expect(settings.enabled).toBe(false);
     expect(settings.model).toBe(DEEPSEEK_DEFAULT_MODEL);
     expect(settings.baseUrl).toBe(DEEPSEEK_DEFAULT_BASE_URL);
     expect(settings.detail).toBe('original');
-    // 旧版载荷一次性迁移：always 强制为 true（缺省也视为 true）
-    expect(settings.always).toBe(true);
     // rememberKey 只有显式 false 才为 false；0 / 'yes' 等按默认 true
     expect(settings.rememberKey).toBe(true);
-    // 迁移后已回写为 version 2
     const payload = readSettingsPayload();
-    expect(payload.version).toBe(2);
-    expect(payload.always).toBe(true);
+    expect(payload.version).toBe(3);
     expect('apiKey' in payload).toBe(false);
   });
 });
 
-describe('AI 设置：v1 → v2 一次性迁移（默认全量 AI 主审）', () => {
-  it('旧版 v1 存储（always=false）加载后强制 always=true，并以 version 2 回写（保留其余字段、不含 apiKey）', () => {
+describe('AI 设置 v3：v1 / v2 → v3 一次性迁移', () => {
+  it('v1 载荷（enabled/always 均为 true）+ 已存 Key → v3 载荷、无两字段、Key 仍在、可直接审核', () => {
     local.setItem(
       AI_SETTINGS_STORAGE_KEY,
       JSON.stringify({
@@ -169,73 +190,103 @@ describe('AI 设置：v1 → v2 一次性迁移（默认全量 AI 主审）', ()
     );
     local.setItem(AI_KEY_STORAGE_KEY, 'sk-legacy-key');
     const settings = loadAiSettings();
-    expect(settings.always).toBe(true);
-    expect(settings.enabled).toBe(true);
     expect(settings.model).toBe('deepseek-flash');
     expect(settings.baseUrl).toBe('https://api.deepseek.com');
     expect(settings.detail).toBe('low');
     expect(settings.rememberKey).toBe(true);
     expect(settings.apiKey).toBe('sk-legacy-key');
+    expect(settings).not.toHaveProperty('enabled');
+    expect(settings).not.toHaveProperty('always');
+    // v17：填过 Key 即「已就绪」，不再需要「启用」
+    expect(isAiReady(settings)).toBe(true);
 
     const payload = readSettingsPayload();
-    expect(payload.version).toBe(2);
-    expect(payload.always).toBe(true);
-    expect(payload.enabled).toBe(true);
-    expect(payload.model).toBe('deepseek-flash');
-    expect(payload.baseUrl).toBe('https://api.deepseek.com');
-    expect(payload.detail).toBe('low');
-    expect(payload.rememberKey).toBe(true);
+    expect(payload).toEqual({
+      version: 3,
+      model: 'deepseek-flash',
+      baseUrl: 'https://api.deepseek.com',
+      detail: 'low',
+      rememberKey: true,
+    });
+    expect('enabled' in payload).toBe(false);
+    expect('always' in payload).toBe(false);
     expect('apiKey' in payload).toBe(false);
     expect(JSON.stringify(payload)).not.toContain('sk-legacy-key');
   });
 
-  it('缺少 version 字段的载荷同样按旧版迁移（always=true + 回写 version 2）', () => {
+  it('v2 载荷（enabled=false / always=true）→ v3 载荷，两字段被静默丢弃', () => {
     local.setItem(
       AI_SETTINGS_STORAGE_KEY,
-      JSON.stringify({ enabled: false, model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com', detail: 'original', always: false, rememberKey: true }),
+      JSON.stringify({
+        version: 2,
+        enabled: false,
+        model: 'deepseek-flash',
+        baseUrl: 'https://api.deepseek.com',
+        detail: 'original',
+        always: true,
+        rememberKey: true,
+      }),
     );
-    expect(loadAiSettings().always).toBe(true);
-    const payload = readSettingsPayload();
-    expect(payload.version).toBe(2);
-    expect(payload.always).toBe(true);
-  });
-
-  it('已是 version 2 且显式 always=false 的用户保持 false，且不被重复回写', () => {
-    const raw = JSON.stringify({
-      version: 2,
-      enabled: true,
-      model: 'deepseek-flash',
-      baseUrl: 'https://api.deepseek.com',
-      detail: 'original',
-      always: false,
-      rememberKey: true,
-    });
-    local.setItem(AI_SETTINGS_STORAGE_KEY, raw);
+    local.setItem(AI_KEY_STORAGE_KEY, 'sk-v2-key');
     const settings = loadAiSettings();
-    expect(settings.always).toBe(false);
-    expect(settings.enabled).toBe(true);
-    // 载荷原样保留（version 2、always=false）
-    expect(readSettingsPayload()).toEqual(JSON.parse(raw));
-    expect(local.getItem(AI_SETTINGS_STORAGE_KEY)).toBe(raw);
+    expect(settings.apiKey).toBe('sk-v2-key');
+    expect(settings).not.toHaveProperty('enabled');
+    expect(settings).not.toHaveProperty('always');
+    expect(readSettingsPayload()).toEqual({
+      version: 3,
+      model: 'deepseek-flash',
+      baseUrl: 'https://api.deepseek.com',
+      detail: 'original',
+      rememberKey: true,
+    });
   });
 
-  it('version 2 但缺省 always 字段 → 视为 true（默认全量），且不再触发迁移回写', () => {
+  it('缺少 version 字段的载荷同样按旧版迁移（回写 version 3）', () => {
+    local.setItem(
+      AI_SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        enabled: false,
+        model: 'deepseek-flash',
+        baseUrl: 'https://api.deepseek.com',
+        detail: 'original',
+        always: false,
+        rememberKey: true,
+      }),
+    );
+    loadAiSettings();
+    const payload = readSettingsPayload();
+    expect(payload.version).toBe(3);
+    expect('enabled' in payload).toBe(false);
+    expect('always' in payload).toBe(false);
+  });
+
+  it('已是 v3 时不重复回写（setItem 不被调用）', () => {
     const raw = JSON.stringify({
-      version: 2,
-      enabled: false,
+      version: 3,
       model: 'deepseek-flash',
       baseUrl: 'https://api.deepseek.com',
       detail: 'original',
       rememberKey: true,
     });
     local.setItem(AI_SETTINGS_STORAGE_KEY, raw);
-    expect(loadAiSettings().always).toBe(true);
+    const setItemSpy = vi.spyOn(local, 'setItem');
+    loadAiSettings();
+    expect(setItemSpy).not.toHaveBeenCalled();
     expect(local.getItem(AI_SETTINGS_STORAGE_KEY)).toBe(raw);
   });
 
-  it('迁移回写失败（存储抛异常）时静默忽略，本次会话仍以 always=true 生效', () => {
+  it('旧版载荷迁移时会回写一次（setItem 被调用 1 次）', () => {
+    local.setItem(AI_SETTINGS_STORAGE_KEY, JSON.stringify({ version: 2, enabled: true, always: false }));
+    const setItemSpy = vi.spyOn(local, 'setItem');
+    loadAiSettings();
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+    expect(readSettingsPayload().version).toBe(3);
+  });
+
+  it('迁移回写失败（存储抛异常）时静默忽略，本次会话仍以内存态生效', () => {
     const throwing: Storage = {
-      getItem: (key: string): string | null => (key === AI_SETTINGS_STORAGE_KEY ? JSON.stringify({ version: 1, always: false }) : null),
+      getItem: (key: string): string | null =>
+        key === AI_SETTINGS_STORAGE_KEY ? JSON.stringify({ version: 1, enabled: false, always: false }) : null,
       setItem: (): void => {
         throw new Error('QuotaExceededError');
       },
@@ -246,35 +297,33 @@ describe('AI 设置：v1 → v2 一次性迁移（默认全量 AI 主审）', ()
     } as Storage;
     vi.stubGlobal('window', { localStorage: throwing, sessionStorage: session });
     expect(() => loadAiSettings()).not.toThrow();
-    expect(loadAiSettings().always).toBe(true);
+    expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
   });
 });
 
-describe('AI 设置：保存 / 加载往返', () => {
+describe('AI 设置 v3：保存 / 加载往返', () => {
   const full: AiSettings = {
-    enabled: true,
     apiKey: 'sk-test-fake-key',
     model: 'deepseek-flash',
     baseUrl: 'https://api.deepseek.com/',
     detail: 'low',
-    always: true,
     rememberKey: true,
   };
 
-  it('保存后加载得到同一配置（key 存 localStorage，配置载荷不含 apiKey、version 写 2）', () => {
+  it('保存后加载得到同一配置（key 存 localStorage，配置载荷不含 apiKey、version 写 3）', () => {
     saveAiSettings(full);
     const loaded = loadAiSettings();
     expect(loaded).toEqual({ ...full, baseUrl: 'https://api.deepseek.com' });
     const payload = readSettingsPayload();
-    expect(payload.version).toBe(2);
-    expect(payload.enabled).toBe(true);
+    expect(payload.version).toBe(3);
     expect(payload.model).toBe('deepseek-flash');
     expect(payload.baseUrl).toBe('https://api.deepseek.com');
     expect(payload.detail).toBe('low');
-    expect(payload.always).toBe(true);
     expect(payload.rememberKey).toBe(true);
-    // 配置载荷里绝不含 apiKey
+    // 配置载荷里绝不含 apiKey，也没有 enabled / always
     expect('apiKey' in payload).toBe(false);
+    expect('enabled' in payload).toBe(false);
+    expect('always' in payload).toBe(false);
     expect(local.getItem(AI_KEY_STORAGE_KEY)).toBe('sk-test-fake-key');
     expect(session.getItem(AI_KEY_STORAGE_KEY)).toBeNull();
   });
@@ -328,26 +377,21 @@ describe('AI 设置：保存 / 加载往返', () => {
     expect(loadAiSettings().model).toBe('deepseek-v4-pro');
   });
 
-  it('显式关闭全量（always=false）保存后：载荷 version 2 + always=false，重新加载仍为 false（不触发迁移）', () => {
-    saveAiSettings({ ...full, always: false });
-    const payload = readSettingsPayload();
-    expect(payload.version).toBe(2);
-    expect(payload.always).toBe(false);
-    expect(loadAiSettings().always).toBe(false);
-    // 再存一次仍是 false（幂等）
-    expect(readSettingsPayload().always).toBe(false);
+  it('重复保存幂等（不会触发 v3 迁移逻辑）', () => {
+    saveAiSettings(full);
+    saveAiSettings(full);
+    expect(readSettingsPayload().version).toBe(3);
+    expect(loadAiSettings()).toEqual({ ...full, baseUrl: 'https://api.deepseek.com' });
   });
 });
 
-describe('AI 设置：clearAiSettings 与 isAiReady', () => {
+describe('AI 设置 v3：clearAiSettings 与 isAiReady', () => {
   it('clearAiSettings 清空配置与两侧 Key', () => {
     saveAiSettings({
-      enabled: true,
       apiKey: 'sk-clear',
       model: 'deepseek-flash',
       baseUrl: 'https://api.deepseek.com',
       detail: 'original',
-      always: false,
       rememberKey: false,
     });
     expect(local.getItem(AI_SETTINGS_STORAGE_KEY)).not.toBeNull();
@@ -359,19 +403,19 @@ describe('AI 设置：clearAiSettings 与 isAiReady', () => {
     expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
   });
 
-  it('isAiReady：需同时 enabled 且有非空 Key', () => {
-    expect(isAiReady({ ...DEFAULT_AI_SETTINGS, enabled: true, apiKey: 'sk-x' })).toBe(true);
-    expect(isAiReady({ ...DEFAULT_AI_SETTINGS, enabled: true, apiKey: '   ' })).toBe(false);
-    expect(isAiReady({ ...DEFAULT_AI_SETTINGS, enabled: false, apiKey: 'sk-x' })).toBe(false);
+  it('isAiReady：只看 apiKey 是否非空（没有 enabled 概念）', () => {
+    expect(isAiReady({ ...DEFAULT_AI_SETTINGS, apiKey: 'sk-x' })).toBe(true);
+    expect(isAiReady({ ...DEFAULT_AI_SETTINGS, apiKey: '   ' })).toBe(false);
     expect(isAiReady(DEFAULT_AI_SETTINGS)).toBe(false);
+    // 旧载荷里 enabled=false 也不再影响就绪判定
+    const legacy = { ...DEFAULT_AI_SETTINGS, apiKey: 'sk-x', enabled: false } as unknown as AiSettings;
+    expect(isAiReady(legacy)).toBe(true);
   });
 
   it('存储不可用（无 window / 抛异常）时静默降级，不抛错', () => {
     vi.unstubAllGlobals();
     expect(loadAiSettings()).toEqual(DEFAULT_AI_SETTINGS);
-    expect(() =>
-      saveAiSettings({ ...DEFAULT_AI_SETTINGS, enabled: true, apiKey: 'sk-x' }),
-    ).not.toThrow();
+    expect(() => saveAiSettings({ ...DEFAULT_AI_SETTINGS, apiKey: 'sk-x' })).not.toThrow();
     expect(() => clearAiSettings()).not.toThrow();
     // window 存在但 localStorage 访问抛异常
     vi.stubGlobal('window', {

@@ -18,6 +18,15 @@ interface StatTile {
   hint?: string;
 }
 
+/** 「待复核」卡 hint：已复核 N · AI 累计 X tokens（tokens 为 0 时不显示） */
+function buildReviewHint(summary: ReviewSummary): string | undefined {
+  const parts: string[] = [];
+  const reviewed = summary.confirmed + summary.falsePositive;
+  if (reviewed > 0) parts.push(`已复核 ${reviewed}`);
+  if (summary.aiTotalTokens > 0) parts.push(`AI 累计 ${summary.aiTotalTokens} tokens`);
+  return parts.length ? parts.join(' · ') : undefined;
+}
+
 /** 顶部统计条：点击卡片可同步切换队列筛选 */
 export default function StatsBar({ summary, filter, onFilter }: StatsBarProps) {
   const tiles: StatTile[] = [
@@ -32,14 +41,14 @@ export default function StatsBar({ summary, filter, onFilter }: StatsBarProps) {
     { key: 'violation', label: '违规', value: summary.violation, tone: 'high', icon: ShieldAlert },
     { key: 'suspected', label: '疑似', value: summary.suspected, tone: 'medium', icon: CircleAlert },
     { key: 'passed', label: '通过', value: summary.passed, tone: 'pass', icon: CircleCheck },
-    { key: 'failed', label: '识别失败', value: summary.failed, tone: 'fail', icon: CircleX },
+    { key: 'failed', label: '审核失败', value: summary.failed, tone: 'fail', icon: CircleX },
     {
       key: 'unreviewed',
       label: '待复核',
       value: summary.unreviewed,
       tone: 'review',
       icon: ClipboardCheck,
-      hint: summary.confirmed + summary.falsePositive > 0 ? `已复核 ${summary.confirmed + summary.falsePositive}` : undefined,
+      hint: buildReviewHint(summary),
     },
   ];
 

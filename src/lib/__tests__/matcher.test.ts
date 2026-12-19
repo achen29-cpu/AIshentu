@@ -7,7 +7,7 @@ import {
   matchRules,
   normalizeText,
 } from '../matcher';
-import { deriveStatus } from '../audit';
+import { deriveStatusFromAi } from '../audit';
 import type { OcrLine, OcrResult, OcrWord, Rule } from '../types';
 
 function makeRule(partial: Partial<Rule> & Pick<Rule, 'term'>): Rule {
@@ -181,14 +181,17 @@ describe('正则规则', () => {
 });
 
 describe('OCR 容错（编辑距离 + 混淆字）', () => {
-  it('4 字词允许 1 个字符替换，标记为疑似，相似度 0.75', () => {
+  it('4 字词允许 1 个字符替换，标记为 fuzzy，相似度 0.75（纯容错命中转疑似）', () => {
     const doc = buildDocFromText('无效退欵 请放心购买');
     const hits = matchRules(doc, [makeRule({ term: '无效退款' })]);
     expect(hits).toHaveLength(1);
     expect(hits[0].certainty).toBe('fuzzy');
     expect(hits[0].similarity).toBeCloseTo(0.75, 2);
     expect(hits[0].matchedText).toBe('无效退欵');
-    expect(deriveStatus(hits)).toBe('suspected');
+    expect(deriveStatusFromAi(undefined, hits)).toBe('suspected');
+
+    const mediumHits = matchRules(doc, [makeRule({ term: '无效退款', severity: 'medium' })]);
+    expect(deriveStatusFromAi(undefined, mediumHits)).toBe('suspected');
   });
 
   it('漏字（3 字窗口）也能容错命中', () => {
@@ -272,7 +275,7 @@ describe('跨行拼接与坐标映射', () => {
   });
 
   it('词框向右外扩时，命中框右边界收敛到行内下一个未命中词的起始位置', () => {
-    // 真实 tesseract 输出：词「根治」的框向右覆盖到行尾（含「辣症」）
+    // 真实词框向右外扩：词「根治」的框向右覆盖到行尾（含「辣症」）
     const words: OcrWord[] = [
       { text: '7', bbox: { x: 94, y: 253, w: 41, h: 59 }, confidence: 96 },
       { text: '天', bbox: { x: 150, y: 251, w: 64, h: 71 }, confidence: 96 },
@@ -355,18 +358,18 @@ describe('重叠命中合并与低置信度', () => {
     expect(hitsLow).toHaveLength(1);
     expect(hitsLow[0].lowConfidence).toBe(true);
     expect(hitsLow[0].avgConfidence).toBe(40);
-    expect(deriveStatus(hitsLow)).toBe('suspected');
+    expect(deriveStatusFromAi(undefined, hitsLow)).toBe('suspected');
 
     const ocrHigh = makeOcr([{ words: ['全网最低价'], y: 100, x: 0, conf: 90 }]);
     const hitsHigh = matchRules(buildDocFromOcr(ocrHigh), [makeRule({ term: '全网最*', mode: 'phrase' })]);
     expect(hitsHigh[0].lowConfidence).toBe(false);
-    expect(deriveStatus(hitsHigh)).toBe('violation');
+    expect(deriveStatusFromAi(undefined, hitsHigh)).toBe('violation');
   });
 
   it('无命中时状态为通过', () => {
     const doc = buildDocFromText('纯棉T恤 舒适透气 亲肤面料');
     const hits = matchRules(doc, [makeRule({ term: '根治' }), makeRule({ term: '全网最*', mode: 'phrase' })]);
     expect(hits).toHaveLength(0);
-    expect(deriveStatus(hits)).toBe('passed');
+    expect(deriveStatusFromAi(undefined, hits)).toBe('passed');
   });
 });

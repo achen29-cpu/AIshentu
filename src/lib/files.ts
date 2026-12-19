@@ -35,6 +35,17 @@ export function validateImageFile(file: File): string | null {
   return null;
 }
 
+/** 加载图片元素（读取 naturalWidth / naturalHeight，用于入队校验与坐标换算）；从已删除的 ocr.ts 迁入（历史位置），行为不变 */
+export function loadImageElement(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('图片解码失败'));
+    image.src = url;
+  });
+}
+
 /** 递归读取 FileSystemEntry（文件或文件夹） */
 async function readEntry(entry: FileSystemEntry, out: File[]): Promise<void> {
   if (entry.isFile) {

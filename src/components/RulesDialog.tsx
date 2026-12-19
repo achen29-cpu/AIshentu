@@ -155,7 +155,7 @@ function AddRuleForm({ onAdd, onCancel }: AddRuleFormProps) {
         <span className="add-rule-hint">
           {mode === 'word' && '精确词：支持别名，长度 ≥3 允许 1 个字符容错，≥6 允许 2 个；'}
           {mode === 'phrase' && '话术通配：* 匹配 0-4 个任意字符，如 加*微信、最*便宜；'}
-          {mode === 'regex' && '正则：可写 /pattern/flags 或裸表达式，作用于归一化文本，匹配不到时回退 OCR 原文；'}
+          {mode === 'regex' && '正则：可写 /pattern/flags 或裸表达式，作用于归一化文本，匹配不到时回退转写原文；'}
           豁免短语：命中片段落在其中时不报（支持 * 通配）
         </span>
         <div className="add-rule-actions">
@@ -237,7 +237,7 @@ export default function RulesDialog({
         <div>
           <h2>违禁词规则库</h2>
           <p>
-            内置词库：{BUILTIN_LIBRARY_LABEL} · 共 {rules.length} 条 / {categories.length} 类；自有规则可导入，全部在浏览器本地匹配；规则库自动保存在本机浏览器。
+            内置词库：{BUILTIN_LIBRARY_LABEL} · 共 {rules.length} 条 / {categories.length} 类；自有规则可导入，启用的规则将随图片发送给 AI，并在浏览器内复核；规则库自动保存在本机浏览器。
           </p>
         </div>
         <button type="button" className="icon-btn" onClick={onClose} title="关闭">

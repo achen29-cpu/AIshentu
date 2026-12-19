@@ -448,7 +448,7 @@ function compileRules(rules: Rule[]): Compiled[] {
       const needle = normalizeText(variant);
       if (!needle) continue;
       let maxDist = 0;
-      if (rule.mode === 'word') {
+      if (rule.mode === 'word' && !/[0-9%]/.test(needle)) {
         if (needle.length >= 6) maxDist = 2;
         else if (needle.length >= 3) maxDist = 1;
       }
@@ -792,8 +792,8 @@ function buildHitFromCluster(doc: NormalizedDoc, cluster: RawMatch[]): MatchHit 
       b.similarity - a.similarity,
   );
   const primary = refs[0];
-  const certainty: Certainty = refs.some((r) => r.certainty === 'exact') ? 'exact' : 'fuzzy';
-  const similarity = Math.max(...refs.map((r) => r.similarity));
+  // 避免低风险精确词将同位置的高风险模糊词提升为确定命中。
+  const { certainty, similarity } = primary;
   const wordIndexes = wordIndexesForSpan(doc, start, end);
   const avgConfidence = avgWordConfidence(doc, wordIndexes);
   const lowConfidence = avgConfidence !== null && avgConfidence < LOW_CONFIDENCE_THRESHOLD;

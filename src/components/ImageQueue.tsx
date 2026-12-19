@@ -135,7 +135,7 @@ export default function ImageQueue({
       <div className="panel-head">
         <div className="panel-title">
           <Images size={16} />
-          <span>待审图片</span>
+          <span>图片队列</span>
           <span className="count-pill">{totalCount}</span>
         </div>
         <button type="button" className="icon-btn" onClick={onCollapse} title="收起队列">

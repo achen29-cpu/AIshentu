@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
-import { Alert, Snackbar } from '@mui/material';
+import { Alert, Dialog, Snackbar } from '@mui/material';
 import { Upload } from 'lucide-react';
 import TopBar from './components/TopBar';
 import StatsBar from './components/StatsBar';
@@ -12,8 +12,9 @@ import RulesDialog from './components/RulesDialog';
 import ImportRulesDialog from './components/ImportRulesDialog';
 import AiSettingsDialog from './components/AiSettingsDialog';
 import AiRuleDialog from './components/AiRuleDialog';
-import { computeReviewSummary, deriveStatus, matchesFilter, STATUS_LABEL } from './lib/audit';
-import { matchAiFindings, matchAiQuotes, mergeAiResults, runAiAssist, shouldTriggerAi } from './lib/ai';
+import { aiStatusError, computeReviewSummary, deriveStatusFromAi, matchesFilter, STATUS_LABEL } from './lib/audit';
+import { planImageTiles, AI_BATCH_CONFIRM_THRESHOLD, matchAiFindings, matchAiQuotes, mergeAiResults, runAiAssist } from './lib/ai';
+import { computeImageHash } from './lib/aiCache';
 import {
   buildRuleDraftFromFinding,
   buildRuleDraftFromHit,
@@ -30,41 +31,30 @@ import {
 } from './lib/aiSettings';
 import type { AiSettings } from './lib/aiSettings';
 import { generateDemoImages } from './lib/demoImages';
-import { collectDroppedFiles, extractClipboardImageFiles, readClipboardImages, renamePastedImageFile, validateImageFile } from './lib/files';
-import { matchOcr } from './lib/matcher';
 import {
-  OcrCancelledError,
-  buildOcrResult,
-  createOcrWorker,
-  isOcrCancelledError,
+  collectDroppedFiles,
+  extractClipboardImageFiles,
   loadImageElement,
-  preprocessImage,
-  translateOcrStatus,
-} from './lib/ocr';
-import type { OcrProgress, OcrWorkerHandle } from './lib/ocr';
-import {
-  cloneBuiltinRules,
-  downloadRuleTemplateCsv,
-  downloadRuleTemplateXlsx,
-  parseRuleFile,
-} from './lib/rules';
+  readClipboardImages,
+  renamePastedImageFile,
+  validateImageFile,
+} from './lib/files';
+import { cloneBuiltinRules, downloadRuleTemplateCsv } from './lib/rules';
 import {
   clearStoredRules,
   loadConcurrency,
   loadStoredRules,
+  normalizeConcurrency,
   saveConcurrency,
   saveStoredRules,
 } from './lib/storage';
-import { runExport } from './lib/export';
 import { cn, makeId } from './lib/utils';
 import type {
   AiFinding,
-  AiTrigger,
   ExportKind,
   HumanReview,
   ImageItem,
   MatchHit,
-  OcrResult,
   ParsedRuleFile,
   QueueFilter,
   Rule,
@@ -82,7 +72,7 @@ interface RunState {
   active: boolean;
   total: number;
   done: number;
-  /** 0-1 总体进度 */
+  /** 0-1 总体进度（按张数推进） */
   progress: number;
   stage: string;
   currentName: string;
@@ -98,40 +88,10 @@ interface AddFilesOptions {
   source?: 'paste';
 }
 
-/** 取错误的可读文本（tesseract.js 的 job 失败可能直接抛字符串） */
-function rawErrorText(error: unknown): string {
-  const raw = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
-  return (raw || '').trim() || '未知错误';
-}
-
-/** 把 OCR 异常转成展示给用户的中文原因（已带 OCR 前缀时不重复添加） */
-function describeOcrError(error: unknown, prefix = 'OCR 识别失败'): string {
-  const text = rawErrorText(error);
-  return /^OCR /.test(text) ? text : `${prefix}：${text}`;
-}
-
-/**
- * 取消时优雅终止 worker：先等在途识别落定（最多 800ms）再 terminate。
- * 若在识别任务尚未真正投递到 worker 时就销毁 worker，tesseract.js 内部会向已销毁的 worker
- * 发送消息（postMessage of null）；等待落定可避免这类取消期噪声。
- */
-async function terminateGracefully(
-  handle: OcrWorkerHandle,
-  pending: Promise<unknown> | null,
-): Promise<void> {
-  if (pending) {
-    await Promise.race([
-      pending.catch(() => undefined),
-      new Promise<void>((resolve) => {
-        setTimeout(resolve, 800);
-      }),
-    ]);
-  }
-  try {
-    await handle.terminate();
-  } catch {
-    /* handle.terminate 内部已吞异常，这里再兜一层 */
-  }
+/** 批量确认框状态（待审图片数 ≥ AI_BATCH_CONFIRM_THRESHOLD 时弹出） */
+interface BatchConfirmState {
+  tiles: number;
+  count: number;
 }
 
 export default function App() {
@@ -139,15 +99,19 @@ export default function App() {
   const [rules, setRules] = useState<Rule[]>(() => loadStoredRules());
   const rulesRef = useRef<Rule[]>(rules);
 
-  /* ------------------------------- AI 兜底 ------------------------------- */
+  /* ------------------------------- AI 设置 ------------------------------ */
   const [aiSettings, setAiSettings] = useState<AiSettings>(() => loadAiSettings());
   const aiSettingsRef = useRef<AiSettings>(aiSettings);
   const [aiOpen, setAiOpen] = useState(false);
-  /** 正在手动 AI 复核的图片 id（null 表示没有手动 AI 任务） */
+  /** 正在手动 AI 审核的图片 id（null 表示没有手动 AI 任务） */
   const [manualAiId, setManualAiId] = useState<string | null>(null);
   const manualAiAbortRef = useRef<AbortController | null>(null);
   /** 批量审核会话中的 AI 请求中止控制器（取消审核时 abort） */
   const aiRunAbortRef = useRef<AbortController | null>(null);
+  /** 数据出境 / 费用二次确认：本会话已确认过就不再询问（不落盘） */
+  const aiBatchConfirmedRef = useRef(false);
+  const batchConfirmResolverRef = useRef<((confirmed: boolean) => void) | null>(null);
+  const [batchConfirm, setBatchConfirm] = useState<BatchConfirmState | null>(null);
 
   /* ------------------------------- 图片队列 ------------------------------ */
   const [items, setItems] = useState<ImageItem[]>([]);
@@ -180,27 +144,8 @@ export default function App() {
   const dragDepthRef = useRef(0);
   const runningRef = useRef(false);
   const cancelRef = useRef(false);
-  const handlesRef = useRef<OcrWorkerHandle[]>([]);
-  const cancelSignalRef = useRef<{ reject: (error: Error) => void } | null>(null);
   /** 审核会话令牌：每次开始自增，迟到的进度 / 收尾回调比对令牌后丢弃 */
   const runIdRef = useRef(0);
-  /** 当前会话的引擎初始化中止控制器（取消时 abort） */
-  const bootAbortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    // tesseract.js 在 worker 被销毁的瞬间仍可能向已销毁的 worker 发送消息（其内部 send() 未 await），
-    // 产生「Cannot read properties of null (reading 'postMessage')」的未处理 Promise 拒绝。
-    // 这是取消 / 终止时的良性噪声，不影响结果；这里定向吞掉，避免控制台报错。
-    const isTeardownNoise = (reason: unknown): boolean => {
-      const text = reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason ?? '');
-      return /postMessage/i.test(text) && /null|undefined/i.test(text);
-    };
-    const onUnhandledRejection = (event: PromiseRejectionEvent): void => {
-      if (isTeardownNoise(event.reason)) event.preventDefault();
-    };
-    window.addEventListener('unhandledrejection', onUnhandledRejection);
-    return () => window.removeEventListener('unhandledrejection', onUnhandledRejection);
-  }, []);
 
   useEffect(() => {
     rulesRef.current = rules;
@@ -240,12 +185,43 @@ export default function App() {
     setToast({ open: true, message, severity });
   }, []);
 
+  /**
+   * 所有审核入口的统一前置校验：未配置 API Key → toast + 打开 AI 设置弹窗 + 返回 false。
+   * v17 起没有离线 / 纯本地审核路径，未配 Key 一律不进入审核。
+   */
+  const ensureAiReady = useCallback((): boolean => {
+    if (isAiReady(aiSettingsRef.current)) return true;
+    showToast('请先在 AI 设置中配置 DeepSeek API Key', 'warning');
+    setAiOpen(true);
+    return false;
+  }, [showToast]);
+
+  /** 批量确认框：待审数 ≥ 阈值且本会话未确认过时弹一次（promise 化） */
+  const confirmBatch = useCallback((targets: ImageItem[]): Promise<boolean> => {
+    const count = targets.length;
+    const tiles = targets.reduce((sum, t) => sum + planImageTiles(t.width, t.height).length, 0);
+    if (tiles === count && (count < AI_BATCH_CONFIRM_THRESHOLD || aiBatchConfirmedRef.current)) return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => {
+      batchConfirmResolverRef.current = resolve;
+      setBatchConfirm({ count, tiles });
+    });
+  }, []);
+
+  /** 关闭批量确认框：confirmed=true 表示继续审核（本会话不再询问） */
+  const resolveBatchConfirm = useCallback((confirmed: boolean): void => {
+    const resolve = batchConfirmResolverRef.current;
+    batchConfirmResolverRef.current = null;
+    if (confirmed && (batchConfirm?.count ?? 0) >= AI_BATCH_CONFIRM_THRESHOLD) aiBatchConfirmedRef.current = true;
+    setBatchConfirm(null);
+    resolve?.(confirmed);
+  }, [batchConfirm]);
+
   /* ------------------------------- 队列操作 ------------------------------ */
   const updateItem = useCallback((id: string, patch: Partial<ImageItem>): void => {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   }, []);
 
-  /** 中止手动 AI 复核（移除图片 / 清空队列时调用，保证不悬挂、不写到已移除项） */
+  /** 中止手动 AI 审核（移除图片 / 清空队列时调用，保证不悬挂、不写到已移除项） */
   const abortManualAi = useCallback((): void => {
     try {
       manualAiAbortRef.current?.abort();
@@ -288,7 +264,9 @@ export default function App() {
           const width = image.naturalWidth || image.width;
           const height = image.naturalHeight || image.height;
           if (!width || !height) throw new Error('invalid size');
-          created.push({ ...base, url, width, height, status: 'pending' });
+          // 图片内容 hash：同图结果缓存键（读取失败不阻断添加，仅该图不启用缓存）
+          const hash = await computeImageHash(file);
+          created.push({ ...base, url, width, height, ...(hash ? { hash } : {}), status: 'pending' });
         } catch {
           URL.revokeObjectURL(url);
           created.push({ ...base, status: 'failed', error: '图片解码失败，文件可能已损坏' });
@@ -310,7 +288,7 @@ export default function App() {
       const verb = options.source === 'paste' ? '已粘贴添加' : '已添加';
       if (failCount > 0) {
         showToast(
-          `${verb} ${okCount} 张图片，${failCount} 个文件校验未通过（已标记为识别失败，可查看原因）`,
+          `${verb} ${okCount} 张图片，${failCount} 个文件校验未通过（已标记为审核失败，可查看原因）`,
           'warning',
         );
       } else {
@@ -323,7 +301,7 @@ export default function App() {
 
   const removeItem = useCallback(
     (id: string): void => {
-      // 审核进行中不移除：避免「已计数条目」与队列实际条目不一致、或对象 URL 在识别中被 revoke
+      // 审核进行中不移除：避免「已计数条目」与队列实际条目不一致、或对象 URL 在审核中被 revoke
       if (runningRef.current) {
         showToast('正在审核中，请先取消审核或等待完成后再移除图片', 'warning');
         return;
@@ -357,26 +335,39 @@ export default function App() {
     setQuery('');
   }, [abortManualAi, showToast]);
 
-  /* ------------------------------- OCR 审核流程 --------------------------- */
+  /* ------------------------------- AI 审核流程 ---------------------------- */
+  /**
+   * 批量 / 单张审核统一入口（AI 唯一链路）：
+   * 校验 → 清空目标项 → 并发通道逐张 `runAiAssist` → `matchAiQuotes` + `matchAiFindings`
+   * → `mergeAiResults([], …)` → `deriveStatusFromAi`（全仓唯一状态推导入口）。
+   */
   const startAudit = useCallback(
     async (explicit?: ImageItem[]): Promise<void> => {
-      if (runningRef.current) return;
+      if (runningRef.current) {
+        showToast('正在审核中，请等待当前批次结束或取消审核', 'warning');
+        return;
+      }
       if (manualAiAbortRef.current) {
-        showToast('AI 复核进行中，请稍候', 'warning');
+        showToast('AI 审核进行中，请稍候', 'warning');
         return;
       }
       const source = explicit ?? itemsRef.current;
       const targets = source.filter((item) => item.url && item.width > 0);
       if (!targets.length) {
-        showToast('队列中没有可识别的图片', 'info');
+        showToast('队列中没有可审核的图片', 'info');
         return;
       }
+      if (!ensureAiReady()) return;
       if (!rulesRef.current.some((rule) => rule.enabled)) {
-        showToast('当前没有启用的规则，所有图片将直接判为通过，可在规则库中启用规则', 'warning');
+        showToast('当前没有启用的规则，AI 仍会按 A–H 判定口径判断，ruleIds 返回 []', 'warning');
       }
-      const aiCfg = aiSettingsRef.current;
-      if (aiCfg.enabled && !isAiReady(aiCfg)) {
-        showToast('已开启 AI 兜底但未配置 API Key，本次将跳过 AI 识图', 'warning');
+
+      // 待审数 ≥ 阈值时二次确认（数据出境 / token 费用，会话内只确认一次）
+      runningRef.current = true;
+      const confirmed = await confirmBatch(targets);
+      if (!confirmed) {
+        runningRef.current = false;
+        return;
       }
 
       // 会话令牌：每次开始自增；迟到的进度 / 收尾回调必须比对令牌，过期一律丢弃
@@ -384,16 +375,14 @@ export default function App() {
       const runId = runIdRef.current;
       const isCurrentRun = (): boolean => runIdRef.current === runId;
 
-      runningRef.current = true;
       cancelRef.current = false;
-      const bootAbort = new AbortController();
-      bootAbortRef.current = bootAbort;
       const aiAbort = new AbortController();
       aiRunAbortRef.current = aiAbort;
       const total = targets.length;
       const laneCount = Math.max(1, Math.min(concurrency, total));
-      const laneProgress: number[] = new Array<number>(laneCount).fill(0);
       let completed = 0;
+      /** 本次批次中命中同图结果缓存（零请求）的张数 */
+      let cachedCount = 0;
 
       const targetIds = new Set(targets.map((item) => item.id));
       setItems((prev) =>
@@ -404,8 +393,6 @@ export default function App() {
                 status: 'pending',
                 error: undefined,
                 matches: [],
-                ocr: undefined,
-                ocrMs: undefined,
                 ai: undefined,
                 humanReview: 'none',
               }
@@ -417,297 +404,129 @@ export default function App() {
         total,
         done: 0,
         progress: 0,
-        stage: '准备识别引擎',
+        stage: 'AI 审核中',
         currentName: targets[0].name,
       });
 
-      let rejectCancel: (error: Error) => void = () => undefined;
-      const cancelSignal = new Promise<never>((_, reject) => {
-        rejectCancel = reject;
-      });
-      cancelSignal.catch(() => undefined);
-      cancelSignalRef.current = { reject: rejectCancel };
-
       const queue = [...targets];
-      const sumLaneProgress = (): number => laneProgress.reduce((sum, value) => sum + value, 0);
+      const batchRules = rulesRef.current;
+      const cfg = aiSettingsRef.current;
 
       /**
-       * 仅当「仍处于运行态 + 仍属于当前会话」时才更新运行进度。
+       * 仅当「仍处于运行态 + 未被取消 + 仍属于当前会话」时才更新运行进度。
        * 取消 / 结束之后迟到的进度回调一律丢弃，绝不把 active 重新置回 true。
        */
       const pushRun = (patch: Partial<RunState>): void => {
-        if (!runningRef.current || !isCurrentRun()) return;
+        if (!runningRef.current || cancelRef.current || !isCurrentRun()) return;
         setRun((prev) => ({ ...prev, active: true, ...patch }));
       };
 
-      const lane = async (laneIndex: number): Promise<void> => {
-        let handle: OcrWorkerHandle | null = null;
-        let pendingRecognize: Promise<unknown> | null = null;
-        try {
-          while (!cancelRef.current) {
-            const target = queue.shift();
-            if (!target) break;
-            updateItem(target.id, {
-              status: 'processing',
-              error: undefined,
-              matches: [],
-              ocr: undefined,
-              ocrMs: undefined,
-              ai: undefined,
-              humanReview: 'none',
+      const lane = async (): Promise<void> => {
+        while (!cancelRef.current) {
+          const target = queue.shift();
+          if (!target) break;
+          updateItem(target.id, {
+            status: 'processing',
+            error: undefined,
+            matches: [],
+            ai: { status: 'running', model: cfg.model },
+            humanReview: 'none',
+          });
+          pushRun({
+            total,
+            done: completed,
+            progress: Math.min(0.99, completed / total),
+            stage: 'AI 审核中',
+            currentName: target.name,
+          });
+
+          let counted = false;
+          try {
+            const ai = await runAiAssist({
+              url: target.url,
+              width: target.width,
+              height: target.height,
+              settings: cfg,
+              rules: batchRules,
+              imageHash: target.hash,
+              signal: aiAbort.signal,
+              onTile: (index, count) => {
+                if (count > 1) updateItem(target.id, { ai: {
+                  status: 'running', model: cfg.model, note: '长图审核 · 第 ' + index + ' / ' + count + ' 段',
+                } });
+              },
             });
-            const startedAt = performance.now();
-            let counted = false;
-            /** OCR 成功时的结果（供 AI 兜底复用） */
-            let ocrResult: OcrResult | null = null;
-            let ocrHits: MatchHit[] = [];
-            let ocrSucceeded = false;
-            /** OCR 失败时的中文原因（供 AI 兜底拼接错误消息） */
-            let ocrFailureMessage = '';
-
-            const reportProgress = (progress: OcrProgress): void => {
-              if (cancelRef.current || !isCurrentRun()) return;
-              laneProgress[laneIndex] = Math.min(0.99, Math.max(0, progress.progress || 0));
-              const overall = Math.min(0.99, (completed + sumLaneProgress()) / total);
-              pushRun({
-                total,
-                done: completed,
-                progress: overall,
-                stage: translateOcrStatus(progress.status),
-                currentName: target.name,
-              });
-            };
-
-            try {
-              let active: OcrWorkerHandle | null = handle;
-              if (!active) {
-                const bootPromise = createOcrWorker({
-                  onBootProgress: reportProgress,
-                  signal: bootAbort.signal,
-                });
-                // 若取消竞速先结束，稍后 createOcrWorker 的拒绝不应成为未处理拒绝
-                bootPromise.catch(() => undefined);
-                const created: OcrWorkerHandle = await Promise.race([bootPromise, cancelSignal]);
-                active = created;
-                handle = created;
-                handlesRef.current.push(created);
-              }
-              const worker: OcrWorkerHandle = active;
-              if (cancelRef.current) throw new OcrCancelledError();
-
-              const pre = await preprocessImage(target.url);
-              if (cancelRef.current) throw new OcrCancelledError();
-
-              const recog = worker.recognize(pre.canvas, reportProgress);
-              // 取消后该任务可能迟到地拒绝 / 不落定：提前挂处理器，避免未处理拒绝
-              recog.catch(() => undefined);
-              pendingRecognize = recog;
-              const page = await Promise.race([recog, cancelSignal]);
-              pendingRecognize = null;
-              if (cancelRef.current) throw new OcrCancelledError();
-
-              const ocr = buildOcrResult(page, pre);
-              const hits = matchOcr(ocr, rulesRef.current);
-              const status = deriveStatus(hits);
-              const elapsed = Math.round(performance.now() - startedAt);
-              updateItem(target.id, { status, ocr, matches: hits, ocrMs: elapsed, error: undefined });
-              counted = true;
-              ocrSucceeded = true;
-              ocrResult = ocr;
-              ocrHits = hits;
-            } catch (error) {
-              if (cancelRef.current || isOcrCancelledError(error)) {
-                updateItem(target.id, { status: 'pending', matches: [], ocr: undefined, error: undefined });
-              } else {
-                ocrFailureMessage = describeOcrError(error);
+            if (ai.status === 'ok') {
+              const aiQuotes = matchAiQuotes(ai, target.width, target.height, batchRules);
+              const direct = matchAiFindings(ai.findings, batchRules, target.width, target.height);
+              const merged = mergeAiResults([], aiQuotes, direct);
+              if (cancelRef.current || !isCurrentRun()) {
+                // 取消 / 会话过期：回退待审核，保留「已取消」标记，不计入失败
                 updateItem(target.id, {
-                  status: 'failed',
-                  error: ocrFailureMessage,
+                  status: 'pending',
                   matches: [],
+                  error: undefined,
+                  ai: { status: 'cancelled', model: ai.model ?? cfg.model },
                 });
-                // 若 AI 兜底会接管（已开启且已配置 Key），失败计数推迟到 AI 结束后再记，避免取消时提前/重复计数
-                const failureAiCfg = aiSettingsRef.current;
-                counted = !(failureAiCfg.enabled && isAiReady(failureAiCfg));
+              } else {
+                const status = deriveStatusFromAi(ai, merged);
+                const same = status === target.status && JSON.stringify(merged) === JSON.stringify(target.matches);
+                updateItem(target.id, { ai, matches: merged, status, error: aiStatusError(ai, status),
+                  humanReview: same ? target.humanReview : 'none' });
+                if (ai.cached) cachedCount += 1;
+                counted = true;
               }
-            } finally {
-              laneProgress[laneIndex] = 0;
-              if (counted) completed += 1;
-              const overall = Math.min(0.99, (completed + sumLaneProgress()) / total);
-              pushRun({
-                total,
-                done: completed,
-                progress: overall,
-                stage: cancelRef.current ? '正在取消…' : '整理审核结果',
-                currentName: target.name,
-              });
-            }
-
-            /* ---------------------- AI 兜底：OCR 成功路径 ---------------------- */
-            if (ocrSucceeded && !cancelRef.current) {
-              const cfg = aiSettingsRef.current;
-              const trigger: AiTrigger | null = cfg.enabled
-                ? shouldTriggerAi({
-                    ocr: ocrResult ?? undefined,
-                    ocrFailed: false,
-                    hits: ocrHits,
-                    always: cfg.always,
-                  })
-                : null;
-              if (trigger) {
-                if (!isAiReady(cfg)) {
-                  updateItem(target.id, { ai: { status: 'skipped', trigger, reason: '未配置 API Key' } });
-                } else {
-                  updateItem(target.id, { ai: { status: 'running', trigger, model: cfg.model } });
-                  pushRun({ stage: 'AI 识图中', currentName: target.name });
-                  const ai = await runAiAssist({
-                    url: target.url,
-                    width: target.width,
-                    height: target.height,
-                    trigger,
-                    settings: cfg,
-                    rules: rulesRef.current,
-                    signal: aiAbort.signal,
-                  });
-                  if (ai.status === 'ok') {
-                    const aiQuotes = matchAiQuotes(ai, target.width, target.height, rulesRef.current);
-                    const direct = matchAiFindings(ai.findings, rulesRef.current, target.width, target.height);
-                    const merged = mergeAiResults(ocrHits, aiQuotes, direct);
-                    if (!cancelRef.current && isCurrentRun()) {
-                      // 保留已写入的本地 OCR 结果，仅补充 AI 识图与合并后的命中（AI 命中一律按疑似）
-                      updateItem(target.id, { ai, matches: merged, status: deriveStatus(merged) });
-                    } else {
-                      updateItem(target.id, { ai: { status: 'cancelled', trigger, model: ai.model } });
-                    }
-                  } else if (ai.status === 'cancelled') {
-                    updateItem(target.id, { ai });
-                  } else {
-                    // AI 失败不影响已完成的本地 OCR 结果
-                    updateItem(target.id, { ai });
-                  }
-                }
-              }
-            }
-
-            /* ---------------------- AI 兜底：OCR 失败路径 ---------------------- */
-            if (!ocrSucceeded && ocrFailureMessage && !cancelRef.current) {
-              const cfg = aiSettingsRef.current;
-              if (cfg.enabled) {
-                const trigger: AiTrigger = 'ocr-failed';
-                if (!isAiReady(cfg)) {
-                  updateItem(target.id, { ai: { status: 'skipped', trigger, reason: '未配置 API Key' } });
-                } else {
-                  updateItem(target.id, { ai: { status: 'running', trigger, model: cfg.model } });
-                  pushRun({ stage: 'AI 识图中', currentName: target.name });
-                  const ai = await runAiAssist({
-                    url: target.url,
-                    width: target.width,
-                    height: target.height,
-                    trigger,
-                    settings: cfg,
-                    rules: rulesRef.current,
-                    signal: aiAbort.signal,
-                  });
-                  if (ai.status === 'ok') {
-                    const aiQuotes = matchAiQuotes(ai, target.width, target.height, rulesRef.current);
-                    const direct = matchAiFindings(ai.findings, rulesRef.current, target.width, target.height);
-                    // 必须经过 mergeAiResults：转写命中标 origin: 'ai'、直接识别标 origin: 'ai-direct'，并重编 hit-1..n
-                    //（AI 命中一律按疑似，绝不升级为违规）
-                    const merged = mergeAiResults([], aiQuotes, direct);
-                    if (!cancelRef.current && isCurrentRun()) {
-                      // AI 明确表示「图片文字不可读」且没有任何命中：不能当作「通过」，保留 OCR 失败说明并交人工复核
-                      const aiUnreadable = ai.readable === 'unreadable' && merged.length === 0;
-                      updateItem(target.id, {
-                        ai,
-                        matches: merged,
-                        status: aiUnreadable ? 'failed' : deriveStatus(merged),
-                        ocr: undefined,
-                        error: aiUnreadable
-                          ? `${ocrFailureMessage}；AI 识图未能读出图片文字，请人工复核`
-                          : undefined,
-                      });
-                    } else {
-                      updateItem(target.id, { ai: { status: 'cancelled', trigger, model: ai.model } });
-                    }
-                  } else if (ai.status === 'cancelled') {
-                    if (cancelRef.current || aiAbort.signal.aborted) {
-                      // 取消：回退为待审核，保留已取消标记，不计入失败
-                      updateItem(target.id, {
-                        status: 'pending',
-                        matches: [],
-                        ocr: undefined,
-                        error: undefined,
-                        ai: { status: 'cancelled', trigger, model: ai.model },
-                      });
-                    } else {
-                      updateItem(target.id, { ai });
-                    }
-                  } else {
-                    updateItem(target.id, {
-                      ai,
-                      status: 'failed',
-                      matches: [],
-                      error: `${ocrFailureMessage}；AI 识图失败：${ai.error ?? '未知错误'}`,
-                    });
-                  }
-                  // AI 接管后补记本张的完成计数（原先推迟，见 catch 分支）
-                  if (!counted) {
-                    counted = true;
-                    if (!cancelRef.current && ai.status !== 'cancelled') {
-                      completed += 1;
-                      pushRun({
-                        total,
-                        done: completed,
-                        progress: Math.min(0.99, (completed + sumLaneProgress()) / total),
-                        stage: '整理审核结果',
-                        currentName: target.name,
-                      });
-                    }
-                  }
-                }
-              }
-            }
-
-            if (cancelRef.current) break;
-          }
-        } catch (error) {
-          // 通道级异常（如引擎初始化失败）：把队列中剩余任务标记为失败，避免悬挂
-          if (!cancelRef.current && !isOcrCancelledError(error)) {
-            const message = describeOcrError(error, 'OCR 引擎初始化失败');
-            console.warn('[ocr] 通道异常', error);
-            let rest = queue.shift();
-            while (rest) {
-              updateItem(rest.id, {
-                status: 'failed',
-                error: message,
+            } else if (ai.status === 'cancelled') {
+              // 取消：回退为待审核，保留已取消标记，不计入失败
+              updateItem(target.id, {
+                status: 'pending',
                 matches: [],
+                error: undefined,
+                ai: { status: 'cancelled', model: ai.model ?? cfg.model },
               });
-              completed += 1;
-              rest = queue.shift();
+            } else {
+              updateItem(target.id, {
+                ai,
+                status: 'failed',
+                matches: [],
+                error: ai.error ?? 'AI 审核失败',
+              });
+              counted = true;
             }
+          } catch (error) {
+            // runAiAssist 内部已把异常转成 status='error'，这里只兜未预期的异常
+            const message = error instanceof Error && error.message ? error.message : 'AI 审核失败';
+            updateItem(target.id, { status: 'failed', matches: [], error: message });
+            counted = true;
+          } finally {
+            if (counted) completed += 1;
+            pushRun({
+              total,
+              done: completed,
+              progress: Math.min(0.99, completed / total),
+              stage: cancelRef.current ? '正在取消…' : 'AI 审核中',
+              currentName: target.name,
+            });
           }
-        } finally {
-          if (handle) {
-            handlesRef.current = handlesRef.current.filter((worker) => worker !== handle);
-            await terminateGracefully(handle, pendingRecognize);
-          }
+
+          if (cancelRef.current) break;
         }
       };
 
       try {
-        await Promise.all(Array.from({ length: laneCount }, (_, index) => lane(index)));
+        await Promise.all(Array.from({ length: laneCount }, () => lane()));
       } finally {
         const cancelled = cancelRef.current;
-        setItems((prev) =>
-          prev.map((item) =>
-            item.status === 'processing' ? { ...item, status: 'pending' as const } : item,
-          ),
-        );
+        const originals = new Map(targets.map(item => [item.id, item]));
+        setItems(prev => prev.map(item => {
+          const old = originals.get(item.id);
+          if (cancelled && old && old.status !== 'pending' &&
+              (item.status === 'pending' || item.status === 'processing')) return old;
+          return item.status === 'processing' ? { ...item, status: 'pending' as const } : item;
+        }));
         runningRef.current = false;
         cancelRef.current = false;
-        cancelSignalRef.current = null;
-        bootAbortRef.current = null;
         aiRunAbortRef.current = null;
-        handlesRef.current = [];
         if (isCurrentRun()) {
           setRun({
             active: false,
@@ -717,12 +536,13 @@ export default function App() {
             stage: cancelled ? '已取消' : '审核完成',
             currentName: '',
           });
-          if (cancelled) showToast(`已取消审核，已完成 ${completed}/${total} 张`, 'info');
-          else showToast(`审核完成：共 ${completed}/${total} 张`, 'success');
+          const cacheNote = cachedCount > 0 ? `（其中 ${cachedCount} 张命中同图缓存，未发起请求）` : '';
+          if (cancelled) showToast(`已取消审核，已完成 ${completed}/${total} 张${cacheNote}`, 'info');
+          else showToast(`审核完成：共 ${completed}/${total} 张${cacheNote}`, 'success');
         }
       }
     },
-    [concurrency, showToast, updateItem],
+    [concurrency, confirmBatch, ensureAiReady, showToast, updateItem],
   );
 
   const cancelAudit = useCallback((): void => {
@@ -735,29 +555,20 @@ export default function App() {
     }
     cancelRef.current = true;
     try {
-      // 中止仍在初始化中的引擎（createOcrWorker 会立即以 OcrCancelledError 拒绝，迟到的 worker 会被终止）
-      bootAbortRef.current?.abort();
-    } catch {
-      /* 忽略 */
-    }
-    try {
-      // 中止在途的 AI 识图请求（runAiAssist 会以 cancelled 结果返回，不抛出）
+      // 中止在途的 AI 请求（runAiAssist 会以 cancelled 结果返回，不抛出）
       aiRunAbortRef.current?.abort();
     } catch {
       /* 忽略 */
     }
-    try {
-      cancelSignalRef.current?.reject(new OcrCancelledError());
-    } catch {
-      /* 忽略 */
-    }
-    // 不在此处直接 terminate worker：各通道会在在途识别落定（或 800ms 宽限）后自行终止，
-    // 避免 tesseract.js 向已销毁的 worker 发送消息（postMessage of null）。
-    setRun((prev) => (prev.active ? { ...prev, stage: '正在取消…' } : prev));
+    // 顶栏立即复位为「开始审核」；在途项由各通道回退为待审核，已完成结果保留
+    setRun((prev) => ({ ...prev, active: false, currentName: '', stage: '已取消' }));
   }, []);
 
   const startAll = useCallback((): void => {
-    if (runningRef.current) return;
+    if (runningRef.current) {
+      showToast('正在审核中，请等待当前批次结束或取消审核', 'warning');
+      return;
+    }
     const all = itemsRef.current;
     const pending = all.filter(
       (item) => item.url && item.width > 0 && (item.status === 'pending' || item.status === 'failed'),
@@ -771,7 +582,7 @@ export default function App() {
       void startAudit(valid);
       return;
     }
-    showToast('请先添加可识别的图片', 'info');
+    showToast('队列中没有可审核的图片', 'info');
   }, [showToast, startAudit]);
 
   const startSingle = useCallback(
@@ -783,7 +594,7 @@ export default function App() {
       const item = itemsRef.current.find((entry) => entry.id === id);
       if (!item) return;
       if (!item.url || item.width <= 0) {
-        showToast('该文件未通过校验，无法识别；请移除后重新添加', 'warning');
+        showToast('该图片未通过校验，无法审核；请移除后重新添加', 'warning');
         return;
       }
       void startAudit([item]);
@@ -796,6 +607,8 @@ export default function App() {
       showToast('正在审核中，请稍候', 'warning');
       return;
     }
+    // 未配置 API Key 时不生成演示图片（生成后也无法审核）
+    if (!ensureAiReady()) return;
     try {
       setGenerating(true);
       const files = await generateDemoImages();
@@ -813,7 +626,7 @@ export default function App() {
     } finally {
       setGenerating(false);
     }
-  }, [addFiles, showToast, startAudit]);
+  }, [addFiles, ensureAiReady, showToast, startAudit]);
 
   /* ------------------------------- 文件选择与拖拽 ------------------------- */
   const handleInputChange = useCallback(
@@ -898,7 +711,7 @@ export default function App() {
   // 全局 Ctrl+V 粘贴图片：弹窗打开时不劫持；可编辑控件里有文本时让用户正常粘贴文本
   useEffect(() => {
     const handler = (event: ClipboardEvent): void => {
-      if (rulesOpen || importState || aiOpen || ruleDraft) return;
+      if (rulesOpen || importState || aiOpen || ruleDraft || batchConfirm) return;
       const clipboard = event.clipboardData ?? null;
       const target = event.target as HTMLElement | null;
       if (target) {
@@ -917,7 +730,7 @@ export default function App() {
     };
     window.addEventListener('paste', handler);
     return () => window.removeEventListener('paste', handler);
-  }, [aiOpen, handlePastedFiles, importState, ruleDraft, rulesOpen]);
+  }, [aiOpen, batchConfirm, handlePastedFiles, importState, ruleDraft, rulesOpen]);
 
   /* ------------------------------- 人工复核 / 导出 ------------------------ */
   const handleReview = useCallback(
@@ -931,12 +744,14 @@ export default function App() {
   );
 
   const handleExport = useCallback(
-    (kind: ExportKind): void => {
+    async (kind: ExportKind): Promise<void> => {
       if (!itemsRef.current.length) {
         showToast('暂无可导出的审核结果', 'info');
         return;
       }
       try {
+        // 导出模块（含 xlsx）按需懒加载：首屏不必下载体积较大的表格库
+        const { runExport } = await import('./lib/export');
         runExport(kind, itemsRef.current, rulesRef.current);
         showToast('报告已生成，开始下载', 'success');
       } catch (error) {
@@ -946,7 +761,7 @@ export default function App() {
     [showToast],
   );
 
-  /* ------------------------------- AI 兜底操作 --------------------------- */
+  /* ------------------------------- AI 设置与手动审核 ---------------------- */
   /** 保存 AI 设置（弹窗回调）：写入本机存储、同步引用、关闭弹窗并提示 */
   const handleSaveAiSettings = useCallback(
     (next: AiSettings): void => {
@@ -955,71 +770,84 @@ export default function App() {
       setAiSettings(normalized);
       saveAiSettings(normalized);
       setAiOpen(false);
-      showToast(normalized.enabled ? 'AI 兜底已开启（DeepSeek）' : 'AI 设置已保存', 'success');
+      showToast('AI 设置已保存', 'success');
     },
     [showToast],
   );
 
-  /** 手动对当前选中的图片执行 AI 复核：AI 只转写文字，命中一律按疑似处理 */
+  /** 手动对当前选中的图片重跑一次 AI 审核（详情面板「重新 AI 审核此图」） */
   const handleAiReview = useCallback(async (): Promise<void> => {
     const id = selectedId;
     if (!id) return;
     const target = itemsRef.current.find((item) => item.id === id);
     if (!target) return;
     if (!target.url || target.width <= 0 || target.height <= 0) {
-      showToast('该图片未通过校验，无法调用 AI 复核', 'warning');
+      showToast('该图片未通过校验，无法审核；请移除后重新添加', 'warning');
       return;
     }
     if (runningRef.current || manualAiAbortRef.current) {
-      showToast('AI 复核进行中，请稍候', 'warning');
+      showToast('AI 审核进行中，请稍候', 'warning');
       return;
     }
+    if (!ensureAiReady()) return;
+    if (!(await confirmBatch([target]))) return;
     const cfg = aiSettingsRef.current;
-    if (!isAiReady(cfg)) {
-      setAiOpen(true);
-      showToast('请先启用 AI 兜底并填写 DeepSeek API Key', 'warning');
-      return;
-    }
     const controller = new AbortController();
     manualAiAbortRef.current = controller;
     setManualAiId(id);
-    updateItem(id, { ai: { status: 'running', trigger: 'manual', model: cfg.model } });
+    updateItem(id, { status: 'processing', ai: { status: 'running', model: cfg.model } });
     try {
       const ai = await runAiAssist({
         url: target.url,
         width: target.width,
         height: target.height,
-        trigger: 'manual',
         settings: cfg,
         rules: rulesRef.current,
+        imageHash: target.hash,
+        refresh: true,
+        onTile: (index, count) => {
+          if (count > 1) updateItem(id, { ai: {
+            status: 'running', model: cfg.model, note: '长图审核 · 第 ' + index + ' / ' + count + ' 段',
+          } });
+        },
         signal: controller.signal,
       });
       const latest = itemsRef.current.find((item) => item.id === id);
       // 图片已被移除 / 清空：丢弃结果，不写到已移除项
-      if (!latest) return;
+      if (!latest || (manualAiAbortRef.current && manualAiAbortRef.current !== controller)) return;
       if (ai.status === 'ok') {
-        const ocrHits = latest.ocr ? matchOcr(latest.ocr, rulesRef.current) : [];
         const aiQuotes = matchAiQuotes(ai, latest.width, latest.height, rulesRef.current);
         const direct = matchAiFindings(ai.findings, rulesRef.current, latest.width, latest.height);
-        const merged = mergeAiResults(ocrHits, aiQuotes, direct);
-        updateItem(id, { ai, matches: merged, status: deriveStatus(merged), error: undefined });
+        const merged = mergeAiResults([], aiQuotes, direct);
+        const status = deriveStatusFromAi(ai, merged);
+        const same = status === target.status && JSON.stringify(merged) === JSON.stringify(target.matches);
+        updateItem(id, { ai, matches: merged, status, humanReview: same ? target.humanReview : 'none', error: aiStatusError(ai, status) });
+        if (status === 'failed') {
+          showToast(aiStatusError(ai, status) ?? '识别失败', 'error');
+          return;
+        }
+        if (ai.truncated || ai.readable === 'partial') {
+          showToast('识别不完整，请人工复核', 'warning');
+          return;
+        }
+        const prefix = ai.cached ? 'AI 审核完成（命中同图缓存，未发起请求）：' : 'AI 审核完成：';
         showToast(
           direct.length > 0
-            ? `AI 识图完成：直接识别 ${direct.length} 处疑似，转写 ${aiQuotes.length} 行`
-            : `AI 识图完成：未发现疑似违规（转写 ${aiQuotes.length} 行）`,
+            ? `${prefix}直接识别 ${direct.length} 处，转写 ${aiQuotes.length} 行`
+            : `${prefix}未发现直接识别问题（转写 ${aiQuotes.length} 行）`,
           'success',
         );
       } else if (ai.status === 'cancelled') {
-        updateItem(id, { ai: { status: 'cancelled', trigger: 'manual', model: ai.model } });
+        updateItem(id, { ai: target.ai, status: target.status });
       } else {
-        updateItem(id, { ai });
-        showToast(ai.error ?? 'AI 识图失败', 'error');
+        updateItem(id, { ai, status: 'failed', matches: [], error: ai.error ?? 'AI 审核失败' });
+        showToast(ai.error ?? 'AI 审核失败', 'error');
       }
     } finally {
       if (manualAiAbortRef.current === controller) manualAiAbortRef.current = null;
       setManualAiId((prev) => (prev === id ? null : prev));
     }
-  }, [selectedId, showToast, updateItem]);
+  }, [confirmBatch, ensureAiReady, selectedId, showToast, updateItem]);
 
   /* ------------------------ AI 发现 → 沉淀为规则（自优化） ---------------- */
   /** 点击「问题清单」某条 finding 的「沉淀为规则」：组装草稿并打开确认弹窗 */
@@ -1052,8 +880,8 @@ export default function App() {
   );
 
   /**
-   * 弹窗确认：写入规则库（去重合并 / 启用 / 追加 AI 说明）→ 立即用当前图片已有 OCR 文本复验 →
-   * 组合 toast 说明命中变化。不改变其他图片、不改 AI 结果、不改人工复核。
+   * 弹窗确认：写入规则库（去重合并 / 启用 / 追加 AI 说明）→ 立即用当前图片已有 AI 转写文本复验
+   * （不重新请求 AI、不产生费用）→ 组合 toast 说明命中变化。不改其他图片、不改 AI 结果、不改人工复核。
    */
   const handleConfirmRuleDraft = useCallback(
     (draft: RuleDraftFromAi): void => {
@@ -1083,8 +911,8 @@ export default function App() {
         showToast(baseMessage, 'success');
         return;
       }
-      if (!target.ocr) {
-        showToast(`${baseMessage}；该图片无 OCR 文本可复验，后续审核将使用新规则`, 'success');
+      if (!target.ai || !(target.ai.quotes ?? []).length) {
+        showToast(`${baseMessage}；该图片无 AI 转写文本可复验，后续审核将使用新规则`, 'success');
         return;
       }
 
@@ -1095,17 +923,14 @@ export default function App() {
         setItems((prev) => prev.map((item) => (item.id === nextItem.id ? nextItem : item)));
         setActiveHitId(null);
       }
-      const delta = rematched.ocrHitsAfter - rematched.ocrHitsBefore;
+      const delta = rematched.transcriptHitsAfter - rematched.transcriptHitsBefore;
       if (delta > 0) {
         showToast(
-          `${baseMessage}；当前图片 OCR 文本已命中 +${delta} 处，判定更新为「${STATUS_LABEL[rematched.item.status]}」`,
+          `${baseMessage}；当前图片 AI 转写文本已命中 +${delta} 处，判定更新为「${STATUS_LABEL[rematched.item.status]}」`,
           'success',
         );
       } else {
-        showToast(
-          `${baseMessage}；当前图片 OCR 文本未命中该表述（可能未读出或读法不同），后续 OCR 读到相同表述时会自动命中`,
-          'success',
-        );
+        showToast(`${baseMessage}；当前图片 AI 转写文本未命中该表述，后续审核会使用新规则`, 'success');
       }
     },
     [ruleDraftItemId, selectedId, showToast],
@@ -1147,6 +972,8 @@ export default function App() {
     async (file: File): Promise<void> => {
       try {
         const buffer = await file.arrayBuffer();
+        // 规则解析（含 xlsx）按需懒加载：首屏不下载体积较大的表格库
+        const { parseRuleFile } = await import('./lib/ruleFiles');
         const parsed = parseRuleFile(file.name, buffer);
         setImportState(parsed);
       } catch (error) {
@@ -1155,6 +982,13 @@ export default function App() {
     },
     [showToast],
   );
+
+  /** 下载 XLSX 规则模板（按需懒加载 xlsx） */
+  const handleDownloadTemplateXlsx = useCallback((): void => {
+    void import('./lib/ruleFiles')
+      .then(({ downloadRuleTemplateXlsx }) => downloadRuleTemplateXlsx())
+      .catch(() => showToast('XLSX 模板生成失败，可改用 CSV 模板', 'error'));
+  }, [showToast]);
 
   const applyImport = useCallback(
     (parsed: ParsedRuleFile, mode: 'append' | 'replace'): void => {
@@ -1217,7 +1051,7 @@ export default function App() {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent): void => {
-      if (rulesOpen || importState || aiOpen || ruleDraft) return;
+      if (rulesOpen || importState || aiOpen || ruleDraft || batchConfirm) return;
       const target = event.target as HTMLElement | null;
       if (target) {
         const tag = target.tagName;
@@ -1233,12 +1067,24 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [goRelative, rulesOpen, importState, aiOpen, ruleDraft]);
+  }, [goRelative, rulesOpen, importState, aiOpen, ruleDraft, batchConfirm]);
 
   const ruleEnabledCount = useMemo(() => rules.filter((rule) => rule.enabled).length, [rules]);
   const validCount = useMemo(() => items.filter((item) => item.url && item.width > 0).length, [items]);
   const aiReady = useMemo(() => isAiReady(aiSettings), [aiSettings]);
   const aiBusy = run.active || manualAiId !== null;
+  /** 队列内所有有效图片都已出结论（此时「开始审核」会重新发送 AI 请求并计费） */
+  const allDone = useMemo(() => {
+    const valid = items.filter((item) => item.url && item.width > 0);
+    if (!valid.length) return false;
+    return valid.every(
+      (item) =>
+        item.status === 'violation' ||
+        item.status === 'suspected' ||
+        item.status === 'passed' ||
+        item.status === 'failed',
+    );
+  }, [items]);
 
   let positionLabel = '';
   if (selected) {
@@ -1251,11 +1097,11 @@ export default function App() {
 
   const selectedProgress =
     selected && selected.status === 'processing'
-      ? { percent: run.progress, stage: run.stage || '识别图片文字' }
+      ? { percent: run.active ? run.progress : 0, stage: selected.ai?.note || (run.active ? run.stage : 'AI 审核中') }
       : null;
 
   const handleConcurrencyChange = (value: number): void => {
-    const next = value === 2 ? 2 : 1;
+    const next = normalizeConcurrency(value);
     setConcurrency(next);
     saveConcurrency(next);
   };
@@ -1272,16 +1118,15 @@ export default function App() {
       <TopBar
         ruleTotal={rules.length}
         ruleEnabled={ruleEnabledCount}
-        running={run.active}
-        canStart={validCount > 0 && !run.active}
+        running={aiBusy}
+        canStart={validCount > 0 && !aiBusy}
         hasItems={items.length > 0}
         queueCollapsed={queueCollapsed}
         concurrency={concurrency}
-        aiEnabled={aiSettings.enabled}
-        aiAlways={aiSettings.always}
         aiReady={aiReady}
+        allDone={allDone}
         onStart={startAll}
-        onCancel={cancelAudit}
+        onCancel={manualAiId ? abortManualAi : cancelAudit}
         onOpenRules={() => setRulesOpen(true)}
         onOpenAi={() => setAiOpen(true)}
         onExport={handleExport}
@@ -1296,6 +1141,8 @@ export default function App() {
       {items.length === 0 ? (
         <div className="main main-empty">
           <EmptyState
+            concurrency={concurrency}
+            onConcurrencyChange={handleConcurrencyChange}
             ruleTotal={rules.length}
             ruleEnabled={ruleEnabledCount}
             generating={generating}
@@ -1304,7 +1151,7 @@ export default function App() {
             onPaste={() => void handlePasteClick()}
             onDemo={() => void handleDemo()}
             onDownloadTemplateCsv={downloadRuleTemplateCsv}
-            onDownloadTemplateXlsx={downloadRuleTemplateXlsx}
+            onDownloadTemplateXlsx={handleDownloadTemplateXlsx}
             onOpenRules={() => setRulesOpen(true)}
           />
         </div>
@@ -1369,7 +1216,7 @@ export default function App() {
             onReview={handleReview}
             onRetry={() => selected && startSingle(selected.id)}
             onStart={() => selected && startSingle(selected.id)}
-            running={run.active}
+            running={aiBusy}
             aiSettings={aiSettings}
             onOpenAi={() => setAiOpen(true)}
             onAiReview={() => void handleAiReview()}
@@ -1412,7 +1259,7 @@ export default function App() {
         onReset={handleResetRules}
         onUploadFile={(file) => void handleRuleFile(file)}
         onDownloadTemplateCsv={downloadRuleTemplateCsv}
-        onDownloadTemplateXlsx={downloadRuleTemplateXlsx}
+        onDownloadTemplateXlsx={handleDownloadTemplateXlsx}
       />
 
       <ImportRulesDialog
@@ -1442,6 +1289,43 @@ export default function App() {
         }}
         onConfirm={handleConfirmRuleDraft}
       />
+
+      <Dialog
+        open={Boolean(batchConfirm)}
+        onClose={() => resolveBatchConfirm(false)}
+        maxWidth="xs"
+        fullWidth
+        data-testid="ai-batch-confirm-dialog"
+      >
+        <div className="dialog-head">
+          <div>
+            <h2>确认发送图片至 AI</h2>
+          </div>
+        </div>
+        <div className="ai-body">
+          <p className="ai-notice-text" style={{ margin: 0, fontSize: 13, lineHeight: 1.7 }}>
+            本次共 {batchConfirm?.count} 张图片，长图将分段审核。预计发送 {batchConfirm?.tiles} 个图块，缓存命中可减少请求，失败重试可能增加请求。图片和已启用的规则将发送至所配置的 AI 服务，可能涉及数据出境和额外费用。是否继续？
+          </p>
+        </div>
+        <div className="dialog-actions">
+          <button
+            type="button"
+            className="btn btn-soft btn-sm"
+            onClick={() => resolveBatchConfirm(false)}
+            data-testid="ai-batch-confirm-cancel"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => resolveBatchConfirm(true)}
+            data-testid="ai-batch-confirm-ok"
+          >
+            继续
+          </button>
+        </div>
+      </Dialog>
 
       {dragActive && (
         <div className="drop-overlay">

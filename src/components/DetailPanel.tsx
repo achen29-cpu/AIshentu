@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookPlus,
   Check,
@@ -7,6 +7,8 @@ import {
   CircleX,
   ClipboardCheck,
   Copy,
+  Info,
+  Lightbulb,
   LoaderCircle,
   Play,
   RefreshCw,
@@ -15,15 +17,7 @@ import {
   Sparkles,
   Undo2,
 } from 'lucide-react';
-import type {
-  AiFinding,
-  AiTrigger,
-  HumanReview,
-  ImageItem,
-  ImageStatus,
-  MatchHit,
-  Severity,
-} from '../lib/types';
+import type { AiFinding, HumanReview, ImageItem, ImageStatus, MatchHit, Severity } from '../lib/types';
 import type { AiSettings } from '../lib/aiSettings';
 import { isAiReady } from '../lib/aiSettings';
 import {
@@ -31,16 +25,15 @@ import {
   AI_RISK_LEVEL_LABEL,
   AI_RISK_TYPE_LABEL,
   aiOverallLevelLabel,
+  describeVerdict,
   finalConclusion,
   FINAL_LABEL,
-  hitCertaintyLabel,
-  hitIsDefinite,
-  hitModeLabel,
+  hitDisplaySeverity,
+  incompleteAudit,
   HUMAN_REVIEW_LABEL,
-  highestSeverity,
+  RISK_DISPLAY_LABEL,
   STATUS_LABEL,
 } from '../lib/audit';
-import { SEVERITY_LABEL } from '../lib/rules';
 import { cn, copyToClipboard } from '../lib/utils';
 
 interface DetailPanelProps {
@@ -51,13 +44,13 @@ interface DetailPanelProps {
   onRetry: () => void;
   onStart: () => void;
   running: boolean;
-  /** 当前 AI 兜底配置（用于判断是否已开启 / 已配置 Key） */
+  /** 当前 AI 设置（用于判断是否已配置 API Key） */
   aiSettings: AiSettings;
   /** 打开 AI 设置弹窗 */
   onOpenAi: () => void;
-  /** 手动对当前图片执行 AI 识图 */
+  /** 手动对当前图片重新执行一次 AI 审核 */
   onAiReview: () => void;
-  /** AI 相关操作是否正忙（批量审核进行中，或手动 AI 识图进行中） */
+  /** AI 相关操作是否正忙（批量审核进行中，或手动 AI 审核进行中） */
   aiBusy: boolean;
   /** 把「问题清单」里的一条 AI 发现沉淀为规则（灰度项不提供） */
   onSinkFinding: (finding: AiFinding, index: number) => void;
@@ -74,15 +67,8 @@ const AI_READABLE_LABEL: Record<'clear' | 'partial' | 'unreadable', string> = {
   unreadable: '不可读',
 };
 
-/** AI 触发原因标签 */
-const AI_TRIGGER_LABEL: Record<AiTrigger, string> = {
-  'ocr-failed': 'OCR 失败',
-  'no-text': '未识别到文字',
-  'low-confidence': 'OCR 置信度偏低',
-  'fuzzy-only': '仅疑似命中',
-  always: '全部图片识图',
-  manual: '手动触发',
-};
+/** 沉淀按钮统一 title（与 AiRuleDialog 一致） */
+const SINK_TITLE = '把这条 AI 发现加入规则库，后续 AI 转写读到相同表述即可由规则库直接命中，无需再次判读';
 
 function StatusIcon({ status }: { status: ImageStatus }) {
   if (status === 'violation') return <ShieldAlert size={16} />;
@@ -92,7 +78,7 @@ function StatusIcon({ status }: { status: ImageStatus }) {
   return <LoaderCircle size={16} className={status === 'processing' ? 'spin' : undefined} />;
 }
 
-/** 右侧审核结论与命中详情 / OCR 全文 / AI 识图（合规审核意见 + 转写证据） */
+/** 右侧审核结论与命中详情 / 转写文本 / AI 审核意见 */
 export default function DetailPanel({
   item,
   activeHitId,
@@ -108,10 +94,24 @@ export default function DetailPanel({
   onSinkFinding,
   onSinkHit,
 }: DetailPanelProps) {
-  const [tab, setTab] = useState<'hits' | 'ocr' | 'ai'>('hits');
+  const [tab, setTab] = useState<'hits' | 'transcript' | 'ai'>('hits');
   const [copied, setCopied] = useState(false);
 
+  const bodyRef = useRef<HTMLDivElement>(null);
   const itemId = item?.id ?? null;
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    if (tab === 'hits' && activeHitId) {
+      const card = body.querySelector<HTMLElement>('.hit-card.active');
+      if (card) {
+        const delta = card.getBoundingClientRect().top - body.getBoundingClientRect().top;
+        if (delta < 0 || delta + card.offsetHeight > body.clientHeight) body.scrollTop += delta - 12;
+      }
+    } else {
+      body.scrollTop = 0;
+    }
+  }, [itemId, tab, activeHitId]);
   useEffect(() => {
     setTab('hits');
     setCopied(false);
@@ -121,14 +121,14 @@ export default function DetailPanel({
     if (activeHitId) setTab('hits');
   }, [activeHitId]);
 
-  // 词下标 → 最高级别的命中（用于 OCR 全文高亮）
+  // 词下标 → 最高级别的命中（转写命中的 wordIndexes 即 ai.quotes 的下标，用于转写文本高亮）
   const hitByWord = useMemo(() => {
     const map = new Map<number, MatchHit>();
     if (!item) return map;
     for (const hit of item.matches) {
       for (const wi of hit.wordIndexes) {
         const prev = map.get(wi);
-        if (!prev || SEVERITY_RANK[hit.severity] > SEVERITY_RANK[prev.severity]) {
+        if (!prev || SEVERITY_RANK[hitDisplaySeverity(hit)] > SEVERITY_RANK[hitDisplaySeverity(prev)]) {
           map.set(wi, hit);
         }
       }
@@ -142,21 +142,19 @@ export default function DetailPanel({
         <div className="detail-placeholder">
           <ClipboardCheck size={24} />
           <div className="detail-placeholder-title">审核结论与命中详情</div>
-          <div className="detail-placeholder-text">从左侧队列选择一张图片，查看违规判定、命中原文、位置与 OCR 全文。</div>
+          <div className="detail-placeholder-text">
+            从左侧队列选择一张图片，查看审核结论、命中原文与 AI 转写文本。
+          </div>
         </div>
       </aside>
     );
   }
 
   const final = finalConclusion(item);
-  const topSeverity = highestSeverity(item.matches);
-  const definiteCount = item.matches.filter(hitIsDefinite).length;
-  const aiHitCount = item.matches.filter((hit) => hit.origin === 'ai' || hit.origin === 'ai-direct').length;
   const reviewable = item.status === 'violation' || item.status === 'suspected' || item.status === 'passed';
-  const width = item.width || 0;
-  const height = item.height || 0;
 
   const ai = item.ai;
+  const incomplete = incompleteAudit(ai);
   const aiReady = isAiReady(aiSettings);
   const aiQuotes = ai?.quotes ?? [];
   const aiFindings = ai?.findings ?? [];
@@ -166,6 +164,9 @@ export default function DetailPanel({
   const canRunAi = Boolean(item.url) && item.width > 0 && item.height > 0 && !aiBusy;
   const grayCount = aiFindings.filter((finding) => finding.riskLevel === 'gray').length;
   const directCount = aiFindings.length - grayCount;
+  const avgConfidence = aiQuotes.length
+    ? Math.round(aiQuotes.reduce((sum, quote) => sum + quote.confidence, 0) / aiQuotes.length)
+    : 0;
 
   // 待核事项聚合：整图 pending + 各 finding 的 pending（去重）
   const pendingAll: string[] = [];
@@ -178,31 +179,19 @@ export default function DetailPanel({
     }
   }
 
-  let verdictText = '';
-  if (item.status === 'pending') verdictText = '尚未识别，点击下方按钮开始。';
-  else if (item.status === 'processing') verdictText = '正在识别图片文字…';
-  else if (item.status === 'failed') verdictText = item.error ?? '识别失败';
-  else if (item.status === 'passed') {
-    verdictText = `未命中任何违禁词 / 违禁话术${item.ocr ? ` · 页面置信度 ${item.ocr.confidence}` : ''}`;
-  } else if (item.status === 'violation') {
-    verdictText = `${item.matches.length} 处命中 · 最高级别「${topSeverity ? SEVERITY_LABEL[topSeverity] : '—'}」· 确定 ${definiteCount} 处`;
-  } else if (item.matches.length > 0 && aiHitCount === item.matches.length) {
-    verdictText = `${item.matches.length} 处 AI 识图疑似命中（含直接识别 / 转写，请人工复核）`;
-  } else {
-    verdictText = `${item.matches.length} 处疑似命中（容错匹配或低置信度），建议人工复核`;
-  }
+  // 结论区一句话说明：统一走 audit.ts 的 describeVerdict（PRD §7.4 模板）
+  const verdictText = describeVerdict(item);
+
+  const transcriptFullText = aiQuotes.map((quote) => quote.text).join('\n');
 
   const handleCopy = async (): Promise<void> => {
-    if (!item.ocr?.text) return;
-    const ok = await copyToClipboard(item.ocr.text);
+    if (!transcriptFullText) return;
+    const ok = await copyToClipboard(transcriptFullText);
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     }
   };
-
-  const pctOf = (value: number, total: number): string => (total > 0 ? ((value / total) * 100).toFixed(1) : '0.0');
-  const ocrBadgeCount = item.ocr ? item.ocr.words.length : ai?.status === 'ok' ? aiQuotes.length : 0;
 
   return (
     <aside className="panel detail-panel">
@@ -217,13 +206,14 @@ export default function DetailPanel({
           </span>
         </div>
         <div className="verdict-desc">{verdictText}</div>
-        {aiOverall && (
+        {incomplete && item.status === 'violation' && <div className="ai-truncated">部分内容未完整识别，请核对原图</div>}
+        {aiOverall && !incomplete && (
           <div className={cn('verdict-ai', `ai-conc-${aiOverall.conclusion}`)}>
             <span className="verdict-ai-label">AI 审核意见：</span>
             <b>{AI_CONCLUSION_LABEL[aiOverall.conclusion]}</b>
             <span>（{aiOverallLevelLabel(aiOverall.level)}）</span>
             {aiOverall.summary && <span className="verdict-ai-summary"> · {aiOverall.summary}</span>}
-            <span className="verdict-ai-note">（AI 仅提供疑似线索，不改变机器判定，仍需人工复核）</span>
+
           </div>
         )}
 
@@ -269,72 +259,82 @@ export default function DetailPanel({
           className={cn('detail-tab', tab === 'hits' && 'active')}
           onClick={() => setTab('hits')}
         >
-          <span>命中详情</span>
+          <span>风险详情</span>
           <b>{item.matches.length}</b>
         </button>
         <button
           type="button"
-          className={cn('detail-tab', tab === 'ocr' && 'active')}
-          onClick={() => setTab('ocr')}
+          className={cn('detail-tab', tab === 'transcript' && 'active')}
+          onClick={() => setTab('transcript')}
+          title="AI 逐行转写文本（证据）：转写文本会交回本地规则库复核，命中片段自动高亮"
         >
-          <span>OCR 全文</span>
-          <b>{ocrBadgeCount}</b>
+          <span>转写文本</span>
+          <b>{aiQuotes.length}</b>
         </button>
         <button
           type="button"
           className={cn('detail-tab', tab === 'ai' && 'active')}
           onClick={() => setTab('ai')}
-          title="AI 识图：直接看图识别（合规审核意见）+ 转写证据；AI 命中一律按疑似处理，灰度提醒不生成命中"
+          title="AI 审核意见：合规结论 + 问题清单 + 逐行转写证据（AI 是唯一审核引擎，结论直接定级）"
         >
-          <span>AI 识图</span>
-          {aiRunning ? <LoaderCircle size={12} className="spin" /> : <b>{aiFindings.length + aiQuotes.length}</b>}
+          <span>AI 审核意见</span>
+          {aiRunning ? <LoaderCircle size={12} className="spin" /> : <b>{aiFindings.length}</b>}
         </button>
       </div>
 
-      <div className="detail-body">
+      <div className="detail-body" ref={bodyRef}>
         {tab === 'hits' &&
           (item.status === 'pending' || item.status === 'processing' ? (
             <div className="detail-empty">
               <LoaderCircle size={24} className={item.status === 'processing' ? 'spin' : undefined} />
               <div className="detail-empty-title">
-                {item.status === 'processing' ? '正在识别图片文字…' : '这张图片还没有审核'}
+                {item.status === 'processing' ? 'AI 审核中…' : '这张图片还没有审核'}
               </div>
               <div className="detail-empty-text">
-                识别完成后，这里会逐条列出命中的规则、命中原文、OCR 上下文与像素坐标。
+                AI 审核完成后，这里会逐条列出命中的规则、命中原文、上下文与判定理由。
               </div>
               {item.status === 'pending' && (
                 <button type="button" className="btn btn-primary btn-sm" onClick={onStart} disabled={running}>
                   <Play size={14} />
-                  <span>识别此图</span>
+                  <span>审核此图</span>
                 </button>
               )}
             </div>
           ) : item.status === 'failed' ? (
             <div className="detail-empty error">
               <CircleX size={24} />
-              <div className="detail-empty-title">识别失败</div>
+              <div className="detail-empty-title">审核失败</div>
               <div className="detail-empty-text">{item.error ?? '未知错误'}</div>
               {item.url && (
                 <button type="button" className="btn btn-soft btn-sm" onClick={onRetry} disabled={running}>
                   <RefreshCw size={14} />
-                  <span>重试识别</span>
+                  <span>重新 AI 审核</span>
                 </button>
               )}
+            </div>
+          ) : item.matches.length === 0 && item.status !== 'passed' ? (
+            <div className="detail-empty incomplete">
+              <CircleAlert size={26}/>
+              <div className="detail-empty-title">{incomplete ? '识别不完整' : '需要人工复核'}</div>
+              <p className="detail-empty-text">{verdictText}</p>
+              <button className="btn btn-soft" disabled={!canRunAi} onClick={onAiReview}><RefreshCw size={14}/>重新 AI 审核</button>
             </div>
           ) : item.matches.length === 0 ? (
             <div className="detail-empty pass">
               <CircleCheck size={24} />
               <div className="detail-empty-title">未发现违禁内容</div>
-              <div className="detail-empty-text">已按当前启用的规则检查 OCR 文本，未命中违禁词或违禁话术。</div>
-              <button type="button" className="btn btn-soft btn-sm" onClick={() => setTab('ocr')}>
-                查看 OCR 全文
+              <div className="detail-empty-text">
+                已按当前启用的规则库检查 AI 转写文本，未命中违禁词或违禁话术。
+              </div>
+              <button type="button" className="btn btn-soft btn-sm" onClick={() => setTab('transcript')}>
+                查看转写文本
               </button>
             </div>
           ) : (
             <div className="hit-list">
               {item.matches.map((hit, index) => {
                 const active = hit.id === activeHitId;
-                const definite = hitIsDefinite(hit);
+                const displaySeverity = hitDisplaySeverity(hit);
                 const isAiDirect = hit.origin === 'ai-direct';
                 const isAiHit = hit.origin === 'ai' || hit.origin === 'ai-direct';
                 const hasAiAdvice = Boolean(
@@ -347,7 +347,7 @@ export default function DetailPanel({
                     tabIndex={0}
                     className={cn(
                       'hit-card',
-                      `sev-${hit.severity}`,
+                      `sev-${displaySeverity}`,
                       isAiHit && 'origin-ai',
                       isAiDirect && 'origin-ai-direct',
                       active && 'active',
@@ -364,63 +364,50 @@ export default function DetailPanel({
                   >
                     <div className="hit-card-head">
                       <span className="hit-index">{index + 1}</span>
-                      <span className="hit-term">{hit.term}</span>
-                      <span className={cn('chip', `sev-${hit.severity}`)}>{SEVERITY_LABEL[hit.severity]}</span>
-                      <span className={cn('chip', 'certainty', definite ? 'exact' : 'fuzzy')}>
-                        {hitCertaintyLabel(hit)}
+                      <span className="hit-term">{hit.aiIssue || (hit.mode === 'regex' ? hit.category : hit.term)}</span>
+                      <span className={cn('risk-badge', `sev-${displaySeverity}`)}>
+                        {hit.aiRiskLevel === 'redline' ? '红线必改' : RISK_DISPLAY_LABEL[displaySeverity]}
                       </span>
-                      {hit.aiRiskLevel && (
-                        <span className={cn('chip', 'risk', `risk-${hit.aiRiskLevel}`)}>
-                          AI 风险 {AI_RISK_LEVEL_LABEL[hit.aiRiskLevel]}
-                        </span>
-                      )}
-                    </div>
-                    <div className="hit-card-sub">
-                      <span>{hit.category}</span>
-                      <span className="dot">·</span>
-                      <span>{hitModeLabel(hit)}</span>
-                      {isAiHit && (
-                        <>
-                          <span className="dot">·</span>
-                          <span>{isAiDirect ? 'AI 直接识别' : 'AI 转写'}</span>
-                        </>
-                      )}
-                      <span className="dot">·</span>
-                      <span>相似度 {Math.round(hit.similarity * 100)}%</span>
-                      {hit.avgConfidence !== null && (
-                        <>
-                          <span className="dot">·</span>
-                          <span>{isAiHit ? 'AI' : 'OCR'} 置信度 {hit.avgConfidence}</span>
-                        </>
-                      )}
                     </div>
                     <div className="hit-quote">“{hit.matchedText}”</div>
-                    <div className="hit-context" title={hit.context}>
-                      上下文：{hit.context || '—'}
-                    </div>
+                    {hit.origin === 'ai' && hit.certainty === 'fuzzy' && <div className="hit-context">近似匹配「{hit.term}」 · 请复核原文</div>}
+                    {!isAiDirect && hit.context && hit.context !== hit.matchedText && <div className="hit-context" title={hit.context}>上下文：{hit.context}</div>}
                     {hasAiAdvice && (
                       <div className="hit-ai-advice">
-                        {hit.aiReason && <div className="hit-reason">判定理由：{hit.aiReason}</div>}
-                        {hit.aiSuggestion && <div className="hit-suggestion">改写建议：{hit.aiSuggestion}</div>}
+                        {hit.aiReason && (
+                          <div className="advice-block reason">
+                            <div className="advice-label">
+                              <Info size={14} />
+                              <span>判定理由</span>
+                            </div>
+                            <div className="advice-text">{hit.aiReason}</div>
+                          </div>
+                        )}
+                        {hit.aiSuggestion && (
+                          <div className="advice-block suggestion">
+                            <div className="advice-label">
+                              <Lightbulb size={14} />
+                              <span>优化建议</span>
+                            </div>
+                            <div className="advice-text">{hit.aiSuggestion}</div>
+                          </div>
+                        )}
                         {hit.aiPending && hit.aiPending.length > 0 && (
-                          <div className="hit-pending">待核事项：{hit.aiPending.join('；')}</div>
+                          <div className="advice-block pending">
+                            <div className="advice-label">
+                              <CircleAlert size={13} />
+                              <span>待核事项</span>
+                            </div>
+                            <div className="advice-text">{hit.aiPending.join('；')}</div>
+                          </div>
                         )}
                       </div>
                     )}
-                    <div className="hit-meta">
-                      <span className="mono">
-                        x {hit.bbox.x} · y {hit.bbox.y} · w {hit.bbox.w} · h {hit.bbox.h}
-                      </span>
-                      <span className="mono">
-                        {pctOf(hit.bbox.x, width)}%, {pctOf(hit.bbox.y, height)}% ·{' '}
-                        {pctOf(hit.bbox.w, width)}% × {pctOf(hit.bbox.h, height)}%
-                      </span>
-                      {isAiHit && <span className="hit-origin-note">位置由 AI 估算</span>}
-                    </div>
                     {hit.rules.length > 1 && (
-                      <div className="hit-related">
-                        同时命中 {hit.rules.length} 条规则：{hit.rules.map((r) => r.term).join('、')}
-                      </div>
+                      <details className="hit-related" onClick={event => event.stopPropagation()}>
+                        <summary>查看命中的 {hit.rules.length} 条规则</summary>
+                        {hit.rules.map(r => r.term).join('、')}
+                      </details>
                     )}
                     {isAiDirect && (
                       <div className="hit-sink-row">
@@ -428,7 +415,7 @@ export default function DetailPanel({
                           type="button"
                           className="hit-sink-btn"
                           data-testid="hit-sink-btn"
-                          title="把这条 AI 发现加入规则库，后续 OCR 可直接命中，无需 AI"
+                          title={SINK_TITLE}
                           onClick={(event) => {
                             event.stopPropagation();
                             onSinkHit(hit);
@@ -445,12 +432,12 @@ export default function DetailPanel({
             </div>
           ))}
 
-        {tab === 'ocr' &&
-          (item.ocr ? (
+        {tab === 'transcript' &&
+          (aiQuotes.length > 0 ? (
             <>
               <div className="ocr-toolbar">
                 <span>
-                  页面置信度 {item.ocr.confidence} · {item.ocr.words.length} 个词框
+                  AI 转写 {aiQuotes.length} 行 · 平均置信度 {avgConfidence}
                 </span>
                 <button type="button" className="mini-btn" onClick={() => void handleCopy()}>
                   {copied ? <Check size={13} /> : <Copy size={13} />}
@@ -458,63 +445,57 @@ export default function DetailPanel({
                 </button>
               </div>
               <div className="ocr-text">
-                {item.ocr.lines.length === 0 && <div className="ocr-empty">未识别到文字</div>}
-                {item.ocr.lines.map((line, lineIndex) => (
-                  <div key={lineIndex} className="ocr-line">
-                    {line.wordIndexes.length === 0 ? (
-                      <span className="ocr-word">{line.text}</span>
-                    ) : (
-                      line.wordIndexes.map((wi) => {
-                        const word = item.ocr?.words[wi];
-                        if (!word) return null;
-                        const hit = hitByWord.get(wi);
-                        return (
-                          <span
-                            key={wi}
-                            className={cn(
-                              'ocr-word',
-                              hit && `hl sev-${hit.severity}`,
-                              word.confidence < 55 && 'low',
-                            )}
-                            title={`置信度 ${word.confidence}`}
-                          >
-                            {word.text}
-                            {' '}
-                          </span>
-                        );
-                      })
-                    )}
-                  </div>
-                ))}
+                {aiQuotes.map((quote, quoteIndex) => {
+                  const hit = hitByWord.get(quoteIndex);
+                  return (
+                    <div key={quoteIndex} className="ocr-line">
+                      <span
+                        className={cn(
+                          'ocr-word',
+                          hit && `hl sev-${hitDisplaySeverity(hit)}`,
+                          quote.confidence < 55 && 'low',
+                        )}
+                        title={`置信度 ${quote.confidence}`}
+                      >
+                        {quote.text}
+                      </span>
+                      {(quote.confidence < 55 || quote.stylized) && (
+                        <div className="ai-quote-meta">
+                          {quote.confidence < 55 && <span>置信度偏低 {quote.confidence}</span>}
+                          {quote.confidence < 55 && quote.stylized && <span className="dot">·</span>}
+                          {quote.stylized && <span>艺术字</span>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <div className="ocr-legend">
-                <span className="legend-item"><i className="legend-swatch sev-high" />高</span>
-                <span className="legend-item"><i className="legend-swatch sev-medium" />中</span>
-                <span className="legend-item"><i className="legend-swatch sev-low" />低</span>
-                <span className="legend-item"><i className="legend-swatch low-conf" />低置信度词（&lt;55）</span>
+                <span className="legend-item">
+                  <i className="legend-swatch sev-high" />高（明确违规）
+                </span>
+                <span className="legend-item">
+                  <i className="legend-swatch sev-medium" />中风险
+                </span>
+                <span className="legend-item">
+                  <i className="legend-swatch sev-low" />低风险
+                </span>
+                <span className="legend-item">
+                  <i className="legend-swatch low-conf" />低置信度行（&lt;55）
+                </span>
               </div>
-            </>
-          ) : ai?.status === 'ok' ? (
-            <>
-              <div className="ocr-toolbar">
-                <span>OCR 未识别成功，以下为 AI 转写文本 · {aiQuotes.length} 行</span>
+              <div className="ai-hint-line">
+                以上文字由 AI 逐行转写，已交回本地规则引擎复核；低置信度（&lt;55）命中按疑似处理。
               </div>
-              <div className="ocr-text">
-                {aiQuotes.length === 0 && <div className="ocr-empty">AI 未转写文字</div>}
-                {aiQuotes.map((quote, quoteIndex) => (
-                  <div key={quoteIndex} className="ocr-line">
-                    <span className="ocr-word" title={`AI 置信度 ${quote.confidence}`}>
-                      {quote.text}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="ai-hint-line">以上文字由 AI 转写（非本地 OCR），已交回本地规则引擎复核，命中一律按疑似处理。</div>
             </>
           ) : (
             <div className="detail-empty">
-              <div className="detail-empty-title">尚无 OCR 结果</div>
-              <div className="detail-empty-text">识别完成后可在这里查看逐行 OCR 文本，命中片段会自动高亮。</div>
+              <div className="detail-empty-title">尚无转写文本</div>
+              <div className="detail-empty-text">
+                {ai?.status === 'ok' && ai.readable === 'unreadable'
+                  ? 'AI 未能读出图片文字（readable=unreadable），未产生转写文本，请人工复核该图片。'
+                  : 'AI 审核完成后，这里会逐行展示 AI 转写的图片文字，命中片段会自动高亮。'}
+              </div>
             </div>
           ))}
 
@@ -522,52 +503,59 @@ export default function DetailPanel({
           (!aiReady ? (
             <div className="detail-empty">
               <Sparkles size={24} />
-              <div className="detail-empty-title">AI 兜底未开启</div>
+              <div className="detail-empty-title">未配置 API Key</div>
               <div className="detail-empty-text">
-                AI 识图未开启或未配置 API Key。开启后，OCR 失败 / 无文字 / 低置信度 / 仅疑似命中的图片会交给 DeepSeek
-                直接看图识别（合规审核意见 + 转写证据）；AI 命中一律按疑似处理，灰度提醒不生成命中。
+                AI 是唯一审核引擎：未配置 DeepSeek API Key 时无法开始任何审核。配置后，每张图片都会发送至 DeepSeek
+                直接看图识别（合规审核意见 + 逐行转写证据），AI 结论直接定级。
               </div>
               <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAi}>
                 <Settings2 size={14} />
-                <span>配置 AI 兜底</span>
+                <span>配置 AI 设置</span>
               </button>
             </div>
           ) : !ai ? (
             <div className="detail-empty">
               <Sparkles size={24} />
-              <div className="detail-empty-title">本图未触发 AI 识图</div>
+              <div className="detail-empty-title">本图尚未审核</div>
               <div className="detail-empty-text">
-                OCR 结果正常，或未开启 AI 兜底。也可以手动让 AI 识图这张图片：AI 直接看图识别 + 转写证据，命中一律按疑似处理。
+                点击下方按钮让 AI 审核这张图片：合规审核意见 + 逐行转写证据，结论直接定级（红线/高 → 违规，中/低 →
+                疑似，合规 → 通过）。
               </div>
               <button type="button" className="btn btn-soft btn-sm" onClick={onAiReview} disabled={!canRunAi}>
                 <Sparkles size={14} />
-                <span>AI 复核此图</span>
+                <span>AI 审核此图</span>
               </button>
             </div>
           ) : ai.status === 'running' ? (
             <div className="detail-empty">
               <LoaderCircle size={24} className="spin" />
-              <div className="detail-empty-title">AI 正在识图…</div>
+              <div className="detail-empty-title">AI 审核中…</div>
               <div className="detail-empty-text">
-                正在调用 {ai.model || aiSettings.model} 直接看图识别（合规审核意见 + 转写证据），命中一律按疑似处理。
+                正在调用 {ai.model || aiSettings.model} 直接看图识别（合规审核意见 + 逐行转写证据）。
               </div>
             </div>
           ) : ai.status === 'ok' ? (
             <div className="ai-panel">
-              <div className={cn('ai-summary', `ai-conc-${aiOverall?.conclusion ?? 'compliant'}`)}>
+              <div className={cn('ai-summary', incomplete ? 'ai-conc-risky' : `ai-conc-${aiOverall?.conclusion ?? 'compliant'}`)}>
                 <div className="ai-summary-head">
                   <Sparkles size={14} />
-                  <b>AI 审核意见：{AI_CONCLUSION_LABEL[aiOverall?.conclusion ?? 'compliant']}</b>
+                  <b>AI 审核意见：{incomplete ? '识别不完整，待复核' : AI_CONCLUSION_LABEL[aiOverall?.conclusion ?? 'compliant']}</b>
                   <span className="chip ai-level">等级 {aiOverallLevelLabel(aiOverall?.level ?? 'none')}</span>
                 </div>
-                {aiOverall?.summary && <div className="ai-overall-summary">{aiOverall.summary}</div>}
+                {!incomplete && aiOverall?.summary && <div className="ai-overall-summary">{aiOverall.summary}</div>}
                 <div className="ai-summary-sub">
                   <span className="mono">{ai.model ?? ''}</span>
-                  {ai.ms !== undefined && <span className="mono">· {ai.ms}ms</span>}
-                  {ai.usage && (
-                    <span className="mono">
-                      · 用量 输入 {ai.usage.promptTokens} / 输出 {ai.usage.completionTokens} tokens
-                    </span>
+                  {ai.cached ? (
+                    <span className="ai-cached-note">· 同图缓存命中 · 未发起请求（规则库 / 模型未变）</span>
+                  ) : (
+                    <>
+                      {ai.ms !== undefined && <span className="mono">· {ai.ms}ms</span>}
+                      {ai.usage && (
+                        <span className="mono">
+                          · 用量 输入 {ai.usage.promptTokens} / 输出 {ai.usage.completionTokens} tokens
+                        </span>
+                      )}
+                    </>
                   )}
                   <span>· 转写 {aiQuotes.length} 行</span>
                   <span>· 直接识别 {directCount} 处</span>
@@ -575,26 +563,20 @@ export default function DetailPanel({
                   {ai.attempts !== undefined && ai.attempts > 1 && (
                     <>
                       <span className="dot">·</span>
-                      <span>自动重试 1 次</span>
+                      <span>共请求 {ai.attempts} 次（含分段和重试）</span>
                     </>
                   )}
                   <span className="dot">·</span>
                   <span>可读性：{AI_READABLE_LABEL[ai.readable ?? 'partial']}</span>
-                  {ai.trigger && (
-                    <>
-                      <span className="dot">·</span>
-                      <span>触发：{AI_TRIGGER_LABEL[ai.trigger]}</span>
-                    </>
-                  )}
                 </div>
                 {ai.truncated && <div className="ai-truncated">AI 输出较长，已保留完整部分</div>}
                 {ai.note && <div className="ai-note">说明：{ai.note}</div>}
               </div>
 
               <div className="ai-section">
-                <div className="ai-section-title">问题清单 · {aiFindings.length} 项</div>
+                <div className="ai-section-title">问题清单 · {aiFindings.length} 项 {aiFindings.length > 1 && <small>风险从高到低</small>}</div>
                 {aiFindings.length === 0 ? (
-                  <div className="ocr-empty">AI 未发现疑似违规</div>
+                  <div className="ocr-empty">{incomplete ? '未完整识别，请核对原图' : 'AI 未发现违规风险'}</div>
                 ) : (
                   <div className="ai-finding-list">
                     {aiFindings.map((finding, findingIndex) => (
@@ -624,12 +606,6 @@ export default function DetailPanel({
                           <span>规则 {finding.ruleIds.length ? finding.ruleIds.join('、') : 'AI 语义判定'}</span>
                           <span className="dot">·</span>
                           <span>置信度 {finding.confidence}</span>
-                          <span className="dot">·</span>
-                          <span className="mono">
-                            {finding.bbox.w > 0 && finding.bbox.h > 0
-                              ? `位置 x ${finding.bbox.x} · y ${finding.bbox.y} · w ${finding.bbox.w} · h ${finding.bbox.h}`
-                              : '未定位'}
-                          </span>
                         </div>
                         {finding.riskLevel !== 'gray' ? (
                           <div className="ai-finding-actions">
@@ -637,7 +613,7 @@ export default function DetailPanel({
                               type="button"
                               className="btn btn-soft btn-sm ai-finding-sink"
                               data-testid={`ai-finding-sink-${findingIndex}`}
-                              title="把这条 AI 发现加入规则库，后续 OCR 可直接命中，无需 AI"
+                              title={SINK_TITLE}
                               onClick={() => onSinkFinding(finding, findingIndex)}
                             >
                               <BookPlus size={13} />
@@ -697,12 +673,6 @@ export default function DetailPanel({
                                 <span>艺术字</span>
                               </>
                             )}
-                            <span className="dot">·</span>
-                            <span className="mono">
-                              {quote.bbox.w > 0 && quote.bbox.h > 0
-                                ? `位置 x ${quote.bbox.x} · y ${quote.bbox.y} · w ${quote.bbox.w} · h ${quote.bbox.h}`
-                                : '未定位'}
-                            </span>
                           </div>
                         </div>
                       </div>
@@ -713,49 +683,50 @@ export default function DetailPanel({
 
               <div className="ai-actions">
                 <span className="ai-hint">
-                  AI 直接识别与转写命中一律按「疑似」处理，灰度提醒不生成命中，请人工复核
+                  重新审核将跳过缓存并产生新的请求费用。
                 </span>
                 <button type="button" className="btn btn-soft btn-sm" onClick={onAiReview} disabled={!canRunAi}>
                   <RefreshCw size={14} />
-                  <span>重新 AI 识别</span>
+                  <span>重新 AI 审核此图</span>
                 </button>
               </div>
             </div>
           ) : ai.status === 'error' ? (
             <div className="detail-empty error">
               <CircleX size={24} />
-              <div className="detail-empty-title">AI 识图失败</div>
-              <div className="detail-empty-text">{ai.error ?? 'AI 识别失败'}</div>
-              {ai.trigger && <div className="detail-empty-text">触发原因：{AI_TRIGGER_LABEL[ai.trigger]}</div>}
+              <div className="detail-empty-title">AI 审核失败</div>
+              <div className="detail-empty-text">{ai.error ?? 'AI 审核失败'}</div>
               {ai.attempts !== undefined && ai.attempts > 1 && (
-                <div className="detail-empty-text">已自动重试 1 次（共请求 {ai.attempts} 次）</div>
+                <div className="detail-empty-text">
+                  共请求 {ai.attempts} 次（含分段和重试）
+                </div>
               )}
               <button type="button" className="btn btn-soft btn-sm" onClick={onAiReview} disabled={!canRunAi}>
                 <RefreshCw size={14} />
-                <span>重试 AI 识别</span>
+                <span>重新 AI 审核此图</span>
               </button>
             </div>
           ) : ai.status === 'cancelled' ? (
             <div className="detail-empty">
-              <div className="detail-empty-title">AI 识图已取消</div>
-              <div className="detail-empty-text">已取消本次 AI 识图，本地 OCR 结果不受影响。</div>
+              <div className="detail-empty-title">AI 审核已取消</div>
+              <div className="detail-empty-text">已取消本次 AI 审核，图片回到待审核状态，可重新发起审核。</div>
               <button type="button" className="btn btn-soft btn-sm" onClick={onAiReview} disabled={!canRunAi}>
                 <RefreshCw size={14} />
-                <span>重新 AI 识别</span>
+                <span>重新 AI 审核此图</span>
               </button>
             </div>
           ) : (
             <div className="detail-empty">
-              <div className="detail-empty-title">AI 识图未执行</div>
+              <div className="detail-empty-title">AI 审核未执行</div>
               <div className="detail-empty-text">{ai.reason ?? '未配置 API Key'}</div>
               <div className="ai-skipped-actions">
                 <button type="button" className="btn btn-primary btn-sm" onClick={onOpenAi}>
                   <Settings2 size={14} />
-                  <span>配置 AI 兜底</span>
+                  <span>配置 AI 设置</span>
                 </button>
                 <button type="button" className="btn btn-soft btn-sm" onClick={onAiReview} disabled={!canRunAi}>
                   <RefreshCw size={14} />
-                  <span>重试 AI 识别</span>
+                  <span>重新 AI 审核此图</span>
                 </button>
               </div>
             </div>

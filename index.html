@@ -6,13 +6,84 @@
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
-      content="图审哨兵 — 面向电商运营的上新图片违禁内容审核工作台，浏览器本地 OCR 与违禁词匹配，图片不上传服务器。"
+      content="AdCheck 电商合规核查工具 — 面向电商运营的上新图片合规审核工作台：AI 逐张审核（合规意见 + 逐行转写证据）+ 规则库复核。"
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>图审哨兵 · 电商上新图审台</title>
+    <title>AdCheck · 电商合规核查工具</title>
+    <style>
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: radial-gradient(720px 300px at 50% 32%, #e8f0ff 0%, #ffffff 72%);
+        font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+        color: #0a1a40;
+      }
+      #boot-splash .bs-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      #boot-splash .bs-name {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.6px;
+        line-height: 1;
+      }
+      #boot-splash .bs-name span {
+        color: #5b48ea;
+      }
+      #boot-splash .bs-tag {
+        font-size: 12px;
+        letter-spacing: 2.4px;
+        color: #657180;
+        margin-top: 2px;
+      }
+      #boot-splash .bs-bar {
+        width: 168px;
+        height: 3px;
+        margin-top: 10px;
+        border-radius: 999px;
+        background: #e3edff;
+        overflow: hidden;
+      }
+      #boot-splash .bs-bar::after {
+        content: "";
+        display: block;
+        width: 42%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #2f7bff, #5b48ea);
+        animation: bs-slide 1.1s ease-in-out infinite;
+      }
+      #boot-splash .bs-hint {
+        font-size: 12px;
+        color: #93a0ae;
+      }
+      @keyframes bs-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(260%); }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot-splash" aria-label="正在加载 AdCheck">
+      <div class="bs-brand">
+        <img width="52" height="52" src="./favicon.svg" alt="" />
+        <div>
+          <div class="bs-name">Ad<span>Check</span></div>
+          <div class="bs-tag">电商合规核查工具</div>
+        </div>
+      </div>
+      <div class="bs-bar"></div>
+      <div class="bs-hint">正在加载审核工作台…</div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

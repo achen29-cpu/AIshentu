@@ -2,11 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Rule } from '../types';
 import { BUILTIN_RULES, cloneBuiltinRules } from '../rules';
 import {
+  AI_CONCURRENCY_DEFAULT,
+  AI_CONCURRENCY_MAX,
+  AI_CONCURRENCY_MIN,
+  CONCURRENCY_STORAGE_KEY,
   RULES_STORAGE_KEY,
   RULES_STORAGE_VERSION,
   clearStoredRules,
+  loadConcurrency,
   loadStoredRules,
   migrateV1Rules,
+  normalizeConcurrency,
+  saveConcurrency,
   saveStoredRules,
 } from '../storage';
 
@@ -237,5 +244,57 @@ describe('规则库 localStorage 迁移（v1 → v2）', () => {
     const restored = loadStoredRules();
     expect(restored).toHaveLength(141);
     expect(restored[0].enabled).toBe(true);
+  });
+});
+
+describe('并发设置（1–4，默认 2）', () => {
+  it('常量：范围 1–4，默认 2', () => {
+    expect(AI_CONCURRENCY_MIN).toBe(1);
+    expect(AI_CONCURRENCY_MAX).toBe(4);
+    expect(AI_CONCURRENCY_DEFAULT).toBe(2);
+  });
+
+  it('无存储数据 → 默认 2；已保存的 1 / 2 / 3 / 4 原样读回', () => {
+    expect(loadConcurrency()).toBe(2);
+    for (const value of [1, 2, 3, 4]) {
+      saveConcurrency(value);
+      expect(storage.getItem(CONCURRENCY_STORAGE_KEY)).toBe(String(value));
+      expect(loadConcurrency()).toBe(value);
+    }
+  });
+
+  it('非法 / 越界 / 损坏值 → 回退默认 2；saveConcurrency 将越界整数 clamp 到 1–4', () => {
+    for (const raw of ['0', '5', '9', '-1', 'abc', '', '1.5', 'NaN', 'Infinity']) {
+      storage.setItem(CONCURRENCY_STORAGE_KEY, raw);
+      expect(loadConcurrency()).toBe(2);
+    }
+    storage.setItem(CONCURRENCY_STORAGE_KEY, '3');
+    expect(loadConcurrency()).toBe(3);
+
+    expect(normalizeConcurrency('4')).toBe(4);
+    expect(normalizeConcurrency(3)).toBe(3);
+    expect(normalizeConcurrency(0)).toBe(2);
+    expect(normalizeConcurrency(99)).toBe(2);
+    expect(normalizeConcurrency('x')).toBe(2);
+
+    saveConcurrency(9);
+    expect(storage.getItem(CONCURRENCY_STORAGE_KEY)).toBe('4');
+    saveConcurrency(0);
+    expect(storage.getItem(CONCURRENCY_STORAGE_KEY)).toBe('1');
+    saveConcurrency(Number.NaN);
+    expect(storage.getItem(CONCURRENCY_STORAGE_KEY)).toBe('2');
+  });
+
+  it('localStorage 抛错时读取回退默认 2、写入静默失败', () => {
+    const broken = createMemoryStorage();
+    vi.spyOn(broken, 'getItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.spyOn(broken, 'setItem').mockImplementation(() => {
+      throw new Error('denied');
+    });
+    vi.stubGlobal('window', { localStorage: broken });
+    expect(loadConcurrency()).toBe(2);
+    expect(() => saveConcurrency(3)).not.toThrow();
   });
 });

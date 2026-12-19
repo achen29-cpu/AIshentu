@@ -10,14 +10,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Play,
-  ScanSearch,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
+  Settings2,
+  SlidersHorizontal,
   Square,
 } from 'lucide-react';
 import type { ExportKind } from '../lib/types';
 import { cn } from '../lib/utils';
+import { BrandShield, BrandWordmark } from './BrandLogo';
 
 interface TopBarProps {
   ruleTotal: number;
@@ -27,12 +26,10 @@ interface TopBarProps {
   hasItems: boolean;
   queueCollapsed: boolean;
   concurrency: number;
-  /** AI 识图兜底是否已开启（开启后隐私徽标变为琥珀色提示） */
-  aiEnabled: boolean;
-  /** AI 是否默认全量主审（每张图都发 AI；false 表示仅兜底场景触发） */
-  aiAlways: boolean;
-  /** AI 兜底是否已就绪（已开启且填写了 API Key） */
+  /** AI 是否已就绪（已填写 API Key；v17 起没有「启用 / 停用」开关） */
   aiReady: boolean;
+  /** 队列内所有有效图片都已出结论（「开始审核」会重新发送 AI 请求并计费） */
+  allDone: boolean;
   onStart: () => void;
   onCancel: () => void;
   onOpenRules: () => void;
@@ -56,7 +53,7 @@ function ExportMenu({ onExport, disabled }: { onExport: (kind: ExportKind) => vo
         className="btn btn-ghost-dark"
         disabled={disabled}
         onClick={(event) => setAnchor(event.currentTarget)}
-        title={disabled ? '队列为空，暂无可导出内容' : '导出审核报告'}
+        title={disabled ? '审核进行中，完成后可导出' : '导出审核报告'}
       >
         <Download size={15} />
         <span>导出</span>
@@ -73,11 +70,11 @@ function ExportMenu({ onExport, disabled }: { onExport: (kind: ExportKind) => vo
         <div className="menu-caption">审核报告</div>
         <MenuItem onClick={() => pick('xlsx')}>
           <FileSpreadsheet size={16} />
-          <span>Excel 报告（总览 + 命中明细 + 规则库）</span>
+          <span>Excel 报告（含 AI 审核意见）</span>
         </MenuItem>
         <MenuItem onClick={() => pick('csv-overview')}>
           <FileText size={16} />
-          <span>CSV · 审核总览（含 OCR 全文）</span>
+          <span>CSV · 审核总览（含 AI 转写文本）</span>
         </MenuItem>
         <MenuItem onClick={() => pick('csv-hits')}>
           <FileText size={16} />
@@ -92,7 +89,7 @@ function ExportMenu({ onExport, disabled }: { onExport: (kind: ExportKind) => vo
   );
 }
 
-/** 顶部品牌栏：品牌、本地处理标识、规则库状态、并发、队列折叠、导出、开始/取消 */
+/** 上传前仅展示配置，进入工作台后显示审核、队列和导出操作。 */
 export default function TopBar({
   ruleTotal,
   ruleEnabled,
@@ -101,9 +98,8 @@ export default function TopBar({
   hasItems,
   queueCollapsed,
   concurrency,
-  aiEnabled,
-  aiAlways,
   aiReady,
+  allDone,
   onStart,
   onCancel,
   onOpenRules,
@@ -112,104 +108,47 @@ export default function TopBar({
   onConcurrencyChange,
   onToggleQueue,
 }: TopBarProps) {
-  const aiStateText = !aiEnabled ? '未开启' : aiReady ? '已开启' : '待配置 Key';
   return (
-    <header className="topbar">
-      <div className="brand">
-        <div className="brand-mark">
-          <ScanSearch size={20} strokeWidth={2.2} />
-        </div>
-        <div className="brand-text">
-          <span className="brand-name">图审哨兵</span>
-          <span className="brand-sub">电商上新图审台</span>
-        </div>
+    <header className={cn('workspace-header', !hasItems && 'home-header')}>
+      <div className="wordmark-group">
+        <BrandShield />
+        <BrandWordmark />
+        <span className="product-label">电商合规审图</span>
       </div>
-
-      <div className="topbar-divider" />
-
-      {aiEnabled ? (
-        aiAlways ? (
-          <div
-            className="privacy-badge ai-on"
-            title="已开启 AI 全量主审（默认）：本地 OCR 照常完成，同时每张审核图片都会压缩为 base64 发送至 DeepSeek 直接看图识别（合规审核意见 + 逐行转写证据），AI 转写文本再交回本地规则引擎复核；AI 命中一律按疑似处理、不升级为违规。可在 AI 设置中关闭「所有图片都走 AI 主审」改回仅兜底"
-          >
-            <ShieldAlert size={14} />
-            <span>本地 OCR + 每张图发送至 DeepSeek AI 主审（AI 转写文本经本地规则复核）</span>
-          </div>
-        ) : (
-          <div
-            className="privacy-badge ai-on"
-            title="已开启 AI 识图兜底：本地 OCR 照常完成；仅在触发兜底（OCR 失败 / 无文字 / 低置信度 / 仅疑似命中）或手动识图时，才把图片压缩为 base64 发送至 DeepSeek 直接看图识别（合规审核意见 + 逐行转写证据），AI 命中一律按疑似处理、不升级为违规"
-          >
-            <ShieldAlert size={14} />
-            <span>本地 OCR · 触发兜底的图片将发送至 DeepSeek 直接识别</span>
-          </div>
-        )
-      ) : (
-        <div className="privacy-badge" title="OCR 与违禁词匹配全部在浏览器本地完成，图片不会上传到任何服务器">
-          <ShieldCheck size={14} />
-          <span>本地处理 · 图片不上传</span>
-        </div>
-      )}
-
-      <button type="button" className="rules-status" onClick={onOpenRules} title="查看 / 维护违禁词规则库">
-        <BookOpenText size={15} />
-        <span>规则库</span>
-        <span className="rules-count">
-          <b>{ruleEnabled}</b>/{ruleTotal}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        className={cn('ai-status', aiEnabled && 'on')}
-        onClick={onOpenAi}
-        title="配置 DeepSeek AI 识图兜底（默认关闭；API Key 仅存本机浏览器）"
-      >
-        <Sparkles size={15} />
-        <span>AI 兜底</span>
-        <span className="ai-state">{aiStateText}</span>
-      </button>
-
-      <div className="topbar-spacer" />
-
-      <label className="conc-control" title="同时识别的图片数量：1 更稳定，2 更快（需更多内存）">
-        <span>并发</span>
-        <select
-          value={concurrency}
-          disabled={running}
-          onChange={(event) => onConcurrencyChange(Number(event.target.value))}
-        >
-          <option value={1}>1</option>
-          <option value={2}>2</option>
-        </select>
-      </label>
-
-      {hasItems && (
-        <button
-          type="button"
-          className="btn btn-ghost-dark"
-          onClick={onToggleQueue}
-          title={queueCollapsed ? '展开待审队列' : '收起待审队列'}
-        >
-          {queueCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-          <span>队列</span>
+      <div className="header-tools">
+        <button type="button" className="head-link" onClick={onOpenRules} disabled={running}>
+          <BookOpenText size={17} />规则库 <span className="head-count" title={ruleTotal + ' 条规则中已启用 ' + ruleEnabled + ' 条'}>{ruleEnabled}</span>
         </button>
-      )}
-
-      <ExportMenu onExport={onExport} disabled={!hasItems} />
-
-      {running ? (
-        <button type="button" className="btn btn-danger" onClick={onCancel}>
-          <Square size={14} fill="currentColor" />
-          <span>取消审核</span>
+        <button type="button" className="head-link" onClick={onOpenAi} disabled={running}>
+          <Settings2 size={17} /> AI 设置
+          <span className={cn('config-state', aiReady && 'ready')}><i />{aiReady ? '已就绪' : '待配置'}</span>
         </button>
-      ) : (
-        <button type="button" className="btn btn-primary" onClick={onStart} disabled={!canStart}>
-          <Play size={14} fill="currentColor" />
-          <span>开始审核</span>
-        </button>
-      )}
+        {hasItems && <>
+          <span className="tool-rule" />
+          <label className="lanes" title="同时审核的图片数">
+            <SlidersHorizontal size={15} />并发
+            <select value={concurrency} disabled={running} onChange={event => onConcurrencyChange(Number(event.target.value))}>
+              {[1, 2, 3, 4].map(n => <option key={n}>{n}</option>)}
+            </select>
+          </label>
+          <button type="button" className="head-link queue-toggle" onClick={onToggleQueue} title={queueCollapsed ? '展开队列' : '收起队列'}>
+            {queueCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}队列
+          </button>
+          <ExportMenu onExport={onExport} disabled={running} />
+
+          {running ? (
+            <button type="button" className="btn btn-danger" onClick={onCancel}>
+              <Square size={14} fill="currentColor" />
+              <span>取消审核</span>
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={onStart} disabled={!canStart} title={allDone ? '重新检查队列，完整结果可复用缓存' : '图片与启用的规则会发送至 AI 服务，按用量计费'}>
+              <Play size={14} fill="currentColor" />
+              <span>{allDone ? '重新审核' : '开始审核'}</span>
+            </button>
+          )}
+        </>}
+      </div>
     </header>
   );
 }

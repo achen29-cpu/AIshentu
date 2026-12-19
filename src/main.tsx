@@ -2,14 +2,15 @@ import ReactDOM from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import App from './App';
 import './index.css';
+import './workspace.css';
 
 const theme = createTheme({
   palette: {
-    primary: { main: '#0f766e' },
+    primary: { main: '#5948ea' },
     error: { main: '#d92d20' },
     warning: { main: '#d97706' },
     success: { main: '#12805c' },
-    background: { default: '#f2f5f7', paper: '#ffffff' },
+    background: { default: '#eef2f8', paper: '#ffffff' },
   },
   typography: {
     fontFamily:
@@ -41,3 +42,5 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <App />
   </ThemeProvider>,
 );
+// 移除 index.html 里的首屏加载占位（JS 加载期间显示品牌启动画面，避免白屏）
+document.getElementById('boot-splash')?.remove();

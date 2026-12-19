@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -12,7 +13,7 @@ import {
   Type,
 } from 'lucide-react';
 import type { ImageItem } from '../lib/types';
-import { hitIsDefinite } from '../lib/audit';
+import { hitDisplaySeverity, hitIsDefinite, RISK_DISPLAY_LABEL } from '../lib/audit';
 import { useElementSize } from '../hooks/useElementSize';
 import { formatBytes, formatDuration, cn } from '../lib/utils';
 
@@ -43,7 +44,7 @@ interface PreviewStageProps {
 
 const PREVIEW_PADDING = 36;
 
-/** 中间图片预览区：缩放、违规框叠加、OCR 词框、处理进度与状态提示 */
+/** 中间图片预览区：缩放、违规框叠加、AI 转写框、处理进度与状态提示 */
 export default function PreviewStage({
   item,
   positionLabel,
@@ -70,11 +71,22 @@ export default function PreviewStage({
     item.width > 0 && item.height > 0
       ? Math.min(availW / item.width, availH / item.height, 1)
       : 1;
-  const scale = zoom === 'fit' ? fitScale : zoom;
+  // 长详情图默认按宽度适配，点选风险后滚动到对应位置。
+  const longImage = item.height > item.width * 2;
+  const scale = zoom === 'fit' && longImage && item.width ? Math.min(1, availW / item.width) : zoom === 'fit' ? fitScale : zoom;
+  useEffect(() => {
+    const canvas = containerRef.current;
+    if (canvas) canvas.scrollTop = 0;
+  }, [item.id, containerRef]);
+  useEffect(() => {
+    if (activeHitId && showBoxes) {
+      containerRef.current?.querySelector('.hit-box.active')?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, [activeHitId, showBoxes, containerRef, scale]);
   const displayW = Math.max(1, Math.round(item.width * scale));
   const displayH = Math.max(1, Math.round(item.height * scale));
 
-  const currentScale = zoom === 'fit' ? fitScale : zoom;
+  const currentScale = scale;
   const stepZoom = (delta: number): void => {
     const next = Math.min(3, Math.max(0.25, Math.round((currentScale + delta) * 100) / 100));
     onZoomChange(next);
@@ -105,9 +117,14 @@ export default function PreviewStage({
           <span className="preview-sub">
             {item.width > 0 ? `${item.width}×${item.height}` : '尺寸未知'}
             {item.size > 0 ? ` · ${formatBytes(item.size)}` : ''}
-            {item.ocrMs !== undefined ? ` · OCR ${formatDuration(item.ocrMs)}` : ''}
-            {item.ocr ? ` · 页面置信度 ${item.ocr.confidence}` : ''}
-            {item.ai?.status === 'ok' ? ' · AI 识图' : ''}
+            {item.ai?.status === 'ok'
+              ? item.ai.cached
+                ? ' · 缓存命中'
+                : item.ai.ms !== undefined
+                  ? ` · AI ${formatDuration(item.ai.ms)}`
+                  : ''
+              : ''}
+            {item.ai?.status === 'ok' ? ` · 转写 ${(item.ai.quotes ?? []).length} 行` : ''}
           </span>
         </div>
 
@@ -126,10 +143,10 @@ export default function PreviewStage({
               type="button"
               className={cn('tool-btn', showWords && 'on')}
               onClick={onToggleWords}
-              title="显示 / 隐藏 OCR 识别词框"
+              title="显示 / 隐藏 AI 转写框（位置由 AI 估算，未定位的行不绘制）"
             >
               <Type size={15} />
-              <span>词框</span>
+              <span>转写框</span>
             </button>
           </div>
           <div className="zoom-group">
@@ -142,7 +159,7 @@ export default function PreviewStage({
               onClick={() => onZoomChange('fit')}
               title="点击适应窗口"
             >
-              {zoom === 'fit' ? '适应' : `${Math.round(zoom * 100)}%`}
+              {zoom === 'fit' ? longImage ? '适宽' : '适应' : `${Math.round(zoom * 100)}%`}
             </button>
             <button type="button" className="icon-btn" onClick={() => stepZoom(0.25)} title="放大">
               <Plus size={16} />
@@ -163,27 +180,27 @@ export default function PreviewStage({
         {item.status === 'failed' && (
           <div className="preview-banner error">
             <CircleX size={16} />
-            <span className="preview-banner-text">{item.error ?? '识别失败'}</span>
+            <span className="preview-banner-text">{item.error ?? '审核失败'}</span>
             {item.url && (
               <button type="button" className="banner-btn" onClick={onRetry} disabled={running}>
                 <RefreshCw size={13} />
-                <span>重试</span>
+                <span>重新 AI 审核</span>
               </button>
             )}
           </div>
         )}
         {item.status === 'pending' && !running && (
           <div className="preview-banner info">
-            <span className="preview-banner-text">这张图片尚未审核，可点击「开始审核」批量识别，或单独识别此图。</span>
+            <span className="preview-banner-text">这张图片尚未审核，可点击「开始审核」批量审核，或单独审核此图。</span>
             <button type="button" className="banner-btn" onClick={onStart}>
               <Play size={13} />
-              <span>识别此图</span>
+              <span>审核此图</span>
             </button>
           </div>
         )}
         {queued && (
           <div className="preview-banner info">
-            <span className="preview-banner-text">排队等待识别…</span>
+            <span className="preview-banner-text">排队等待审核…</span>
           </div>
         )}
 
@@ -201,8 +218,9 @@ export default function PreviewStage({
               item.matches.map((hit, index) => {
                 if (hit.bbox.w <= 0 || hit.bbox.h <= 0) return null;
                 const active = hit.id === activeHitId;
-                // AI 相关命中（转写 / 直接识别）一律按疑似展示（hitIsDefinite 对 origin 为 ai / ai-direct 返回 false）
+                // 确定命中仅用于展示（ai 转写 + 精确 + 非低置信度），与状态推导无关
                 const definite = hitIsDefinite(hit);
+                const displaySeverity = hitDisplaySeverity(hit);
                 let originPrefix = '';
                 if (hit.origin === 'ai-direct') originPrefix = '[AI直接识别] ';
                 else if (hit.origin === 'ai') originPrefix = '[AI转写] ';
@@ -212,7 +230,7 @@ export default function PreviewStage({
                     type="button"
                     className={cn(
                       'hit-box',
-                      `sev-${hit.severity}`,
+                      `sev-${displaySeverity}`,
                       definite ? 'definite' : 'suspected',
                       active && 'active',
                     )}
@@ -226,7 +244,7 @@ export default function PreviewStage({
                       event.stopPropagation();
                       onSelectHit(hit.id);
                     }}
-                    title={`${originPrefix}#${index + 1} ${hit.term} · ${hit.matchedText}`}
+                    title={`${originPrefix}#${index + 1} ${hit.term} · ${RISK_DISPLAY_LABEL[displaySeverity]} · ${hit.matchedText}`}
                   >
                     <span className="hit-box-index">{index + 1}</span>
                     {active && <span className="hit-box-label">{hit.term}</span>}
@@ -235,19 +253,19 @@ export default function PreviewStage({
               })}
 
             {showWords &&
-              item.ocr?.words.map((word, index) => {
-                if (word.bbox.w <= 0 || word.bbox.h <= 0) return null;
+              (item.ai?.quotes ?? []).map((quote, index) => {
+                if (quote.bbox.w <= 0 || quote.bbox.h <= 0) return null;
                 return (
                   <span
                     key={index}
-                    className={cn('word-box', word.confidence < 55 && 'low')}
+                    className={cn('word-box', quote.confidence < 55 && 'low')}
                     style={{
-                      left: `${(word.bbox.x / item.width) * 100}%`,
-                      top: `${(word.bbox.y / item.height) * 100}%`,
-                      width: `${(word.bbox.w / item.width) * 100}%`,
-                      height: `${(word.bbox.h / item.height) * 100}%`,
+                      left: `${(quote.bbox.x / item.width) * 100}%`,
+                      top: `${(quote.bbox.y / item.height) * 100}%`,
+                      width: `${(quote.bbox.w / item.width) * 100}%`,
+                      height: `${(quote.bbox.h / item.height) * 100}%`,
                     }}
-                    title={`${word.text} · 置信度 ${word.confidence}`}
+                    title={`${quote.text} · 置信度 ${quote.confidence}`}
                   />
                 );
               })}
@@ -256,7 +274,7 @@ export default function PreviewStage({
               <div className="stage-progress">
                 <div className="stage-progress-head">
                   <LoaderCircle size={16} className="spin" />
-                  <span>{progress?.stage ?? '识别中…'}</span>
+                  <span>{progress?.stage ?? 'AI 审核中…'}</span>
                   <span className="mono">{percent}%</span>
                 </div>
                 <div className="progress-track">

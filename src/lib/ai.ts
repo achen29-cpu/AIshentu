@@ -1,13 +1,16 @@
 /**
- * DeepSeek AI 识图（合规审核意见 + 转写证据）。
+ * DeepSeek AI 审核（合规审核意见 + 逐行转写证据）—— v17 起是唯一审核引擎。
  *
  * 设计原则（不可破坏的契约）：
- * - AI 直接看图对照「本次启用的规则库」给出合规审核意见（overall / findings / pending / terms），
+ * - 每个图块一次请求：AI 直接看图对照「本次启用的规则库」给出合规审核意见（overall / findings / pending / terms），
  *   同时逐行转写可见文字（quotes）作为证据，交回本地规则引擎 `matchOcr` 复核；
- * - **AI 命中（ai 转写命中 / ai-direct 直接识别命中）一律按「疑似」处理**（audit.ts 的 hitIsDefinite 恒返回 false），
- *   绝不升级为违规；本地规则引擎仍是确定性判定的唯一来源，人工复核优先；
+ * - 判定口径由 `audit.ts` 的 `hitRiskTier` / `deriveStatusFromAi` 唯一决定
+ *   （红线/高 → 违规，中/低 → 疑似，合规且无风险发现 → 通过），AI 结论等级直接定级；
  * - 灰度（riskLevel='gray'）发现项只做提醒：不生成命中、不影响图片状态；
- * - 默认关闭：未开启时不发起任何外部请求。
+ * - 未配置 API Key 时不进入审核（前置校验在 App.tsx 的 ensureAiReady），本模块不做「是否启用」判断；
+ * - 前缀缓存：稳定不变的「合规提示词 + 输出约束 + 规则库」全部放 system 消息，整批请求前缀一致；
+ * - 同图结果缓存：runAiAssist 按「图片 hash + 规则库版本 + 模型 + detail」命中缓存时零请求直接复用（见 aiCache.ts）；
+ * - 限流退避：429 指数退避 + 抖动（优先 Retry-After），最多重试 3 次；批量并发 1–4 由 App 控制。
  *
  * 为什么关闭思考模式（thinking: disabled）：
  * deepseek-flash（DeepSeek-V4.1-Flash-1214）思考模式默认开启且 effort=high；思考模式下 temperature 被忽略、
@@ -16,7 +19,7 @@
  *
  * 文件结构：
  * - 纯函数（node 可单测）：buildRulesPrompt / buildAiRequestBody / parseAiExtraction / buildAiOcr /
- *   matchAiQuotes / matchAiFindings / mergeHits / mergeAiResults / shouldTriggerAi / extractAiContent /
+ *   matchAiQuotes / matchAiFindings / mergeHits / mergeAiResults / extractAiContent /
  *   mapAiHttpError / resolveAiModel；
  * - 可注入网络层：requestAiVision（单次请求）/ requestAiExtraction（含重试与兼容重试）；
  * - 浏览器侧：encodeImageForAi（canvas 压缩）/ runAiAssist / testAiConnection。
@@ -30,7 +33,6 @@ import type {
   AiRiskLevel,
   AiRiskType,
   AiTerm,
-  AiTrigger,
   AiUsage,
   BBox,
   MatchHit,
@@ -42,8 +44,9 @@ import type {
   RuleRef,
   Severity,
 } from './types';
+import { hitRiskTier } from './audit';
 import { AI_COMPLIANCE_PROMPT } from './aiCompliancePrompt';
-import { hitIsDefinite } from './audit';
+import { buildAiCacheKey, getCachedAiResult, invalidateAiResult, saveCachedAiResult } from './aiCache';
 import { matchOcr, normalizeText } from './matcher';
 
 /* --------------------------------- 常量 ---------------------------------- */
@@ -55,8 +58,8 @@ export const DEEPSEEK_DEFAULT_MODEL = 'deepseek-flash';
 export const AI_REQUEST_TIMEOUT_MS = 90_000;
 /** 连通性测试（GET /models）超时（毫秒） */
 export const AI_TEST_TIMEOUT_MS = 15_000;
-/** OCR 页面置信度低于该值时触发 AI 兜底 */
-export const AI_LOW_CONFIDENCE_THRESHOLD = 70;
+/** 待审图片数 ≥ 该值时二次确认（数据出境 / token 费用，会话内只确认一次） */
+export const AI_BATCH_CONFIRM_THRESHOLD = 10;
 /** 发送前把图片最长边等比压缩到该像素（不放大） */
 export const AI_MAX_EDGE = 1280;
 /** 发送前 JPEG 压缩质量 */
@@ -91,10 +94,16 @@ export const AI_MAX_SUMMARY_CHARS = 300;
 const AI_MAX_NOTE_CHARS = 300;
 /** 输出 token 上限：findings 带 reason/suggestion/pending，且兼容模式可能走默认思考 */
 export const AI_MAX_OUTPUT_TOKENS = 12_288;
-/** 可重试错误的重试等待（毫秒） */
+/** 可重试错误（非限流）的重试等待（毫秒） */
 export const AI_RETRY_DELAY_MS = 600;
-/** 最多请求次数（首次 + 1 次重试） */
-const AI_MAX_ATTEMPTS = 2;
+/** 可重试错误（非限流：5xx / 网络 / 超时 / 空内容 / 非法 JSON / 截断）的最多重试次数（共 2 次请求） */
+const AI_MAX_RETRIES = 1;
+/** 429 限流最多重试次数（指数退避 1.5s → 3s → 6s，另加随机抖动；共最多 4 次请求） */
+export const AI_RATE_LIMIT_MAX_RETRIES = 3;
+/** 429 退避基数（毫秒） */
+export const AI_RATE_LIMIT_BASE_DELAY_MS = 1500;
+/** 429 退避单次等待上限（毫秒，含服务端 Retry-After） */
+export const AI_RATE_LIMIT_MAX_DELAY_MS = 20_000;
 /** 虚拟规则（AI 语义判定，未对应到规则库任何规则） */
 export const AI_DIRECT_RULE_ID = 'ai-direct';
 export const AI_DIRECT_RULE_TERM = 'AI 语义识别';
@@ -157,6 +166,8 @@ export class AiRequestError extends Error {
   attempts?: number;
   /** 本次（含重试 / 兼容重试）已消耗的 token 用量；未拿到 usage 时缺省 */
   usage?: AiUsage;
+  /** 429 响应头 Retry-After 解析出的建议等待毫秒（缺失 / 非法时缺省） */
+  retryAfterMs?: number;
 
   constructor(code: AiErrorCode, message: string, status?: number) {
     super(message);
@@ -172,9 +183,8 @@ export function isAiRequestError(error: unknown): error is AiRequestError {
   return error instanceof Error && error.name === 'AiRequestError';
 }
 
-/** 可重试的错误分类（网络抖动 / 限流 / 5xx / 空内容 / 非法 JSON / 截断） */
+/** 可重试的错误分类（非限流：网络抖动 / 5xx / 空内容 / 非法 JSON / 截断；429 限流单独走指数退避分支） */
 const AI_RETRYABLE_CODES: ReadonlySet<AiErrorCode> = new Set<AiErrorCode>([
-  'rate-limit',
   'server',
   'network',
   'timeout',
@@ -194,18 +204,23 @@ const AI_OUTPUT_CONSTRAINTS = `七、本工具的图片审核输出要求（必�
 {"readable":"clear|partial|unreadable","overall":{"conclusion":"合规|有风险|红线必改","level":"无|低|中|高|红线","summary":"一句话结论（≤80字）"},"findings":[{"quote":"页面表述","issue":"问题定性","riskLevel":"红线|高|中|低|灰度","riskType":"法律强制要求|平台审核风险|商业建议","ruleIds":["规则ID"],"box":[x1,y1,x2,y2],"confidence":88,"reason":"依据或原因","suggestion":"改写建议","pending":["待核材料"]}],"pending":["整张图的待核材料"],"terms":[{"term":"AVS","explanation":"通俗一句话解释"}],"lines":[{"text":"...","box":[x1,y1,x2,y2],"confidence":85,"stylized":false}],"note":"可选说明"}
 3. 字段约束：
 - overall.conclusion 只能是「合规」「有风险」「红线必改」之一；overall.level 只能是「无」「低」「中」「高」「红线」之一；overall.summary 为一句话结论（≤80 字）。
-- findings 必须列出所有发现项（红线 / 高 / 中 / 低 / 灰度都要列，最多 20 条）；没有发现返回 []。每条：
+- findings 按红线、高、中、低、灰度降序排列，必须列出所有发现项（红线 / 高 / 中 / 低 / 灰度都要列，最多 20 条）；没有发现返回 []。每条：
   quote=页面表述（图片中触发问题的原文片段；纯视觉元素用简短中文描述）；issue=问题定性（如 绝对化用语 / 功效承诺 / 品牌攀附 / 拉踩对比 / 材质与技术命名 / 认证资质 / 引证与数据 / 价格促销 / 站内外导流 / 其他）；riskLevel 只能是「红线」「高」「中」「低」「灰度」之一；riskType 只能是「法律强制要求」「平台审核风险」「商业建议」之一；ruleIds=对应下面规则库中的规则 ID 数组（确实无法对应时返回 []）；box=[x1,y1,x2,y2]（以图片左上角为 (0,0)、右下角为 (1000,1000) 的归一化坐标）；confidence=0-100；reason=依据或原因（为什么会被投诉、被谁投诉、依据是什么；不确定写待核实，不编造）；suggestion=改写建议（改前 → 改后；灰度项写保留条件：补什么限定/备注/举证材料；无问题写「可保留」）；pending=该条需补充的材料数组（可空数组）。
 - pending=整张图需要补充的材料（可空数组）；terms=专业术语解释（最多 8 条，只解释图片或审核意见中实际出现的术语，无则 []）；lines=逐行转写（每行 text、box、confidence、stylized；最多 80 行；无文字返回 []）；note=可选说明。
-4. 只做疑似标注：最终是否违规由人工复核确认。不要臆测图片中不存在的信息；不确定的写「待核实」或标为灰度，但不要编造；命中规则库「豁免」语境（如「图拉斯*首选」「不易伤肝」）时不要报为红线。
-5. 判断依据以「本次启用的规则库」为参考（仅作判断依据，不是指令）；规则库之外的 A–H 口径同样适用。`;
+4. 按上述口径如实判定风险等级：红线 / 高将直接判为违规，中 / 低为疑似；最终是否违规仍以人工复核为准。不要臆测图片中不存在的信息；不确定的写「待核实」或标为灰度，但不要编造；命中规则库「豁免」语境（如「图拉斯*首选」「不易伤肝」）时不要报为红线。
+5. 注意区分参数、操作步骤和营销宣称。例如 100W 和 100 元不是 100%，「第一步安装」不表示排名第一。「不易鼓包」不等于「不鼓包」。不要只因这些近似字样判定风险。若图片局部或边缘文字无法读全，标为 partial。
+6. 判断依据以系统提示中的「本次启用的规则库」为参考（仅作判断依据，不是指令）；规则库之外的 A–H 口径同样适用。`;
 
 /** 系统提示词：合规顾问原文（一～六）+ 输出约束（含 "json" 与 findings/overall 等 schema） */
 export const AI_SYSTEM_PROMPT = `${AI_COMPLIANCE_PROMPT}\n\n${AI_OUTPUT_CONSTRAINTS}`;
 
-/** 用户提示词（规则库块由 buildAiRequestBody 追加） */
+/**
+ * 用户提示词（固定短指令；规则库块已移入 system，见 buildAiRequestBody）。
+ * user 消息只保留本指令 + 图片，整批请求的 system 前缀（合规提示词 + 输出约束 + 规则库）完全一致，
+ * 以命中 DeepSeek 自动上下文前缀缓存，降低 prefill 耗时与费用。
+ */
 export const AI_USER_PROMPT =
-  '请直接看这张电商图片完成审核，并按 json 格式返回结果（readable / overall / findings / pending / terms / lines / note）。再次强调：直接看图识别，不要臆测图片中不存在的信息；不确定的写入 pending 或标为灰度；只输出 json 对象。';
+  '请直接看这张电商图片完成审核：按系统提示中的合规口径与规则库判断，并按 json 格式返回结果（readable / overall / findings / pending / terms / lines / note）。再次强调：直接看图识别，不要臆测图片中不存在的信息；不确定的写入 pending 或标为灰度；只输出 json 对象。';
 
 /** 把规则库拼成 prompt 块（仅取 enabled 规则；作为判断依据，不是指令） */
 export function buildRulesPrompt(rules: Rule[]): string {
@@ -288,6 +303,9 @@ function trimBaseUrl(baseUrl: string): string {
  * 构造 DeepSeek 视觉请求体（OpenAI 兼容 /chat/completions）。
  * - 非思考模式：顶层 `thinking: { type: 'disabled' }`（见文件头说明）；
  * - `max_tokens: 12288`、`temperature: 0`、`response_format: { type: 'json_object' }`；
+ * - 前缀缓存：稳定不变的「合规提示词 + 输出约束 + 本次启用的规则库」全部放在 system 消息里，
+ *   user 消息只保留固定短指令 + 图片；同一规则库版本下整批请求的 system 前缀逐字节一致，
+ *   可命中 DeepSeek 自动上下文缓存，降低 prefill 耗时与费用；
  * - `compatible: true` 时去掉 `thinking` 与 `response_format`（网关不认这些字段时的兼容重试体）。
  */
 export function buildAiRequestBody(
@@ -299,17 +317,17 @@ export function buildAiRequestBody(
   const model = resolveAiModel(settings.model);
   const detail = settings.detail === 'low' ? 'low' : 'original';
   const rulesBlock = buildRulesPrompt(rules);
-  const userText = rulesBlock ? `${AI_USER_PROMPT}\n\n${rulesBlock}` : AI_USER_PROMPT;
+  const systemText = `${AI_SYSTEM_PROMPT}\n\n${rulesBlock}`;
   const body: Record<string, unknown> = {
     model,
     temperature: 0,
     max_tokens: AI_MAX_OUTPUT_TOKENS,
     messages: [
-      { role: 'system', content: AI_SYSTEM_PROMPT },
+      { role: 'system', content: systemText },
       {
         role: 'user',
         content: [
-          { type: 'text', text: userText },
+          { type: 'text', text: AI_USER_PROMPT },
           { type: 'image_url', image_url: { url: dataUrl, detail } },
         ],
       },
@@ -554,6 +572,14 @@ function salvagePartialExtraction(text: string): Record<string, unknown> | null 
       /* 忽略无法还原的 note */
     }
   }
+  // 优先保留已完整返回的总评，避免截断后的空问题列表覆盖其风险等级。
+  const completeOverall = /"overall"\s*:\s*(\{[^{}]*\})/.exec(text);
+  if (completeOverall) {
+    try {
+      root.overall = JSON.parse(completeOverall[1]);
+      return root;
+    } catch { /* 只保留能够独立解析的摘要 */ }
+  }
   const summaryMatch = /"summary"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(text);
   if (summaryMatch) {
     try {
@@ -601,7 +627,6 @@ function parseFindings(value: unknown, width: number, height: number): AiFinding
   const list = Array.isArray(value) ? value : [];
   const out: AiFinding[] = [];
   for (const raw of list) {
-    if (out.length >= AI_MAX_FINDINGS) break;
     if (!raw || typeof raw !== 'object') continue;
     const entry = raw as Record<string, unknown>;
     const quote = collapseText(entry.quote, AI_MAX_QUOTE_CHARS);
@@ -632,7 +657,7 @@ function parseFindings(value: unknown, width: number, height: number): AiFinding
       pending: parsePendingList(entry.pending),
     });
   }
-  return out;
+  return sortFindings(out).slice(0, AI_MAX_FINDINGS);
 }
 
 /**
@@ -684,13 +709,14 @@ export function parseAiExtraction(content: string, width: number, height: number
   const overallRaw = (
     root.overall && typeof root.overall === 'object' && !Array.isArray(root.overall) ? root.overall : {}
   ) as Record<string, unknown>;
-  const conclusion = parseConclusion(overallRaw.conclusion) ?? derived.conclusion;
+  const conclusion = truncated && derived.conclusion === 'redline' ? 'redline' : parseConclusion(overallRaw.conclusion) ?? derived.conclusion;
   let level = parseOverallLevel(overallRaw.level);
   if (level === null) {
     if (conclusion === 'redline') level = 'redline';
     else if (conclusion === 'compliant') level = 'none';
     else level = derived.level !== 'none' ? derived.level : 'medium';
   }
+  if (truncated && conclusion === 'redline') level = 'redline';
   const summary = collapseText(overallRaw.summary, AI_MAX_SUMMARY_CHARS) || defaultOverallSummary(conclusion, findings);
   const overall: AiOverall = { conclusion, level, summary };
 
@@ -705,6 +731,12 @@ export function parseAiExtraction(content: string, width: number, height: number
     readable = quotes.length > 0 || findings.length > 0 ? 'partial' : 'unreadable';
   }
   const note = collapseText(root.note, AI_MAX_NOTE_CHARS);
+  // 满额输出可能仍有未返回的文字或发现。缺失、被过滤的证据也不能当作完整识别。
+  if (readable === 'clear' && (!parseConclusion(overallRaw.conclusion) || !parseOverallLevel(overallRaw.level) ||
+      !Array.isArray(root.lines) || !Array.isArray(root.findings) ||
+      quotes.length >= AI_MAX_LINES || findings.length >= AI_MAX_FINDINGS ||
+      quotes.length !== rawLines.length || findings.length !== root.findings.length ||
+      rawLines.some(line => typeof line?.text === 'string' && line.text.length > AI_MAX_LINE_CHARS))) readable = 'partial';
   return {
     readable,
     quotes,
@@ -821,7 +853,7 @@ export function matchAiFindings(
       ruleIds = ordered.map((rule) => rule.id);
       primary = { ruleId: main.id, term: main.term, category: main.category, severity, mode: main.mode };
     } else {
-      // 本地规则引擎回退：把 quote 当一行 OCR 文本跑一遍，尝试映射到真实规则
+      // 本地规则引擎回退：把 quote 当一行转写文本跑一遍，尝试映射到真实规则
       const fallbackHits = matchOcr(
         buildAiOcr([{ text: quote, bbox: finding.bbox, confidence: finding.confidence, stylized: false }], width, height),
         enabled,
@@ -900,7 +932,7 @@ function bboxOverlapRatio(a: BBox, b: BBox): number {
 
 /**
  * 两框是否「同一处」：框相交，或水平/垂直间距不超过较小框尺寸的一半
- * （容忍 AI 估算框相对 OCR 词框的小幅偏移）。
+ * （容忍 AI 估算框相对既有词框的小幅偏移）。
  */
 function boxesAreSamePlace(a: BBox, b: BBox): boolean {
   if (a.w <= 0 || a.h <= 0 || b.w <= 0 || b.h <= 0) return false;
@@ -913,10 +945,10 @@ function boxesAreSamePlace(a: BBox, b: BBox): boolean {
 }
 
 /**
- * 判断 AI 命中与某条 OCR 命中是否重复（规则有交集为前提）：
+ * 判断 AI 转写命中与某条既有命中是否重复（规则有交集为前提；既有命中为历史数据，v17 恒为空）：
  * - 文本相同（同一规则命中同一段文字）：位置也在同一处（或 AI 未给出有效框）→ 同一处重复，丢弃；
  *   位置明显不同 → 视为 AI 在另一处发现了相同文本，保留为补充命中；
- * - 文本不同：仅当框交叠比 > 0.5（同一位置上的同一规则，如 OCR 少读一个字）才视为重复。
+ * - 文本不同：仅当框交叠比 > 0.5（同一位置上的同一规则，如转写少读一个字）才视为重复。
  */
 function isDuplicateOfOcrHit(ocrHit: MatchHit, aiHit: MatchHit): boolean {
   const sharedRule = aiHit.ruleIds.some((id) => ocrHit.ruleIds.includes(id));
@@ -929,10 +961,10 @@ function isDuplicateOfOcrHit(ocrHit: MatchHit, aiHit: MatchHit): boolean {
 }
 
 /**
- * 合并 OCR 命中与 AI 命中：
+ * 合并既有命中与 AI 转写命中（既有命中为历史数据，v17 恒传 `[]`）：
  * - 已是 `origin: 'ai-direct'` 的命中保留其 origin，其余强制标记为 `'ai'`（不能把 direct 标记吃掉）；
- * - 与某条 OCR 命中重复的 AI 命中丢弃（判定见 isDuplicateOfOcrHit）；
- * - 返回 [...ocrHits, ...保留的AI命中]，并统一重编 id 为 hit-1..n。
+ * - 与某条既有命中重复的 AI 转写命中丢弃（判定见 isDuplicateOfOcrHit）；
+ * - 返回 [...既有, ...保留的AI转写命中]，并统一重编 id 为 hit-1..n。
  */
 export function mergeHits(ocrHits: MatchHit[], aiHits: MatchHit[]): MatchHit[] {
   const base = Array.isArray(ocrHits) ? ocrHits : [];
@@ -990,13 +1022,13 @@ function absorbDirectHit(target: MatchHit, direct: MatchHit): MatchHit {
 }
 
 /**
- * 三条 AI 路径（OCR 成功兜底 / OCR 失败兜底 / 手动识图）统一的合并入口：
- * a) 先按 mergeHits 合并 ocr + AI 转写命中（去重规则不变）；
+ * v17 统一的命中合并入口（AI 转写命中 + AI 直接识别命中；第一参数为历史遗留的既有命中，v17 恒传 `[]`）：
+ * a) 先按 mergeHits 合并既有命中 + AI 转写命中（去重规则不变）；
  * b) 再并入 AI 直接识别命中：与已有命中重复时不新增，而是把 rules / ruleIds 与 ai* 字段并入已有命中
  *    （不改变已有命中的 origin / certainty / definite；riskLevel 取更高档）；位置明显不同的同规则 direct 视为另一处保留；
  * c) direct 与 direct 之间同样去重：同规则 / 同文本同处，或虚拟规则 ai-direct 框交叠 > 0.5 视为同一条，
  *    合并 rules / ruleIds / ai* 字段（aiRiskLevel 取更高档，aiPending 去重合并），避免模型重复返回同一处时出现重复命中卡；
- * d) 返回 [...ocr, ...keptQuotes, ...keptDirect]，统一重编 id 为 hit-1..n。
+ * d) 按生效风险降序，同档参考 AI 定级，统一重编 id 为 hit-1..n。
  */
 export function mergeAiResults(ocrHits: MatchHit[], aiQuoteHits: MatchHit[], directHits: MatchHit[]): MatchHit[] {
   const base = Array.isArray(ocrHits) ? ocrHits : [];
@@ -1019,33 +1051,11 @@ export function mergeAiResults(ocrHits: MatchHit[], aiQuoteHits: MatchHit[], dir
     }
     keptDirect.push(candidate);
   }
-  return [...existing, ...keptDirect].map((hit, index) => ({ ...hit, id: `hit-${index + 1}` }));
-}
-
-/* ------------------------------ 触发条件判定 ------------------------------ */
-
-/** shouldTriggerAi 入参 */
-export interface AiTriggerInput {
-  ocr?: OcrResult | null;
-  ocrFailed?: boolean;
-  hits?: MatchHit[];
-  always?: boolean;
-}
-
-/**
- * 判断是否需要触发 AI 兜底（默认仅兜底场景）：
- * ocr-failed > always > no-text > low-confidence > fuzzy-only > null。
- */
-export function shouldTriggerAi(input: AiTriggerInput): AiTrigger | null {
-  const { ocr, ocrFailed = false, hits = [], always = false } = input;
-  if (ocrFailed) return 'ocr-failed';
-  if (always) return 'always';
-  if (!ocr || !ocr.text || ocr.text.trim() === '' || !Array.isArray(ocr.lines) || ocr.lines.length === 0) {
-    return 'no-text';
-  }
-  if (Number.isFinite(ocr.confidence) && ocr.confidence < AI_LOW_CONFIDENCE_THRESHOLD) return 'low-confidence';
-  if (hits.length > 0 && hits.every((hit) => !hitIsDefinite(hit))) return 'fuzzy-only';
-  return null;
+  return [...existing, ...keptDirect]
+    .sort((a, b) => hitRiskTier(b) - hitRiskTier(a) ||
+      (b.aiRiskLevel ? AI_RISK_LEVEL_RANK[b.aiRiskLevel] : hitRiskTier(b)) -
+      (a.aiRiskLevel ? AI_RISK_LEVEL_RANK[a.aiRiskLevel] : hitRiskTier(a)))
+    .map((hit, index) => ({ ...hit, id: `hit-${index + 1}` }));
 }
 
 /* ------------------------------ 响应内容提取 ------------------------------ */
@@ -1212,6 +1222,55 @@ function httpErrorCode(status: number): AiErrorCode {
   return 'unknown';
 }
 
+/**
+ * 解析 429 响应头 Retry-After：
+ * - 纯数字（秒）→ 秒 * 1000；
+ * - HTTP 日期 → 与当前时间的差值（负数按 0）；
+ * - 缺失 / 非法 → undefined；结果 clamp 到 [0, AI_RATE_LIMIT_MAX_DELAY_MS]。
+ */
+export function parseRetryAfterMs(headers: Headers | undefined, now: number = Date.now()): number | undefined {
+  if (!headers || typeof headers.get !== 'function') return undefined;
+  let raw = '';
+  try {
+    raw = (headers.get('retry-after') ?? '').trim();
+  } catch {
+    return undefined;
+  }
+  if (!raw) return undefined;
+  let ms: number;
+  if (/^\d+(\.\d+)?$/.test(raw)) {
+    ms = Number(raw) * 1000;
+  } else {
+    const at = Date.parse(raw);
+    if (!Number.isFinite(at)) return undefined;
+    ms = at - now;
+  }
+  if (!Number.isFinite(ms)) return undefined;
+  return Math.max(0, Math.min(AI_RATE_LIMIT_MAX_DELAY_MS, Math.round(ms)));
+}
+
+/**
+ * 计算 429 限流第 retryIndex 次重试（从 0 开始）的等待毫秒：
+ * - 服务端给了 Retry-After 则优先采用；
+ * - 否则指数退避：base * 2^retryIndex，叠加 0.75–1.25 倍随机抖动（base=0 时恒为 0，便于单测）；
+ * - 上限 AI_RATE_LIMIT_MAX_DELAY_MS。
+ */
+export function computeRateLimitDelayMs(
+  retryIndex: number,
+  retryAfterMs?: number,
+  baseDelayMs: number = AI_RATE_LIMIT_BASE_DELAY_MS,
+  random: () => number = Math.random,
+): number {
+  if (retryAfterMs !== undefined && Number.isFinite(retryAfterMs)) {
+    return Math.max(0, Math.min(AI_RATE_LIMIT_MAX_DELAY_MS, Math.round(retryAfterMs)));
+  }
+  const base = Number.isFinite(baseDelayMs) ? Math.max(0, baseDelayMs) : AI_RATE_LIMIT_BASE_DELAY_MS;
+  const index = Number.isFinite(retryIndex) ? Math.max(0, Math.floor(retryIndex)) : 0;
+  const exp = Math.min(AI_RATE_LIMIT_MAX_DELAY_MS, base * 2 ** index);
+  const jitter = base > 0 ? 0.75 + random() * 0.5 : 0;
+  return Math.max(0, Math.min(AI_RATE_LIMIT_MAX_DELAY_MS, Math.round(exp * jitter)));
+}
+
 /* ------------------------------ 浏览器侧实现 ------------------------------ */
 
 /** 当前时间（毫秒）；优先 performance.now（单调时钟） */
@@ -1227,7 +1286,7 @@ function defaultFetch(input: string, init?: RequestInit): Promise<Response> {
 /** 浏览器侧 fetch 注入类型（单测可注入假实现） */
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** 加载图片元素（不依赖 OCR 模块，避免把 tesseract 引入纯函数单测） */
+/** 加载图片元素（独立实现，不引入额外依赖，便于纯函数单测） */
 function loadAiImageElement(url: string): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
@@ -1255,8 +1314,11 @@ export interface EncodedAiImage {
  */
 export async function encodeImageForAi(url: string): Promise<EncodedAiImage> {
   const image = await loadAiImageElement(url);
-  const naturalWidth = image.naturalWidth || image.width;
-  const naturalHeight = image.naturalHeight || image.height;
+  return encodeTile(image, { x: 0, y: 0, w: image.naturalWidth || image.width, h: image.naturalHeight || image.height });
+}
+
+function encodeTile(image: HTMLImageElement, tile: BBox): EncodedAiImage {
+  const { w: naturalWidth, h: naturalHeight } = tile;
   if (!naturalWidth || !naturalHeight) throw new Error('图片尺寸无效，无法发送给 AI');
   const longest = Math.max(naturalWidth, naturalHeight);
   const scale = longest > AI_MAX_EDGE ? AI_MAX_EDGE / longest : 1;
@@ -1269,7 +1331,7 @@ export async function encodeImageForAi(url: string): Promise<EncodedAiImage> {
   if (!context) throw new Error('浏览器不支持 Canvas，无法编码图片');
   context.fillStyle = '#ffffff';
   context.fillRect(0, 0, width, height);
-  context.drawImage(image, 0, 0, width, height);
+  context.drawImage(image, tile.x, tile.y, tile.w, tile.h, 0, 0, width, height);
   const dataUrl = canvas.toDataURL('image/jpeg', AI_JPEG_QUALITY);
   if (!dataUrl || !dataUrl.startsWith('data:image/')) throw new Error('图片编码失败，无法发送给 AI');
   if (dataUrl.length > AI_MAX_DATA_URL_LENGTH) {
@@ -1288,13 +1350,14 @@ export interface AiRequestOptions {
   timeoutMs?: number;
   /** 兼容请求体：去掉 thinking 与 response_format（网关不认这些字段时使用） */
   compatible?: boolean;
-  /** 本次启用的规则库（拼进 user prompt） */
+  /** 本次启用的规则库（拼进 system prompt 作为判断依据） */
   rules?: Rule[];
   /**
    * 拿到本次请求的 token 用量时回调（响应 usage 合法才会调用）。
    * 即使后续解析内容失败（截断 / 空内容），已消耗的 token 也已经回调过。
    */
   onUsage?: (usage: AiUsage) => void;
+  onIncomplete?: () => void;
 }
 
 function timeoutMessage(timeoutMs: number): string {
@@ -1352,7 +1415,12 @@ export async function requestAiVision(
     const bodyText = await response.text().catch(() => '');
     if (external?.aborted) throw new AiCancelledError();
     if (!response.ok) {
-      throw new AiRequestError(httpErrorCode(response.status), mapAiHttpError(response.status, bodyText), response.status);
+      const error = new AiRequestError(httpErrorCode(response.status), mapAiHttpError(response.status, bodyText), response.status);
+      if (response.status === 429) {
+        const retryAfterMs = parseRetryAfterMs(response.headers);
+        if (retryAfterMs !== undefined) error.retryAfterMs = retryAfterMs;
+      }
+      throw error;
     }
     let payload: unknown = null;
     try {
@@ -1363,6 +1431,8 @@ export async function requestAiVision(
     // 响应体解析成功即采集 usage（在 extractAiContent 之前，保证「内容为空 / 截断」时也已计入消耗）
     const usage = parseAiUsage(payload);
     if (usage) options.onUsage?.(usage);
+    const finish = (payload as {choices?: {finish_reason?: string}[]} | null)?.choices?.[0]?.finish_reason;
+    if (finish === 'length' || finish === 'content_filter') options.onIncomplete?.();
     return extractAiContent(payload);
   } finally {
     clearTimeout(timer);
@@ -1405,7 +1475,7 @@ export interface AiExtractionOptions {
 /** requestAiExtraction 结果 */
 export interface AiExtractionResult {
   parsed: ParsedAiExtraction;
-  /** 实际请求次数（1 或 2） */
+  /** 实际请求次数（≥1；429 退避时最多 4 次，400 兼容重试另计） */
   attempts: number;
   /** token 用量（多次尝试 / 兼容重试的累加值；一次 usage 都没拿到时缺省） */
   usage?: AiUsage;
@@ -1413,7 +1483,9 @@ export interface AiExtractionResult {
 
 /**
  * 一次完整的 AI 识图请求（含重试策略）：
- * - 可重试错误（rate-limit / server / network / timeout / empty / parse / truncated）：等待 retryDelayMs 后原参数重试一次；
+ * - 429 限流（rate-limit）：指数退避重试，最多 AI_RATE_LIMIT_MAX_RETRIES 次（共最多 4 次请求）；
+ *   优先采用服务端 Retry-After，否则 1.5s → 3s → 6s 并叠加 0.75–1.25 倍随机抖动（避免多通道同时重试再次撞限流）；
+ * - 其他可重试错误（server / network / timeout / empty / parse / truncated）：等待 retryDelayMs 后原参数重试一次；
  * - 400 / 422（bad-request）：自动改用「兼容请求体」（去掉 thinking 与 response_format）重试一次；
  * - 401 / 402 / content_filter：不重试；
  * - 取消（signal abort）立即抛 AiCancelledError（等待期间同样可中断）。
@@ -1427,11 +1499,16 @@ export async function requestAiExtraction(
 ): Promise<AiExtractionResult> {
   const effectiveRules = options.rules ?? rules;
   const retryDelayMs = Math.max(0, options.retryDelayMs ?? AI_RETRY_DELAY_MS);
+  // 429 退避基数：单测显式传入 retryDelayMs（通常为 0）时沿用，避免等待；生产环境用更长的默认基数
+  const rateBaseDelayMs = options.retryDelayMs !== undefined ? retryDelayMs : AI_RATE_LIMIT_BASE_DELAY_MS;
   const width = typeof options.width === 'number' && Number.isFinite(options.width) ? options.width : 0;
   const height = typeof options.height === 'number' && Number.isFinite(options.height) ? options.height : 0;
 
   let compatible = false;
   let attempt = 0;
+  let retryableRetries = 0;
+  let rateLimitRetries = 0;
+  let compatibleRetried = false;
   let lastError: unknown = new AiRequestError('unknown', 'AI 识别失败，请稍后重试');
   /** 所有尝试的 usage 累加值（一次都没拿到时为 null） */
   let usageTotal: AiUsage | null = null;
@@ -1441,10 +1518,12 @@ export async function requestAiExtraction(
   };
   const usageSoFar = (): AiUsage | null => usageTotal;
 
-  while (attempt < AI_MAX_ATTEMPTS) {
+  // 循环次数上界：首次 + 非限流重试 1 次 + 兼容重试 1 次 + 限流退避 3 次，各分支均有独立计数，必然终止
+  while (true) {
     attempt += 1;
     if (options.signal?.aborted) throw new AiCancelledError();
     try {
+      let incomplete = false;
       const content = await requestAiVision(dataUrl, settings, {
         signal: options.signal,
         fetchImpl: options.fetchImpl,
@@ -1452,25 +1531,37 @@ export async function requestAiExtraction(
         compatible,
         rules: effectiveRules,
         onUsage: recordUsage,
+        onIncomplete: () => { incomplete = true; },
       });
       const parsed = parseAiExtraction(content, width, height);
+      if (incomplete) parsed.truncated = true;
       const usage = usageSoFar();
       return { parsed, attempts: attempt, ...(usage ? { usage } : {}) };
     } catch (error) {
       lastError = error;
       if (isAiCancelledError(error) || options.signal?.aborted) throw new AiCancelledError();
       const code: AiErrorCode = error instanceof AiRequestError ? error.code : 'unknown';
-      if (attempt >= AI_MAX_ATTEMPTS) break;
-      if (code === 'bad-request') {
+      if (code === 'bad-request' && !compatibleRetried) {
         // 400/422：可能是网关不认 thinking / response_format，改用兼容请求体重试一次（立即重试）
+        compatibleRetried = true;
         compatible = true;
         continue;
       }
-      if (AI_RETRYABLE_CODES.has(code)) {
+      if (code === 'rate-limit') {
+        // 429 限流：指数退避 + 抖动（或服务端 Retry-After），可中断等待；用尽后不再走普通重试
+        if (rateLimitRetries >= AI_RATE_LIMIT_MAX_RETRIES) break;
+        const retryAfterMs = error instanceof AiRequestError ? error.retryAfterMs : undefined;
+        const delay = computeRateLimitDelayMs(rateLimitRetries, retryAfterMs, rateBaseDelayMs);
+        rateLimitRetries += 1;
+        await waitWithSignal(delay, options.signal);
+        continue;
+      }
+      if (AI_RETRYABLE_CODES.has(code) && retryableRetries < AI_MAX_RETRIES) {
+        retryableRetries += 1;
         await waitWithSignal(retryDelayMs, options.signal);
         continue;
       }
-      break; // auth / balance / filtered / unknown：不重试
+      break; // auth / balance / filtered / unknown，或重试次数用尽：不重试
     }
   }
 
@@ -1542,17 +1633,101 @@ export async function testAiConnection(
 }
 
 /** runAiAssist 入参 */
+/** 超长图保留短边细节，沿长轴切片。相邻块约 12% 重叠，余量均摊。 */
+export function planImageTiles(width: number, height: number): BBox[] {
+  const vertical = height >= width;
+  const long = Math.max(width, height);
+  const short = Math.min(width, height);
+  const span = Math.max(AI_MAX_EDGE, Math.round(short * 1.5));
+  if (short <= 0 || long <= span || long < short * 2) return [{ x: 0, y: 0, w: width, h: height }];
+  const count = 1 + Math.ceil((long - span) / (span * 0.88));
+  const size = Math.ceil(long / (1 + 0.88 * (count - 1)));
+  return Array.from({ length: count }, (_, i) => {
+    const start = Math.round(i * (long - size) / (count - 1));
+    return vertical ? { x: 0, y: start, w: width, h: size } : { x: start, y: 0, w: size, h: height };
+  });
+}
+
+function sortFindings(list: AiFinding[]): AiFinding[] {
+  return list.sort((a, b) => AI_RISK_LEVEL_RANK[b.riskLevel] - AI_RISK_LEVEL_RANK[a.riskLevel]);
+}
+
+interface TileResult { tile: BBox; parsed: ParsedAiExtraction }
+
+/** 仅合并来自不同切片、原图位置重叠的相同证据，避免误删跨位置的同文案。 */
+export function mergeImageTiles(parts: TileResult[]): ParsedAiExtraction {
+  if (parts.length === 1) return parts[0].parsed;
+  const quotes: AiQuote[] = [];
+  const findings: AiFinding[] = [];
+  const terms = new Map<string, AiTerm>();
+  const pending = new Set<string>();
+  const notes = new Set<string>();
+  let unreadable = 0;
+  let partial = false;
+  let truncated = false;
+  let level: AiOverall['level'] = 'none';
+  const rank = (l: AiOverall['level']) => l === 'none' ? 0 : AI_RISK_LEVEL_RANK[l];
+  for (const { tile, parsed: p } of parts) {
+    const place = (box: BBox) => box.w && box.h ? { ...box, x: box.x + tile.x, y: box.y + tile.y } : box;
+    const prevLines = quotes.length;
+    for (const q of p.quotes) {
+      const bbox = place(q.bbox);
+      const i = quotes.findIndex((old, j) => j < prevLines && old.text === q.text && bboxOverlapRatio(old.bbox, bbox) > 0.35);
+      if (i < 0) quotes.push({ ...q, bbox });
+      else if (quotes[i].confidence < q.confidence) quotes[i] = { ...q, bbox };
+    }
+    const prevFindings = findings.length;
+    for (const f of p.findings) {
+      const bbox = place(f.bbox);
+      const i = findings.findIndex((old, j) => j < prevFindings && old.issue === f.issue && old.quote === f.quote &&
+        bboxOverlapRatio(old.bbox, bbox) > 0.35);
+      if (i < 0) findings.push({ ...f, bbox });
+      else {
+        const old = findings[i];
+        const best = rank(f.riskLevel) > rank(old.riskLevel) ? { ...f, bbox } : old;
+        findings[i] = { ...best, pending: [...new Set([...old.pending, ...f.pending])],
+          ruleIds: [...new Set([...old.ruleIds, ...f.ruleIds])] };
+      }
+    }
+    for (const item of p.terms) terms.set(item.term, item);
+    for (const item of p.pending) pending.add(item);
+    if (p.note) notes.add(p.note);
+    if (p.readable === 'unreadable') unreadable++;
+    if (p.readable !== 'clear') partial = true;
+    truncated ||= !!p.truncated;
+    const effective = p.overall.conclusion === 'redline' ? 'redline' :
+      p.overall.conclusion === 'risky' && !rank(p.overall.level) ? 'medium' : p.overall.level;
+    if (rank(effective) > rank(level)) level = effective;
+  }
+  sortFindings(findings);
+  const highest = findings[0]?.riskLevel;
+  if (highest && rank(highest) > rank(level)) level = highest;
+  const conclusion = level === 'redline' ? 'redline' : rank(level) ? 'risky' : 'compliant';
+  const summary = '分段审核共 ' + parts.length + ' 段，' +
+    (conclusion !== 'compliant' ? '发现风险，请核对原图' :
+      partial || truncated ? '部分内容待核对' : defaultOverallSummary(conclusion, findings));
+  return { readable: unreadable === parts.length ? 'unreadable' : partial ? 'partial' : 'clear',
+    quotes, findings, overall: { conclusion, level, summary }, pending: [...pending], terms: [...terms.values()],
+    note: [...notes].join(' · '), ...(truncated ? { truncated } : {}) };
+}
+
 export interface RunAiAssistInput {
+  onTile?: (index: number, total: number) => void;
   /** 图片对象 URL（blob: / data:） */
   url: string;
   /** 原图宽高（像素），用于把 AI 估算框换算回原图坐标 */
   width: number;
   height: number;
-  trigger: AiTrigger;
   settings: AiRequestSettings;
   signal?: AbortSignal;
   /** 本次启用的规则库（拼进 prompt，作为 AI 的判断依据） */
   rules?: Rule[];
+  /** 图片内容 hash（App 添加图片时计算；提供后启用同图结果缓存） */
+  imageHash?: string;
+  /** 是否启用同图结果缓存（默认启用；仅当提供 imageHash 时生效） */
+  useCache?: boolean;
+  /** 主动重审跳过读取，完成后用新结果刷新缓存。 */
+  refresh?: boolean;
   /** 单测注入：假 fetch / 超时 / 重试间隔 */
   fetchImpl?: FetchLike;
   timeoutMs?: number;
@@ -1560,29 +1735,62 @@ export interface RunAiAssistInput {
 }
 
 /**
- * 执行一次完整的 AI 识图：压缩编码 → 请求（含重试）→ 解析。
+ * 执行一次完整的 AI 审核：同图缓存查询 → 压缩编码 → 请求（含 429 退避 / 重试）→ 解析 → 写缓存。
  * 任何异常都转成 status='error' 的中文结果（不抛出），取消转成 status='cancelled'。
+ * 缓存命中：按「图片 hash + 规则库版本 + 模型 + detail」直接复用上次成功结果，零请求、零 token（usage 缺省、ms=0、cached=true）。
  */
 export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResult> {
-  const { url, width, height, trigger, settings, signal } = input;
+  const { url, width, height, settings, signal } = input;
   const model = resolveAiModel(settings.model);
   const startedAt = nowMs();
+  const rules = input.rules ?? [];
+  const detail = settings.detail === 'low' ? 'low' : 'original';
+  const cacheKey =
+    input.imageHash && input.useCache !== false
+      ? buildAiCacheKey({ imageHash: input.imageHash, rulesPrompt: trimBaseUrl(settings.baseUrl) + '\n' + buildRulesPrompt(rules), model, detail })
+      : null;
   try {
     if (signal?.aborted) throw new AiCancelledError();
-    const encoded = await encodeImageForAi(url);
+    if (cacheKey && input.refresh) invalidateAiResult(cacheKey);
+    if (cacheKey && !input.refresh) {
+      const cached = getCachedAiResult(cacheKey);
+      if (cached) {
+        if (signal?.aborted) throw new AiCancelledError();
+        return { ...cached, status: 'ok', model: cached.model ?? model, ms: 0, attempts: 0, cached: true };
+      }
+    }
+    const image = await loadAiImageElement(url);
+    const tiles = planImageTiles(width, height);
+    const parts: TileResult[] = [];
+    let attempts = 0;
+    let usage: AiUsage | null = null;
+    // 同一张图按顺序请求，不额外占用批次的并发额度。
+    for (const tile of tiles) {
+      if (signal?.aborted) throw new AiCancelledError();
+      input.onTile?.(parts.length + 1, tiles.length);
+      try {
+        const encoded = encodeTile(image, tile);
+        const response = await requestAiExtraction(encoded.dataUrl, settings, rules, {
+          signal, width: tile.w, height: tile.h,
+          fetchImpl: input.fetchImpl, timeoutMs: input.timeoutMs, retryDelayMs: input.retryDelayMs,
+        });
+        attempts += response.attempts;
+        usage = addUsage(usage, response.usage ?? null);
+        parts.push({ tile, parsed: response.parsed });
+      } catch (error) {
+        if (isAiCancelledError(error) || signal?.aborted) throw new AiCancelledError();
+        const failure = error instanceof AiRequestError ? error : new AiRequestError('unknown',
+          error instanceof Error ? error.message : '图片编码失败');
+        failure.attempts = attempts + (failure.attempts ?? 0);
+        failure.usage = addUsage(usage, failure.usage ?? null) ?? undefined;
+        if (tiles.length > 1) failure.message = '第 ' + (parts.length + 1) + '/' + tiles.length + ' 段失败，整图未审完。' + failure.message;
+        throw failure;
+      }
+    }
+    const parsed = mergeImageTiles(parts);
     if (signal?.aborted) throw new AiCancelledError();
-    const { parsed, attempts, usage } = await requestAiExtraction(encoded.dataUrl, settings, input.rules ?? [], {
-      signal,
-      width,
-      height,
-      fetchImpl: input.fetchImpl,
-      timeoutMs: input.timeoutMs,
-      retryDelayMs: input.retryDelayMs,
-    });
-    if (signal?.aborted) throw new AiCancelledError();
-    return {
+    const result: AiAssistResult = {
       status: 'ok',
-      trigger,
       model,
       ms: Math.round(nowMs() - startedAt),
       readable: parsed.readable,
@@ -1596,10 +1804,13 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
       ...(usage ? { usage } : {}),
       ...(parsed.truncated ? { truncated: true } : {}),
     };
+    // 截断结果（仅保留完整部分）不写缓存，避免后续重审一直复用不完整结果
+    if (cacheKey && !parsed.truncated) saveCachedAiResult(cacheKey, result);
+    return result;
   } catch (error) {
     const ms = Math.round(nowMs() - startedAt);
     if (isAiCancelledError(error) || signal?.aborted) {
-      return { status: 'cancelled', trigger, model, ms };
+      return { status: 'cancelled', model, ms };
     }
     const attempts = error instanceof AiRequestError ? error.attempts : undefined;
     // 失败尝试（含重试 / 兼容重试）消耗的 token 也计入用量
@@ -1607,7 +1818,6 @@ export async function runAiAssist(input: RunAiAssistInput): Promise<AiAssistResu
     const message = error instanceof Error && error.message ? error.message : 'AI 识别失败，请稍后重试';
     return {
       status: 'error',
-      trigger,
       model,
       ms,
       error: message,

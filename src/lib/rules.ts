@@ -8,11 +8,9 @@
  * - 错误行：记录行号与原因，不阻断其余行的导入。
  * - 豁免短语列：命中片段落在豁免短语内时不报（支持 * 通配，详见 matcher.ts）。
  */
-import * as XLSX from 'xlsx';
 import type {
   MatchMode,
   ParsedRuleError,
-  ParsedRuleFile,
   Rule,
   RuleSource,
   Severity,
@@ -115,7 +113,7 @@ export const BUILTIN_RULES: Rule[] = [
   builtin('02', '最*便宜', '极限夸大', 'high', 'phrase', '通配话术：最便宜 / 最最便宜 / 最划算便宜 等（* 匹配 0-4 个字符）'),
   builtin('03', '全网最*', '极限夸大', 'high', 'phrase', '通配话术：全网最低 / 全网最低价 / 全网最便宜 等'),
   builtin('04', '史上最*', '极限夸大', 'high', 'phrase', '通配话术：史上最低价 / 史上最便宜 等'),
-  builtin('05', '第一', '极限夸大', 'high', 'word', '「第一」类绝对化用语（如：销量第一、排名第一）'),
+  builtin('05', '第一', '极限夸大', 'high', 'word', '「第一」类绝对化用语（如：销量第一、排名第一）', [], ['第一步']),
   builtin('06', '顶级', '极限夸大', 'high', 'word', '绝对化等级用语', ['顶尖']),
   builtin('07', '国家级', '极限夸大', 'high', 'word', '绝对化等级用语，无权威证明不得使用'),
   builtin('08', '世界级', '极限夸大', 'high', 'word', '绝对化等级用语'),
@@ -196,7 +194,7 @@ export const BUILTIN_RULES: Rule[] = [
   builtin('74', '跌落无损伤', '绝对承诺', 'high', 'word', '依据【争议·绝对承诺】「跌落无损伤 / 跌落无损」为绝对化保护承诺', ['跌落无损']),
   builtin('75', '任意*卡顿', '绝对承诺', 'high', 'phrase', '依据【争议·绝对承诺】通配话术：任意场景不卡顿类表述（* 匹配 0-4 个字符）'),
   builtin('76', '不爆炸', '绝对承诺', 'high', 'word', '依据【严格执行·安全绝对承诺】「不爆炸」为绝对安全承诺，需权威检测报告'),
-  builtin('77', '不鼓包', '绝对承诺', 'high', 'word', '依据【严格执行·安全绝对承诺】「不鼓包」为绝对安全承诺，需权威检测报告'),
+  builtin('77', '不鼓包', '绝对承诺', 'high', 'word', '依据【严格执行·安全绝对承诺】「不鼓包」为绝对安全承诺，需权威检测报告', [], ['不易鼓包']),
   builtin('78', '边充*不发烫', '绝对承诺', 'high', 'phrase', '依据【争议·绝对承诺】通配话术：边充边用不发烫 / 边充不发烫 等（* 匹配 0-4 个字符）'),
   builtin('79', '从源头*热量', '绝对承诺', 'high', 'phrase', '依据【争议·绝对承诺】通配话术：从源头解决热量 / 从源头阻断热量 等（* 匹配 0-4 个字符）'),
 
@@ -375,7 +373,7 @@ export function detectDelimiter(text: string): string {
 /* 字段识别                                                                    */
 /* -------------------------------------------------------------------------- */
 
-type FieldKey = 'term' | 'category' | 'severity' | 'aliases' | 'mode' | 'description' | 'exceptions';
+export type FieldKey = 'term' | 'category' | 'severity' | 'aliases' | 'mode' | 'description' | 'exceptions';
 
 const HEADER_ALIASES: Record<FieldKey, string[]> = {
   term: [
@@ -438,7 +436,7 @@ function matchHeaderField(cell: string): FieldKey | null {
 }
 
 /** 识别表头行：命中「违禁词」列，或至少命中 2 个已知字段 */
-function mapHeaderRow(cells: string[]): Partial<Record<FieldKey, number>> | null {
+export function mapHeaderRow(cells: string[]): Partial<Record<FieldKey, number>> | null {
   const map: Partial<Record<FieldKey, number>> = {};
   let recognized = 0;
   cells.forEach((cell, index) => {
@@ -497,7 +495,7 @@ function extractRegexBody(term: string): string {
   return match ? match[1] : term.trim();
 }
 
-function buildRuleFromCells(
+export function buildRuleFromCells(
   cells: string[],
   colMap: Partial<Record<FieldKey, number>>,
   rowNo: number,
@@ -554,112 +552,7 @@ function buildRuleFromCells(
 /* 规则文档解析入口                                                             */
 /* -------------------------------------------------------------------------- */
 
-/**
- * 解析规则文档。
- * @param fileName 文件名（用于判断格式）
- * @param data 文件二进制内容（ArrayBuffer）
- * @throws 格式不支持 / 文件为空 / 非法 Excel 时抛出 Error
- */
-export function parseRuleFile(fileName: string, data: ArrayBuffer): ParsedRuleFile {
-  const lower = (fileName ?? '').toLowerCase();
-  const format: ParsedRuleFile['format'] = lower.endsWith('.txt')
-    ? 'txt'
-    : lower.endsWith('.csv')
-      ? 'csv'
-      : lower.endsWith('.xlsx') || lower.endsWith('.xls')
-        ? 'xlsx'
-        : 'unknown';
-  if (format === 'unknown') {
-    throw new Error('不支持的文件格式，请上传 TXT / CSV / XLSX / XLS 规则文档');
-  }
-  if (data.byteLength === 0) throw new Error('文件内容为空');
-
-  let rows: string[][] = [];
-  let encoding = '';
-  if (format === 'xlsx') {
-    let workbook: XLSX.WorkBook;
-    try {
-      workbook = XLSX.read(new Uint8Array(data), { type: 'array' });
-    } catch {
-      throw new Error('Excel 文件解析失败，请确认文件未损坏');
-    }
-    if (!workbook.SheetNames.length) throw new Error('Excel 文件中没有工作表');
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '' });
-    rows = raw.map((row) => (Array.isArray(row) ? row.map((cell) => String(cell ?? '').trim()) : []));
-    encoding = 'xlsx';
-  } else {
-    const decoded = decodeTextBytes(new Uint8Array(data));
-    encoding = decoded.encoding;
-    if (format === 'csv') {
-      rows = parseDelimited(decoded.text, detectDelimiter(decoded.text));
-    } else {
-      rows = decoded.text
-        .replace(/^\uFEFF/, '')
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter((line) => line !== '' && !line.startsWith('#') && !line.startsWith('//'))
-        .map((line) => {
-          if (line.includes('|')) return line.split('|').map((cell) => cell.trim());
-          if (line.includes('\t')) return line.split('\t').map((cell) => cell.trim());
-          return [line];
-        });
-    }
-  }
-
-  // 去掉全空行，保留原始行号（从 1 开始）
-  const indexed: Array<{ rowNo: number; cells: string[] }> = [];
-  rows.forEach((cells, index) => {
-    const normalizedCells = cells.map((cell) => (cell ?? '').trim());
-    if (normalizedCells.some((cell) => cell !== '')) {
-      indexed.push({ rowNo: index + 1, cells: normalizedCells });
-    }
-  });
-
-  const errors: ParsedRuleError[] = [];
-  const rules: Rule[] = [];
-  if (!indexed.length) {
-    return { fileName, format, encoding, totalRows: 0, rules, errors };
-  }
-
-  let startIndex = 0;
-  let colMap: Partial<Record<FieldKey, number>> | null = null;
-  const headerMap = mapHeaderRow(indexed[0].cells);
-  if (headerMap) {
-    colMap = headerMap;
-    startIndex = 1;
-  }
-  // 无表头时按合理列顺序兜底：词 / 类别 / 级别 / 说明 / 别名 / 匹配方式 / 豁免短语
-  const effectiveMap: Partial<Record<FieldKey, number>> = colMap ?? {
-    term: 0,
-    category: 1,
-    severity: 2,
-    description: 3,
-    aliases: 4,
-    mode: 5,
-    exceptions: 6,
-  };
-
-  if (colMap && colMap.term === undefined) {
-    errors.push({ row: indexed[0].rowNo, message: '表头中未找到「违禁词 / 关键词 / 话术」列，无法导入' });
-    return { fileName, format, encoding, totalRows: 0, rules, errors };
-  }
-
-  for (let i = startIndex; i < indexed.length; i += 1) {
-    const { rowNo, cells } = indexed[i];
-    const rule = buildRuleFromCells(cells, effectiveMap, rowNo, errors);
-    if (rule) rules.push(rule);
-  }
-
-  return {
-    fileName,
-    format,
-    encoding,
-    totalRows: indexed.length - startIndex,
-    rules,
-    errors,
-  };
-}
+/* 规则文档解析（TXT / CSV / XLSX）与 XLSX 模板下载已移至 ./ruleFiles.ts（按需懒加载 xlsx） */
 
 /* -------------------------------------------------------------------------- */
 /* 规则模板下载                                                                 */
@@ -702,25 +595,4 @@ export function buildRuleTemplateCsv(): string {
 export function downloadRuleTemplateCsv(): void {
   const blob = new Blob([buildRuleTemplateCsv()], { type: 'text/csv;charset=utf-8' });
   downloadBlob(blob, '违禁词规则模板.csv');
-}
-
-/** 下载 XLSX 规则模板 */
-export function downloadRuleTemplateXlsx(): void {
-  const sheet = XLSX.utils.aoa_to_sheet([RULE_TEMPLATE_HEADERS, ...RULE_TEMPLATE_ROWS]);
-  sheet['!cols'] = [
-    { wch: 26 },
-    { wch: 14 },
-    { wch: 10 },
-    { wch: 12 },
-    { wch: 26 },
-    { wch: 44 },
-    { wch: 36 },
-  ];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, '规则模板');
-  const output = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  const blob = new Blob([output], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  downloadBlob(blob, '违禁词规则模板.xlsx');
 }

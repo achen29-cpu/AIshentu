@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_REGEX_LENGTH, checkRegexSafety, isRegexSafe } from '../regexSafety';
-import { parseRuleFile } from '../rules';
+import { parseRuleFile } from '../ruleFiles';
 import { buildDocFromText, matchRules } from '../matcher';
 import type { Rule } from '../types';
 

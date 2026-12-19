@@ -9,8 +9,8 @@ import {
   RULE_TEMPLATE_HEADERS,
   RULE_TEMPLATE_ROWS,
   cloneBuiltinRules,
-  parseRuleFile,
 } from '../rules';
+import { parseRuleFile } from '../ruleFiles';
 
 function toBuffer(text: string): ArrayBuffer {
   const bytes = new TextEncoder().encode(text);

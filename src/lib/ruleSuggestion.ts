@@ -1,16 +1,16 @@
 /**
  * AI 发现 → 一键沉淀为规则（自优化闭环，纯函数、无 DOM 依赖、可单测）。
  *
- * 场景：图片本地 OCR 通过（无命中），用户手动「AI 识图」后发现问题（AI 直接识别命中，
- * 或「问题清单」里的非灰度项）。用户点击「沉淀为规则」把该表述写进规则库，
- * 之后 OCR 读到相同表述即可直接命中，无需再调用 AI 识图。
+ * 场景：AI 审核给出发现（AI 直接识别命中，或「问题清单」里的非灰度项），用户点击「沉淀为规则」
+ * 把该表述写进规则库；下次审核时规则库会随提示词一起给 AI 作为判断依据，
+ * 同时 AI 转写文本仍会由本地规则引擎逐条复核 —— 双通道生效。
  *
  * 模块职责：
  * 1. inferRuleCategory / severityFromAiRisk / buildAiRuleDescription：AI 发现 → 规则字段映射；
  * 2. buildRuleDraftFromFinding / buildRuleDraftFromHit：组装弹窗草稿（新建 / 补充现有规则）；
  * 3. validateRuleDraft：弹窗校验（空词 / 非法正则 / 不安全正则 / 空类别）；
  * 4. upsertRuleFromDraft：把草稿写入规则库（去重合并、启用、追加 AI 说明，不修改入参）；
- * 5. rematchItemWithRules：用当前图片已有 OCR 文本 + 新规则库立即复验（吸收已被 OCR 命中的 ai-direct）；
+ * 5. rematchItemWithRules：用当前图片已有的 AI 转写文本 + 新规则库立即复验（不重新请求 AI）；
  * 6. findFindingForHit：按 quote / ruleIds 找回命中对应的 AI finding。
  *
  * 约束：
@@ -29,9 +29,9 @@ import type {
   Rule,
   Severity,
 } from './types';
-import { AI_DIRECT_RULE_ID, mergeAiResults } from './ai';
-import { AI_RISK_LEVEL_LABEL, AI_RISK_TYPE_LABEL, deriveStatus } from './audit';
-import { matchOcr, normalizeText } from './matcher';
+import { AI_DIRECT_RULE_ID, matchAiQuotes, mergeAiResults } from './ai';
+import { AI_RISK_LEVEL_LABEL, AI_RISK_TYPE_LABEL, deriveStatusFromAi } from './audit';
+import { normalizeText } from './matcher';
 import { RULE_CATEGORIES } from './rules';
 import { checkRegexSafety } from './regexSafety';
 import { makeId } from './utils';
@@ -535,50 +535,56 @@ export function upsertRuleFromDraft(
 }
 
 /* -------------------------------------------------------------------------- */
-/* 5. 用当前图片已有 OCR 文本立即复验                                             */
+/* 5. 用当前图片已有 AI 转写文本立即复验（不重新请求 AI）                          */
 /* -------------------------------------------------------------------------- */
 
 /** rematchItemWithRules 返回值 */
 export interface RematchItemResult {
   item: ImageItem;
-  /** 复验前 OCR 命中数（origin !== 'ai' && origin !== 'ai-direct'） */
-  ocrHitsBefore: number;
-  /** 复验后 OCR 命中数 */
-  ocrHitsAfter: number;
-  /** 被新 OCR 命中吸收的 ai-direct 命中数（原 AI 直接识别线索已能被 OCR 文本命中） */
+  /** 复验前转写命中数（origin === 'ai'） */
+  transcriptHitsBefore: number;
+  /** 复验后转写命中数（origin === 'ai'） */
+  transcriptHitsAfter: number;
+  /** 被新转写命中吸收的 ai-direct 命中数（原 AI 直接识别线索已能被转写文本命中） */
   absorbedDirect: number;
   /** 命中列表或状态是否发生变化 */
   changed: boolean;
 }
 
+/** 统计转写命中数（origin 缺省视为 'ai'，只有 ai-direct 不算转写命中） */
+function countTranscriptHits(hits: MatchHit[]): number {
+  return hits.filter((hit) => (hit.origin ?? 'ai') !== 'ai-direct').length;
+}
+
 /**
- * 用当前图片已有 OCR 文本 + 新规则库重新匹配：
- * - 保留 AI 转写命中（origin='ai'）与 AI 直接识别命中（origin='ai-direct'），
- *   经 mergeAiResults 与新 OCR 命中统一合并（同处重复的 ai-direct 会被吸收：rules / ai* 字段并入 OCR 命中）；
- * - 状态按 deriveStatus(merged) 重算（新 OCR 命中为确定命中 → violation；否则仍 suspected）；
- * - 无 OCR 文本（识别失败 / 未识别）时原样返回（changed=false）；
- * - 不修改入参 item，保留 humanReview / ai / ocr / ocrMs 等所有其他字段。
+ * 用当前图片已有的 AI 转写文本 + 新规则库重新复核（不重新请求 AI、不产生费用）：
+ * - 无 item.ai 或 quotes 为空 → 原样返回（changed=false，前后计数均为 0）；
+ * - 以 item.ai.quotes 重跑 matchAiQuotes(ai, w, h, rules) → 新转写命中（origin:'ai'）；
+ * - 与现有 ai-direct 命中经 mergeAiResults([], newQuoteHits, directHits) 合并（同处 direct 被吸收，风险档取更高）；
+ * - status = deriveStatusFromAi(item.ai, merged)（全仓唯一状态入口）；
+ * - 不修改入参 item，保留 humanReview / ai / error 等字段（error 仅在状态不为 failed 时清空）。
  */
 export function rematchItemWithRules(item: ImageItem, rules: Rule[]): RematchItemResult {
   const matches = Array.isArray(item.matches) ? item.matches : [];
-  const ocrHits = matches.filter((hit) => hit.origin !== 'ai' && hit.origin !== 'ai-direct');
-  const aiQuoteHits = matches.filter((hit) => hit.origin === 'ai');
   const directHits = matches.filter((hit) => hit.origin === 'ai-direct');
+  const ai = item.ai;
+  const quotes = ai?.quotes ?? [];
 
-  if (!item.ocr) {
+  if (!ai || !quotes.length) {
     return {
       item,
-      ocrHitsBefore: ocrHits.length,
-      ocrHitsAfter: ocrHits.length,
+      transcriptHitsBefore: 0,
+      transcriptHitsAfter: 0,
       absorbedDirect: 0,
       changed: false,
     };
   }
 
-  const newOcrHits = matchOcr(item.ocr, rules);
-  const merged = mergeAiResults(newOcrHits, aiQuoteHits, directHits);
-  const status = deriveStatus(merged);
-  const ocrHitsAfter = merged.filter((hit) => hit.origin !== 'ai' && hit.origin !== 'ai-direct').length;
+  const before = countTranscriptHits(matches);
+  const newQuoteHits = matchAiQuotes(ai, item.width, item.height, rules);
+  const merged = mergeAiResults([], newQuoteHits, directHits);
+  const status = deriveStatusFromAi(ai, merged);
+  const after = countTranscriptHits(merged);
   const directAfter = merged.filter((hit) => hit.origin === 'ai-direct').length;
   const absorbedDirect = Math.max(0, directHits.length - directAfter);
   const changed = JSON.stringify(merged) !== JSON.stringify(matches) || status !== item.status;
@@ -592,8 +598,8 @@ export function rematchItemWithRules(item: ImageItem, rules: Rule[]): RematchIte
 
   return {
     item: next,
-    ocrHitsBefore: ocrHits.length,
-    ocrHitsAfter,
+    transcriptHitsBefore: before,
+    transcriptHitsAfter: after,
     absorbedDirect,
     changed,
   };
